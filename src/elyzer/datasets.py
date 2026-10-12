@@ -75,10 +75,9 @@ def load_d1_impedance(raw_dir: str | Path) -> pd.DataFrame:
     """Resistances from the D1 impedance measurements, per cell.
 
     ``HFR_ohm_cm2`` is the high-frequency resistance (source column ``Relec``).
-    ``R_pol_ohm_cm2`` is the source column ``Rbf`` (presumably *résistance basse
-    fréquence*); it is smaller than the HFR and falls with current, so it is read
-    as the polarization resistance R_LF - R_HF. This interpretation is to be
-    confirmed with the data authors.
+    ``R_pol_ohm_cm2`` is the source column ``Rbf`` (*résistance basse fréquence*), the
+    polarization resistance R_LF - R_HF: HFR + Rbf equals the local slope dV/di of the
+    polarization curve, the low-frequency limit of the impedance (tests/test_datasets.py).
     """
     sheets = pd.read_excel(Path(raw_dir) / D1_IMPEDANCE_FILE, sheet_name=None,
                            engine="openpyxl")

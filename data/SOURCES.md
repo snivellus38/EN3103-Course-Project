@@ -28,13 +28,22 @@ made public.
 - **Processing:** `scripts/process_data.py` → `data/processed/D1_polarization.csv`,
   `D1_impedance.csv`. Cell voltage = stack voltage / 10; i = I / 25 cm²; cell temperature =
   mean of anode inlet and outlet.
-- **Open questions:**
-  - The meaning of `Rbf` (read as the polarization resistance R_LF − R_HF, since it is smaller
-    than the HFR and falls with current).
-  - Whether this is the same test campaign as Zuo et al. (their temperature series is at
-    3 bar; D1 is at 1 bara).
-  - Membrane and catalyst loadings are not stated.
-  - The 3 and 5 bar runs are not included.
+- **Metadata questions (status 2026-10-12):**
+  - **`Rbf` is the polarization resistance R_LF − R_HF** (French *résistance basse
+    fréquence*). At steady state the low-frequency limit of the impedance equals the slope of
+    the polarization curve, and HFR + `Rbf` matches the local slope dV/di within 5 % at all
+    16 impedance points (ratio 0.97–1.02). Checked in `tests/test_datasets.py`.
+  - **Membrane:** not stated with the data. The data authors' model of this stack
+    (`model_core/build_Parameter_struct_LCWE_25_10.m` in the same release) uses a 127 µm
+    membrane (the nominal thickness of Nafion 115), an equivalent weight of 1100 g/mol and
+    10 µm catalyst layers. These are model inputs, not a measured specification; WE-10
+    compares them with the equivalent thickness inferred from the HFR.
+  - **Still open:** the catalyst loadings (absent from the release, including the model code)
+    and whether D1 is the same test campaign as Zuo et al. (their temperature series is at
+    3 bar; D1 is at 1 bara). Only the data authors or a publication can settle these. The core
+    analysis needs neither, and values that cannot be traced to a citable source are not used.
+  - The 3 and 5 bar runs are not in the release; pressure work uses the digitized Zuo et al.
+    curves (plan.md §15).
 - **Possible use of the raw time series:** estimating measurement noise for the in-silico
   study (ID-2).
 
@@ -60,17 +69,31 @@ made public.
     in most cycles, and in PEM1 C8 α = 0.98 with i₀ = 4 × 10⁻¹³ A. This is useful evidence
     for ID-3.
 
-## To download manually
-
 ### D3: Raney-Ni alkaline electrodes, lab to stack (secondary, M5)
 - **Citation:** A.-V. Prits et al., *Raw data of electrochemical measurements for the article
   "Electrochemical Characterisation of Raney Nickel Electrodes for Alkaline Water Electrolysis:
   From Laboratory to Industrial Scale"*, Mendeley Data V1 (2025),
   doi:[10.17632/tthzg5wf2f.1](https://doi.org/10.17632/tthzg5wf2f.1).
-- **Licence:** CC BY-SA 4.0.
-- **Access:** the public API lists no files, so `fetch_data.py D3` fails. Download with
-  "Download All" on the dataset page into `data/raw/D3/`, then run
-  `python -I -c "import sys; sys.path.insert(0, 'scripts'); import fetch_data as f; f.write_manifest(f.RAW / 'D3')"`.
+- **Licence:** CC BY-SA 4.0. Downloaded by hand on 2026-10-12, because the public API lists
+  no files: "Download All" on the dataset page saves one zip into `data/raw/D3/`. Then
+  `python -I scripts/fetch_data.py D3` extracts it into `extracted/` (dropping its
+  ~170-character top-level folder) and writes `SHA256SUMS`.
+- **Content** (42 workbooks):
+  - `Polarisation curve measurements/`
+    - `... for the stack.xlsx`: current density (mA cm⁻²) vs voltage, 15 points up to
+      1000 mA cm⁻². At 2.00 V for 1000 mA cm⁻² the voltage looks like a per-cell value (to
+      confirm in the article).
+    - `... for 2EM setup.xlsx` (7 sheets) and `... for 2EP setup.xlsx` (6 sheets):
+      two-electrode cells, voltage (V) vs current (A).
+    - `... for 3E-1/3E-2/3E-3 experiment.xlsx`: three-electrode sweeps for OER, HER and the
+      full cell, with iR-corrected potential vs RHE, applied potential and current (A).
+  - `Electrochemical impedance spectroscopy measurements/`: 13 two-electrode workbooks
+    (galvanostatic EIS exports with instrument headers, one sheet per current density from 5
+    to 750 mA cm⁻²) and 23 three-electrode workbooks in `3E data/` (HER, OER and full cell;
+    Z′, −Z″, DC current and potential at ±5 to ±300 mA cm⁻²).
+- **Not in the files:** temperature, KOH concentration, electrode areas (the instrument
+  header says 1 cm², its default), the resistance used for the iR correction and the number
+  of cells in the stack. They come from the article at M5.
 
 ## Not yet downloaded (secondary or deferred)
 

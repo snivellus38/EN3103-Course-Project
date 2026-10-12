@@ -53,6 +53,22 @@ def test_impedance_resistances(eis):
         assert np.all(np.diff(r) < 0)  # polarization resistance falls with current
 
 
+def _local_slope(x, y, x0, n=5):
+    """dy/dx at x0 from a quadratic through the n points nearest to x0."""
+    idx = np.argsort(np.abs(x - x0))[:n]
+    return np.polyfit(x[idx] - x0, y[idx], 2)[1]
+
+
+def test_rbf_is_the_polarization_resistance(pol, eis):
+    """HFR + Rbf equals dV/di, the low-frequency limit of the impedance, so Rbf = R_LF - R_HF."""
+    for cond, g in eis.groupby("condition"):
+        curve = pol[pol["condition"] == cond]
+        i, v = curve["i_A_cm2"].to_numpy(), curve["V_cell_V"].to_numpy()
+        slope = np.array([_local_slope(i, v, x0) for x0 in g["i_A_cm2"]])
+        ratio = (g["HFR_ohm_cm2"] + g["R_pol_ohm_cm2"]).to_numpy() / slope
+        assert np.all(np.abs(ratio - 1) < 0.05), (cond, ratio.round(3))
+
+
 def test_ohmic_drop_never_exceeds_overvoltage(pol, eis):
     """HFR * i must stay below V - E_rev at every point (no negative residual losses)."""
     hfr = eis.groupby("condition")["HFR_ohm_cm2"].mean()

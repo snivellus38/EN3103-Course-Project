@@ -10,10 +10,17 @@ $i = I/(\qty{25}{\centi\metre\squared})$.
 The cell temperature was taken as the mean of the anode inlet and outlet temperatures, which
 differ by \qtyrange{1}{2}{\kelvin}; the alternative definitions are treated as a source of
 uncertainty.
-The impedance-derived resistances are reported per cell; the source column \texttt{Rbf} is
-smaller than the high-frequency resistance and decreases with current, and it is therefore
-interpreted as the polarization resistance (low-frequency minus high-frequency intercept).
-\todo[inline]{Confirm the meaning of \texttt{Rbf} and the test campaign with the data authors.}
+The impedance-derived resistances are reported per cell. The source column \texttt{Rbf}
+(\emph{résistance basse fréquence}) was identified as the polarization resistance, that is, the
+low-frequency minus the high-frequency intercept of the impedance: at steady state the
+low-frequency limit of the impedance equals the local slope of the polarization curve, and the
+sum of the high-frequency resistance and \texttt{Rbf} matched that slope at every impedance
+point.
+The release states neither the membrane nor the catalyst loadings; the data authors' model of
+the stack \cite{Chen2026Zenodo} assumes a membrane thickness of \qty{127}{\micro\metre}, which
+is used here only for comparison.
+\todo[inline]{Quote the DC--AC agreement from results\_macros.tex (WE-24a). Unconfirmed: whether
+  D1 belongs to the test campaign of Zuo et al.~\cite{Zuo2025}.}
 
 \subsection{Other datasets}
 \todo[inline]{M0--M5: D2 \cite{Nguyen2026Data}, D3 \cite{Prits2025Data},

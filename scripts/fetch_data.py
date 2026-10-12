@@ -10,6 +10,8 @@ Usage::
     python -I scripts/fetch_data.py            # all datasets that can be fetched
     python -I scripts/fetch_data.py D1         # a single dataset
 
+D3 cannot be fetched by script: download it by hand into ``data/raw/D3/`` first
+(``data/SOURCES.md``); ``fetch_data.py D3`` then extracts and checksums it.
 Provenance, licences and citations are documented in ``data/SOURCES.md``.
 """
 
@@ -80,15 +82,28 @@ def write_manifest(directory: Path) -> None:
     print(f"  manifest: {(directory / 'SHA256SUMS').relative_to(ROOT)} ({len(files)} files)")
 
 
-def safe_extract(archive: Path, dest: Path) -> None:
-    """Extract a zip archive, refusing members that would land outside ``dest``."""
+def safe_extract(archive: Path, dest: Path, strip_top: bool = False) -> None:
+    """Extract a zip archive, refusing members that would land outside ``dest``.
+
+    ``strip_top`` drops the archive's single top-level folder (D3 wraps everything in
+    a folder name of ~170 characters, too long for many Windows tools).
+    """
     dest = dest.resolve()
     with zipfile.ZipFile(archive) as zf:
-        for member in zf.infolist():
+        members = zf.infolist()
+        if strip_top:
+            tops = {m.filename.split("/", 1)[0] for m in members}
+            if len(tops) != 1:
+                raise RuntimeError(f"{archive.name}: expected one top-level folder, found {len(tops)}")
+            prefix = tops.pop() + "/"
+            members = [m for m in members if m.filename != prefix]
+            for m in members:  # zipfile checks the local header against orig_filename
+                m.filename = m.filename.removeprefix(prefix)
+        for member in members:
             target = (dest / member.filename).resolve()
             if not target.is_relative_to(dest):
                 raise RuntimeError(f"unsafe path in {archive.name}: {member.filename!r}")
-        zf.extractall(dest)
+        zf.extractall(dest, members=members)
     print(f"  extracted: {archive.name} -> {dest.relative_to(ROOT)}")
 
 
@@ -115,10 +130,23 @@ def fetch_mendeley(dataset_id: str, version: int, target: Path) -> None:
     write_manifest(target)
 
 
+def register_manual(target: Path) -> None:
+    """Extract the archives downloaded by hand into ``target`` and checksum them."""
+    archives = sorted(target.glob("*.zip"))
+    if not archives:
+        raise RuntimeError(
+            f"no archive in {target.relative_to(ROOT)}; download it by hand (see data/SOURCES.md)"
+        )
+    for archive in archives:
+        safe_extract(archive, target / "extracted", strip_top=True)
+    write_manifest(target)
+
+
 DATASETS = {
     "D1": fetch_d1,
     "D2": lambda: fetch_mendeley("93jz2rgy4d", 1, RAW / "D2"),
-    "D3": lambda: fetch_mendeley("tthzg5wf2f", 1, RAW / "D3"),
+    # the Mendeley API lists no files for D3 (doi:10.17632/tthzg5wf2f.1)
+    "D3": lambda: register_manual(RAW / "D3"),
 }
 
 

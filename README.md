@@ -29,6 +29,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 pip install -e .
+nbstripout --install                 # strips notebook outputs from commits
 ```
 
 LaTeX: MiKTeX with `pdflatex` and `biber`. `latexmk` needs Perl, so the
