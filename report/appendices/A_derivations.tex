@@ -1,0 +1,286 @@
+\section{Derivations}
+\label{app:derivations}
+
+This appendix contains the complete derivations referred to in \cref{sec:theory}.
+Each derivation states its starting principles and assumptions; the algebraic steps were
+verified symbolically (\file{tests/test_derivations_thermo.py}), and all numerical values
+are computed by the package \texttt{elyzer} (\file{src/elyzer/thermo.py}) from the data
+listed in \cref{app:thermodata}.
+
+The overall reaction is
+\begin{equation}
+  \ce{H2O (l) -> H2 (g) + 1/2 O2 (g)}, \qquad n = 2,
+  \label{eq:reaction}
+\end{equation}
+where $n$ is the number of electrons transferred per molecule of hydrogen.
+Reaction quantities are defined per mole of \ce{H2} produced; for any molar property $Y$,
+$\Delta_{\mathrm r}Y = Y_{\ce{H2}} + \tfrac{1}{2}\,Y_{\ce{O2}} - Y_{\ce{H2O}}$.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-01: Minimum electrical work and the reversible voltage}
+\label{app:dr01}
+
+Consider a cell operating at steady state, with all inlet and outlet streams at temperature
+$T$ and pressure $p$.
+Per mole of reaction, the cell receives electrical work $\Wel$ and heat $Q$ from
+surroundings at $T$ (both counted positive when supplied to the cell).
+Changes in kinetic and potential energy are neglected and no shaft work is done.
+The first law for this open system reads
+\begin{equation}
+  Q + \Wel = \DrH .
+  \label{eq:first-law}
+\end{equation}
+The second law, with $\Sgen \ge 0$ the entropy generated within the cell per mole of
+reaction, reads
+\begin{equation}
+  \DrS = \frac{Q}{T} + \Sgen
+  \qquad\Longrightarrow\qquad
+  Q = T\DrS - T\Sgen .
+  \label{eq:second-law}
+\end{equation}
+Eliminating $Q$ between \cref{eq:first-law,eq:second-law} gives
+\begin{equation}
+  \Wel = \DrH - T\DrS + T\Sgen = \DrG + T\Sgen \;\ge\; \DrG ,
+  \label{eq:min-work}
+\end{equation}
+so the minimum electrical work, reached for reversible operation ($\Sgen = 0$), equals the
+Gibbs energy of reaction.
+The charge passed per mole of \ce{H2} is $nF$; at cell voltage $V$ the electrical work is
+therefore $\Wel = nFV$, and the minimum voltage is the reversible voltage
+\begin{equation}
+  \Erev = \frac{\DrG}{nF} .
+  \label{eq:erev}
+\end{equation}
+
+\noindent\emph{Assumptions.} Steady state; uniform temperature and pressure; every electron
+transferred produces hydrogen (Faradaic efficiency of unity).
+
+\noindent\emph{Numerical check.} With $\DrG = \qty{\DeltaGStdLiquid}{\kilo\joule\per\mole}$
+at \qty{298.15}{\kelvin} and \qty{1}{\bar} and $nF = \qty{\TwoF}{\coulomb\per\mole}$,
+$\Erevstd = \qty{\ErevStdLiquid}{\volt}$.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-02: Thermoneutral voltage and heat balance}
+\label{app:dr02}
+
+With $\Wel = nFV$, \cref{eq:first-law} gives the heat supplied to the cell as
+$Q = \DrH - nFV$.
+The heat released by the cell, $Q_{\mathrm{rel}} = -Q$, is therefore
+\begin{equation}
+  Q_{\mathrm{rel}} = nF\,(V - \Etn),
+  \qquad
+  \Etn \equiv \frac{\DrH}{nF} .
+  \label{eq:etn}
+\end{equation}
+By Faraday's law, the molar production rate of hydrogen at current $I$ is
+$\dot n_{\ce{H2}} = I/(nF)$, so the heat release rate and, per unit active area, the heat
+flux are
+\begin{equation}
+  \dot Q_{\mathrm{rel}} = I\,(V - \Etn),
+  \qquad
+  q = i\,(V - \Etn) .
+  \label{eq:heat-flux}
+\end{equation}
+Three regimes follow.
+For $V < \Erev$ the reaction cannot proceed in the electrolysis direction.
+For $\Erev \le V < \Etn$ the cell absorbs heat ($q < 0$, endothermic operation).
+For $V > \Etn$ the cell rejects heat ($q > 0$, exothermic operation), and at $V = \Etn$ it
+operates adiabatically.
+Since $\Etn - \Erev = (\DrH - \DrG)/(nF) = T\DrS/(nF)$, the width of the endothermic window
+is the voltage equivalent of the reversible heat $T\DrS$.
+
+\noindent\emph{Numerical check.} With $\DrH = \qty{\DeltaHStdLiquid}{\kilo\joule\per\mole}$,
+$\Etn = \qty{\EtnStdLiquid}{\volt}$ at \qty{298.15}{\kelvin}; the endothermic window is
+\qty{\TdSnFRef}{\volt} wide.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-03: Temperature dependence}
+\label{app:dr03}
+
+At constant pressure, $(\partial H/\partial T)_p = C_p$ and $(\partial S/\partial T)_p =
+C_p/T$ for every species.
+For the reaction, integration from a reference temperature $T_0$ gives Kirchhoff's law and
+its entropy analogue,
+\begin{align}
+  \DrH(T) &= \DrH(T_0) + \int_{T_0}^{T} \DrCp \,\dd T' ,
+  \label{eq:kirchhoff}\\
+  \DrS(T) &= \DrS(T_0) + \int_{T_0}^{T} \frac{\DrCp}{T'} \,\dd T' ,
+  \label{eq:entropy-T}
+\end{align}
+with $\DrG = \DrH - T\DrS$.
+Differentiating $\DrG$ and using these relations,
+\begin{equation}
+  \left(\frac{\partial \DrG}{\partial T}\right)_p
+  = \DrCp - \DrS - T\,\frac{\DrCp}{T}
+  = -\DrS ,
+\end{equation}
+which yields the temperature coefficient of the reversible voltage and, after division of
+$\DrG$ by $T$, the Gibbs--Helmholtz equation:
+\begin{equation}
+  \left(\frac{\partial \Erev}{\partial T}\right)_p = -\frac{\DrS}{nF},
+  \qquad
+  \left(\frac{\partial (\DrG/T)}{\partial T}\right)_p = -\frac{\DrH}{T^2} .
+  \label{eq:gibbs-helmholtz}
+\end{equation}
+For liquid water at \qty{298.15}{\kelvin}, $\DrS = \qty{\DeltaSStdLiquid}{\joule\per\mole\per\kelvin}$
+and the temperature coefficient is \qty{\ErevSlopeStd}{\milli\volt\per\kelvin}.
+The thermoneutral voltage changes at the rate $\DrCp/(nF)$; with
+$\DrCp = \qty{\DeltaCpStdLiquid}{\joule\per\mole\per\kelvin}$ this amounts to only about
+\qty{-0.16}{\milli\volt\per\kelvin}.
+
+\noindent\emph{Species properties.} The integrals in \cref{eq:kirchhoff,eq:entropy-T} are
+evaluated with the Shomate equations of the NIST Chemistry WebBook \cite{NISTWebBook}, which
+represent the NIST-JANAF tables \cite{Chase1998}.
+With $t = T/(\qty{1000}{\kelvin})$,
+\begin{align}
+  C_p^{\circ} &= A + Bt + Ct^2 + Dt^3 + \frac{E}{t^2} ,
+  \label{eq:shomate-cp}\\
+  H^{\circ}(T) &= At + \frac{Bt^2}{2} + \frac{Ct^3}{3} + \frac{Dt^4}{4} - \frac{E}{t} + \FS ,
+  \label{eq:shomate-h}\\
+  S^{\circ}(T) &= A\ln t + Bt + \frac{Ct^2}{2} + \frac{Dt^3}{3} - \frac{E}{2t^2} + \GS ,
+  \label{eq:shomate-s}
+\end{align}
+with $C_p^{\circ}$ and $S^{\circ}$ in \unit{\joule\per\mole\per\kelvin} and $H^{\circ}$ in
+\unit{\kilo\joule\per\mole}.
+Because $\dd T = \qty{1000}{\kelvin}\;\dd t$, differentiation gives
+$\dd H^{\circ}/\dd T = C_p^{\circ}$ (the factor \num{1000} converts \unit{\kilo\joule} to
+\unit{\joule}) and $\dd S^{\circ}/\dd T = C_p^{\circ}/T$; \cref{eq:shomate-h,eq:shomate-s}
+are therefore the antiderivatives required in \cref{eq:kirchhoff,eq:entropy-T}.
+The constant $\FS$ is chosen such that $H^{\circ}(\qty{298.15}{\kelvin})$ equals the standard
+enthalpy of formation $\HS$, so that $H^{\circ}$ is referenced to the elements at
+\qty{298.15}{\kelvin} and reaction enthalpies follow directly from \cref{eq:shomate-h}.
+The coefficients are listed in \cref{tab:shomate}.
+Two short extrapolations beyond the published ranges are used, for \ce{H2O (g)} between
+298.15 and \qty{500}{\kelvin} and for liquid water and \ce{H2} between 273.15 and
+\qty{298}{\kelvin}; the former was checked against the NIST-JANAF table, which it reproduces
+to within \qty{0.1}{\joule\per\mole\per\kelvin} in entropy.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-04: Pressure and activity dependence (Nernst equation)}
+\label{app:dr04}
+
+The chemical potential of species $k$ is $\mu_k = \mu_k^{\circ}(T) + RT\ln a_k$, with
+$a_k = p_k/\pstd$ for an ideal gas and $a_{\ce{H2O}}$ the activity of water
+($a_{\ce{H2O}} = 1$ for pure liquid water at $\pstd$).
+Summing over the reaction gives
+\begin{equation}
+  \DrG = \DrG^{\circ}(T) + RT\ln\frac{a_{\ce{H2}}\,a_{\ce{O2}}^{1/2}}{a_{\ce{H2O}}} ,
+\end{equation}
+and division by $nF$ yields the Nernst equation
+\begin{equation}
+  \Erev = \Erevstd(T) + \frac{RT}{nF}
+  \ln\!\left[\frac{(p_{\ce{H2}}/\pstd)\,(p_{\ce{O2}}/\pstd)^{1/2}}{a_{\ce{H2O}}}\right] .
+  \label{eq:nernst}
+\end{equation}
+
+\noindent\emph{Balanced and differential pressure.} For dry gases at cathode pressure $\pc$
+and anode pressure $\pa$, the pressure term is
+$(RT/nF)\ln[(\pc/\pstd)(\pa/\pstd)^{1/2}]$.
+At \qty{80}{\celsius}, $RT/(nF) = \qty{\RTnFEightyC}{\milli\volt}$; raising only the cathode
+to \qty{30}{\bar} increases $\Erev$ by \qty{\NernstDiffThirtyBar}{\milli\volt}, and raising
+both electrodes by \qty{\NernstBalThirtyBar}{\milli\volt}.
+
+\noindent\emph{Water-saturated gases.} Product gases in contact with liquid water contain
+water vapour at its saturation pressure $\psat(T)$.
+By Dalton's law the partial pressures of the products are
+\begin{equation}
+  p_{\ce{H2}} = \pc - \psat(T),
+  \qquad
+  p_{\ce{O2}} = \pa - \psat(T),
+  \label{eq:wet-gas}
+\end{equation}
+where $\psat$ is computed with the \ac{iapws}-IF97 saturation equation \cite{Wagner2000}.
+At \qty{80}{\celsius} and \qty{1}{\bar}, $\psat = \qty{\PsatEightyC}{\bar}$ and the
+correction to $\Erev$ is \qty{\WetGasShiftEightyC}{\milli\volt}.
+
+\noindent\emph{Pressure dependence of the liquid.} Compression raises the chemical potential
+of liquid water by $V_{\mathrm m}(p - \pstd)$, where $V_{\mathrm m}$ is its molar volume.
+Between 1 and \qty{30}{\bar} at \qty{80}{\celsius} this lowers $\Erev$ by only
+\qty{\PoyntingThirtyBar}{\milli\volt}, which is neglected.
+
+\noindent\emph{Assumptions.} Ideal gases and ideal mixing; gas phase saturated with water
+vapour at the cell temperature.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-05: Liquid versus steam basis}
+\label{app:dr05}
+
+By Hess's law, the reaction with liquid water is equivalent to vaporisation followed by the
+reaction with steam, so that
+\begin{equation}
+  \DrH_{\mathrm l} - \DrH_{\mathrm g} = \DHvap(T),
+  \qquad
+  \DrG_{\mathrm l} - \DrG_{\mathrm g} = \DGvap(T) ,
+\end{equation}
+where the subscripts l and g denote the phase of the water fed to the cell.
+At \qty{298.15}{\kelvin} this gives $\Etn = \qty{\EtnStdLiquid}{\volt}$ for liquid water
+(the \ac{hhv} basis) and \qty{\EtnStdSteam}{\volt} for steam (the \ac{lhv} basis), and
+$\Erevstd = \qty{\ErevStdLiquid}{\volt}$ and \qty{\ErevStdSteam}{\volt}, respectively.
+At the boiling point at $\pstd$, liquid and vapour are in equilibrium, $\DGvap = 0$, and
+$\Erev$ is therefore continuous, whereas $\Etn$ falls by $\DHvap/(nF) =
+\qty{\EtnJumpBoil}{\volt}$.
+Two consistency checks link the Shomate data to \ac{iapws}-IF97: $\DGvap$ at
+\qty{298.15}{\kelvin} equals $RT\ln[\pstd/\psat(T)]$ to within \qty{30}{\joule\per\mole},
+and the boiling point implied by the Shomate data (\qty{\TboilShomate}{\kelvin}) lies within
+\qty{0.5}{\kelvin} of the \ac{iapws}-IF97 value (\qty{\TboilIAPWS}{\kelvin}).
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-06: Dependence of the thermoneutral voltage on the control volume}
+\label{app:dr06}
+
+\Cref{eq:etn} assumes that the products leave the cell dry.
+If liquid water enters at $T$ and the product gases leave at $T$ saturated with water
+vapour, the vapour carried per mole of \ce{H2} follows from \cref{eq:wet-gas} as
+\begin{equation}
+  \nv = \frac{\psat}{\pc - \psat} + \frac{1}{2}\,\frac{\psat}{\pa - \psat} ,
+  \label{eq:nv}
+\end{equation}
+the first term for the cathode stream (one mole of \ce{H2}) and the second for the anode
+stream (half a mole of \ce{O2}).
+With $Q = 0$, the energy balance of this control volume reads
+$nFV = (H_{\ce{H2}} + \tfrac12 H_{\ce{O2}} + \nv H_{\mathrm g}) - (1 + \nv)H_{\mathrm l}$,
+where $H_{\mathrm l}$ and $H_{\mathrm g}$ are the molar enthalpies of liquid and gaseous
+water, so that
+\begin{equation}
+  \Etnsat = \frac{\DrH_{\mathrm l}(T) + \nv(T, \pc, \pa)\,\DHvap(T)}{nF} .
+  \label{eq:etn-sat}
+\end{equation}
+At \qty{80}{\celsius} and \qty{1}{\bar}, $\nv = \num{\nVapEightyC}$ and
+$\Etnsat = \qty{\EtnSatEightyC}{\volt}$, whereas at \qty{30}{\bar} the value falls to
+\qty{\EtnSatEightyCThirtyBar}{\volt}, close to the dry-gas value.
+Which value applies depends on whether the latent heat of the vapour leaving with the
+products is counted in the heat balance of the stack; this choice is stated wherever a
+thermoneutral voltage is used.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-07: Operating regimes and heat partition}
+\label{app:dr07}
+
+Writing the cell voltage as the reversible voltage plus the overpotentials,
+$V = \Erev + \sum_k \eta_k$, and inserting it into \cref{eq:heat-flux} with
+$\Etn - \Erev = T\DrS/(nF)$ (where $\DrS$ is evaluated at the actual partial pressures)
+gives
+\begin{equation}
+  q = \sum_k \eta_k\, i \;-\; \frac{T\DrS}{nF}\, i .
+  \label{eq:heat-partition}
+\end{equation}
+The first term is the irreversible heat generated by each loss mechanism (for the ohmic
+loss, $\etaohm\, i = i^2 \RO$); the second is the reversible heat absorbed by the reaction.
+The cell is thermoneutral when the total overpotential equals $T\DrS/(nF)$, that is,
+\qty{\TdSnFRef}{\volt} at \qty{25}{\celsius} and \qty{\TdSnFEightyC}{\volt} at
+\qty{80}{\celsius} for liquid water and dry gases.
+For a measured polarization curve, the thermoneutral current density $\itn$ is the current
+density at which $V(i)$ crosses $\Etn$.
+It is obtained either by linear interpolation between the two bracketing measured points
+(model-free) or from the fitted voltage model.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-08 to DR-19}
+\label{app:dr08}
+\todo[inline]{M2: DR-08 Butler--Volmer; DR-09 Tafel, linear and asinh limits; DR-10 Tafel
+  slopes from microkinetics \cite{Shinagawa2015}; DR-11 Arrhenius dependence; DR-12 ohmic
+  \ac{asr} and \ac{hfr}; DR-13 effective conductivity and the Springer correlation
+  \cite{Springer1991}; DR-14 concentration overpotential.
+  M3: DR-17 structural identifiability; DR-18 estimation and uncertainty propagation.
+  M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.
+  M5: DR-19 electrochemical versus mechanical compression.}

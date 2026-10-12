@@ -1,0 +1,53 @@
+# Figure and table registry
+
+Every candidate figure and table is listed here with the script that produces it and its
+status. The final selection (main text, appendix or dropped) follows the instructor's guidance
+(plan.md §8.4–8.5), so moving an item only means changing its status and its `\input` or
+`\includegraphics` line.
+
+**Status values:** `candidate` (planned) · `draft` (generated, under review) · `main` ·
+`appendix` · `dropped`.
+
+## Figures
+
+| ID | Content | Script / output | Data / WE | Placement | Tier | Status |
+|---|---|---|---|---|---|---|
+| F-01 | Schematic of a PEM cell with the voltage ladder | diagram (TikZ), `figures/diagrams/` | — | §1 or §2 | Core | candidate |
+| F-02 | E°rev(T) and Etn(T), 0–1000 °C at 1 bar; error of shortcut formulas | `make_figures.py` → `F-02_reversible_thermoneutral_vs_T` | NIST; WE-02 | §4.1 | Core | draft |
+| F-03 | Erev vs pressure, balanced vs differential, dry vs wet gases (80 °C) | `make_figures.py` → `F-03_pressure_wet_gas` | NIST, IAPWS; WE-03 | §4.1 | Core | draft |
+| F-04 | Operating-regime map (i, V) with D1 curves; thermoneutral crossings (dry and saturated gases) | `make_figures.py` → `F-04_D1_regimes_preview` | D1; preview of WE-17 | §4.1 | Core (P2) | draft (model-free preview) |
+| F-05 | Operating-regime map (T, V), PEM to SOEC | `make_figures.py` → `F-05_regime_map_T_V` | NIST, D1; WE-04 | §4.1 | Core (P2) | draft |
+| F-06 | Measured HFR vs T against membrane-conductivity prediction | — | D1, D9; WE-10 | §4.2 | Core | candidate |
+| F-07 | Tafel plots, HFR-free D1 and D9 half-cells | — | WE-06 | §4.3 | Core | candidate |
+| F-08 | Error map Butler–Volmer vs Tafel vs asinh | — | WE-05 | App. F | Core | candidate |
+| F-09 | Mass-transport residual with candidate fits and AIC weights | — | WE-11 | §4.4 | Core | candidate |
+| F-10 | Stacked voltage-loss breakdown vs i with uncertainty bands | — | WE-14 | §4.5 | Core (P1) | candidate |
+| F-11 | Loss shares at 0.5/1/2 A cm⁻² across 40/50/60 °C | — | WE-15 | §4.6 | Core | candidate |
+| F-12 | Correlation matrices and profile likelihoods | — | ID-1, ID-3 | §4.7 | Core (P1) | candidate |
+| F-13 | Synthetic recovery and coverage heatmap | — | ID-2 | §4.7 | Core (P1) | candidate |
+| F-14 | Inferred vs measured: R_Ω vs HFR (D1); anode/cathode split vs half-cells (D9) | — | ID-3 | §4.7 | Core (P1) | candidate |
+| F-15 | Loss-ledger waterfall at 2 A cm⁻² (mV and kWh/kg) | — | WE-18 | §4.8 | Core (P3) | candidate |
+| F-16 | Heat generation split by mechanism vs i | — | WE-17 | §4.8 | Core (P2) | candidate |
+| F-17 | SEC and HHV/LHV efficiency vs i with DOE targets | — | WE-17, 20 | §4.8 | Core/Secondary | candidate |
+| F-18 | Alkaline vs PEM breakdown; lab-to-stack scaling | — | D3; WE-16, 22 | §4.9 | Secondary | candidate |
+| F-19 | Pressure trade-off: Nernst penalty vs mass-transport gain | — | D7; WE-12 | §4.9 | Secondary | candidate |
+| F-20 | Sensitivity (tornado / Sobol) | — | WE-21 | §4.9 | Secondary | candidate |
+| F-21 | Measured stack heat balance vs thermoneutral prediction | — | D1; WE-26 | §4.9 | Secondary | candidate |
+
+Every generated figure also writes a CSV of the plotted values next to the PDF (its table
+equivalent).
+
+## Tables
+
+| ID | Content | Script / output | Placement | Status |
+|---|---|---|---|---|
+| T-01 | Dataset provenance, conditions and licences | — | §3.1 | candidate |
+| T-02 | Characteristic voltages vs NIST-JANAF | `make_tables.py` → `T-02_reference_values.tex` | §4.1 | draft |
+| T-02b | Constants and reference states | `make_tables.py` → `T-constants.tex` | App. B | draft |
+| T-03 | Model equations, parameters and bounds | — | §2.6 / §3.3 | candidate |
+| T-04 | Identifiable parameter combinations (ID-1) | — | §4.7 | candidate |
+| T-05 | Fitted parameters with 95 % intervals vs literature | — | §4.5 | candidate |
+| T-06 | Loss ledger at 0.5/1/2 A cm⁻² | — | §4.8 | candidate |
+| T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
+| T-08 | Benchmarks as equivalent cell voltages | — | §4.9 | candidate |
+| B-1 | Shomate coefficients | `make_tables.py` → `B-shomate_coefficients.tex` | App. B | draft |

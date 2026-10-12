@@ -1,0 +1,21 @@
+\section{Datasets, preprocessing and digitization}
+\label{app:datasets}
+
+\subsection{D1: FEMTO-ST ten-cell PEM stack}
+The data were obtained from the archived release of \textcite{Chen2026Zenodo}
+(licence CC BY 4.0, file checksums in \file{data/raw/D1/SHA256SUMS}).
+Each polarization point is the mean of the last ten samples of a current step.
+Cell quantities were obtained as $V_{\mathrm{cell}} = V_{\mathrm{stack}}/10$ and
+$i = I/(\qty{25}{\centi\metre\squared})$.
+The cell temperature was taken as the mean of the anode inlet and outlet temperatures, which
+differ by \qtyrange{1}{2}{\kelvin}; the alternative definitions are treated as a source of
+uncertainty.
+The impedance-derived resistances are reported per cell; the source column \texttt{Rbf} is
+smaller than the high-frequency resistance and decreases with current, and it is therefore
+interpreted as the polarization resistance (low-frequency minus high-frequency intercept).
+\todo[inline]{Confirm the meaning of \texttt{Rbf} and the test campaign with the data authors.}
+
+\subsection{Other datasets}
+\todo[inline]{M0--M5: D2 \cite{Nguyen2026Data}, D3 \cite{Prits2025Data},
+  D4 \cite{Brinker2024Data}, D4b \cite{Brinker2026Data}, D5 \cite{Rox2026Data};
+  D9 \cite{Buhre2024} and D7 digitization protocol and uncertainty.}

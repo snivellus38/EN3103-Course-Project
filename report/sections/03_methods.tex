@@ -1,0 +1,59 @@
+\section{Materials and methods}
+\label{sec:methods}
+
+\subsection{Datasets}
+\label{sec:methods-data}
+
+All data used in this study are openly available; provenance, licences and checksums are
+recorded in the repository (\file{data/SOURCES.md}) and summarised in \cref{app:datasets}.
+The principal dataset (D1) comprises measurements recorded at the FEMTO-ST Institute on a
+commercial ten-cell \ac{pem} water electrolysis stack with \qty{25}{\centi\metre\squared}
+cells, the stack type characterised by \textcite{Zuo2025}; the data were released with the
+code of \textcite{Chen2026Zenodo}.
+It contains step-averaged polarization curves with \num{\DOneNpoints} points between
+\qty{\DOneIminAcm}{\ampere\per\centi\metre\squared} and
+\qty{\DOneImaxAcm}{\ampere\per\centi\metre\squared} at nominal temperatures of 40, 50 and
+\qty{60}{\celsius} and an absolute pressure of \qty{1}{\bar}, together with the
+high-frequency and polarization resistances from impedance measurements at five to six
+currents per temperature.
+Stack quantities were converted to cell quantities by dividing the stack voltage by the
+number of cells and the current by the active area; the cell temperature was taken as the
+mean of the anode inlet and outlet temperatures.
+\todo[inline]{M0--M3: add D2 \cite{Nguyen2026Data}, D9 \cite{Buhre2024} (digitized),
+  D3 \cite{Prits2025Data}; provenance table T-01.}
+
+\subsection{Thermochemical property evaluation}
+\label{sec:methods-thermo}
+
+Species properties were evaluated from the Shomate polynomials of the NIST Chemistry WebBook
+\cite{NISTWebBook}, which represent the NIST-JANAF tables \cite{Chase1998}
+(\cref{tab:shomate}); water saturation pressures were computed with the \ac{iapws}
+Industrial Formulation 1997 \cite{Wagner2000}, and physical constants follow \ac{codata} 2018
+\cite{Tiesinga2021} (\cref{tab:constants}).
+The implementation was verified against the NIST-JANAF formation data
+(\cref{tab:reference-values}), against the \ac{iapws}-IF97 verification values, and by
+symbolic checks of every derivation step (\cref{app:derivations}).
+
+\subsection{Parameter estimation}
+\label{sec:methods-fit}
+\todo[inline]{M3, WS4: model, objective, weighting, bounds, algorithm.}
+
+\subsection{Identifiability and uncertainty methodology}
+\label{sec:methods-identifiability}
+\todo[inline]{M3, WS4: structural analysis, in-silico experiments, profile likelihood,
+  bootstrap, model-form uncertainty \cite{Raue2009,Bates1988,Efron1994,JCGM2008}.}
+
+\subsection{Voltage-loss decomposition protocol}
+\label{sec:methods-decomposition}
+\todo[inline]{M3, WS4: polarization-only, \ac{hfr}-constrained and global multi-temperature fits.}
+
+\subsection{Energy, efficiency and heat calculations}
+\label{sec:methods-energy}
+\todo[inline]{M4, WS1.}
+
+\subsection{Software and reproducibility}
+\label{sec:methods-software}
+All calculations were performed with the Python package \texttt{elyzer} developed for this
+study; every figure, table and quoted number is regenerated from the raw data by scripts in
+the project repository.
+\todo[inline]{Repository URL and version tag at release.}

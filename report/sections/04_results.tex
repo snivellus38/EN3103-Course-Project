@@ -1,0 +1,135 @@
+\section{Results}
+\label{sec:results}
+
+% Order follows the decomposition procedure: thermodynamics -> ohmic -> kinetics on
+% HFR-free voltage -> mass transport as residual -> integration (plan.md section 8.1).
+% Figures are candidates until selected (report/figure_registry.md).
+
+\subsection{Reversible and thermoneutral voltages and operating regimes}
+\label{sec:results-thermo}
+
+\Cref{fig:F02}a shows the reversible and thermoneutral voltages at \qty{1}{\bar} between 0
+and \qty{1000}{\celsius}, with liquid water below and steam above the boiling point.
+For liquid water, $\Erevstd$ decreases from \qty{\ErevStdLiquid}{\volt} at
+\qty{25}{\celsius} to \qty{\ErevEightyC}{\volt} at \qty{80}{\celsius}, whereas $\Etn$ remains
+close to \qty{1.48}{\volt} (\qty{\EtnEightyC}{\volt} at \qty{80}{\celsius}).
+At the boiling point $\Erevstd$ is continuous, while $\Etn$ falls by
+\qty{\EtnJumpBoil}{\volt}, the voltage equivalent of the enthalpy of vaporisation.
+At \qty{800}{\celsius}, representative of \ac{soec} operation, the two voltages are
+\qty{\ErevSOEC}{\volt} and \qty{\EtnSOEC}{\volt}.
+The computed values agree with the NIST-JANAF formation data to within
+\qty{0.01}{\milli\volt} (\cref{tab:reference-values}).
+Among the shortcut formulas in common use (\cref{fig:F02}b), the empirical relation
+attributed to \textcite{LeRoy1980} deviates by at most \qty{\LeRoyMaxErr}{\milli\volt}
+between 25 and \qty{100}{\celsius}, the first-order expansion with slope $\DrS^{\circ}/(nF)$
+by \qty{\LinearGHMaxErr}{\milli\volt}, and a constant slope of
+\qty{0.9}{\milli\volt\per\kelvin} by \qty{\LinearNineMaxErr}{\milli\volt}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-02_reversible_thermoneutral_vs_T}
+  \caption{(a) Standard reversible voltage $\Erevstd$ and thermoneutral voltage $\Etn$ at
+    \qty{1}{\bar} as functions of temperature, with liquid water below and steam above the
+    boiling point; markers give the values at 25 and \qty{800}{\celsius}.
+    (b) Deviation of three shortcut formulas for $\Erevstd$ from the exact result for liquid
+    water. Computed with \texttt{elyzer.thermo} from the NIST Shomate data
+    \cite{NISTWebBook,Chase1998}.}
+  \label{fig:F02}
+\end{figure}
+
+\input{tables/generated/T-02_reference_values}
+
+\Cref{fig:F03} quantifies the pressure and composition terms of \cref{eq:main-nernst} at
+\qty{80}{\celsius}.
+With dry gases, raising the cathode pressure to \qty{30}{\bar} increases $\Erev$ by
+\qty{\NernstDiffThirtyBar}{\milli\volt} (differential pressure), and raising both electrodes
+by \qty{\NernstBalThirtyBar}{\milli\volt} (balanced pressure).
+At ambient pressure the dilution of the product gases by water vapour shifts $\Erev$ by
+\qty{\WetGasShiftEightyC}{\milli\volt}, an effect that becomes negligible at elevated pressure.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-03_pressure_wet_gas}
+  \caption{Change of the reversible voltage at \qty{80}{\celsius} with electrode pressure for
+    balanced and differential operation, (a) with dry product gases and (b) with product
+    gases saturated with water vapour (\ac{iapws}-IF97 saturation pressure). The reference is
+    $\Erevstd$ at \qty{1}{\bar}.}
+  \label{fig:F03}
+\end{figure}
+
+\Cref{fig:F05} places the measured operating range of the D1 stack in the regime map
+defined by $\Erev$ and $\Etn$.
+Over almost its entire range the stack operates above $\Etn$ and therefore rejects heat,
+whereas a solid oxide cell at \qty{800}{\celsius} reaches $\Etn$ at a cell voltage of only
+\qty{\EtnSOEC}{\volt}.
+The location of the thermoneutral crossing of the measured curves depends strongly on the
+control volume (\cref{fig:F04}).
+With dry product gases, the stack becomes exothermic above
+\qty{\DOneItnForty}{\ampere\per\centi\metre\squared},
+\qty{\DOneItnFifty}{\ampere\per\centi\metre\squared} and
+\qty{\DOneItnSixty}{\ampere\per\centi\metre\squared} at 40, 50 and \qty{60}{\celsius}.
+If the product gases leave saturated with water vapour at \qty{1}{\bar}, the latent heat of
+the evaporated water raises the thermoneutral voltage to between \qty{\DOneEtnSatForty}{\volt}
+and \qty{\DOneEtnSatSixty}{\volt}, and the crossings move to
+\qty{\DOneItnSatForty}{\ampere\per\centi\metre\squared},
+\qty{\DOneItnSatFifty}{\ampere\per\centi\metre\squared} and
+\qty{\DOneItnSatSixty}{\ampere\per\centi\metre\squared}.
+\todo[inline]{Model-based thermoneutral current densities with uncertainty follow at M4
+  (WE-17); the measured-temperature energy balance is WE-26.}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{F-05_regime_map_T_V}
+  \caption{Operating-regime map in the temperature--voltage plane at \qty{1}{\bar}. Below
+    $\Erevstd$ electrolysis does not proceed; between $\Erevstd$ and $\Etn$ the cell absorbs
+    heat; above $\Etn$ it rejects heat. The bar marks the range of cell voltages measured on
+    the D1 stack between 0.03 and \qty{2}{\ampere\per\centi\metre\squared}
+    \cite{Chen2026Zenodo}.}
+  \label{fig:F05}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-04_D1_regimes_preview}
+  \caption{(a) Polarization curves of the D1 stack (cell voltage, \qty{1}{\bar}) with the
+    heat regimes defined by $\Erev$ (water-saturated gases) and $\Etn$ (dry gases).
+    (b) Low-current detail with the thermoneutral voltage for dry gases and for gases
+    saturated with water vapour at each temperature; diamonds mark the thermoneutral
+    crossings obtained by linear interpolation between measured points. Data:
+    \textcite{Chen2026Zenodo}.}
+  \label{fig:F04}
+\end{figure}
+
+\subsection{Ohmic resistance}
+\label{sec:results-ohmic}
+\todo[inline]{M2 (WE-10): measured \ac{hfr} of D1 (\qty{\DOneHFRForty}{\ohm\centi\metre\squared},
+  \qty{\DOneHFRFifty}{\ohm\centi\metre\squared} and \qty{\DOneHFRSixty}{\ohm\centi\metre\squared}
+  per cell at 40, 50 and \qty{60}{\celsius}) against membrane-conductivity predictions.}
+
+\subsection{Activation kinetics}
+\label{sec:results-kinetics}
+\todo[inline]{M2 (WE-05, WE-06).}
+
+\subsection{Mass transport}
+\label{sec:results-mt}
+\todo[inline]{M2 (WE-11).}
+
+\subsection{Voltage-loss decomposition of the PEM stack}
+\label{sec:results-decomposition}
+\todo[inline]{M3 (WE-14).}
+
+\subsection{Temperature dependence}
+\label{sec:results-temperature}
+\todo[inline]{M3 (WE-15).}
+
+\subsection{Identifiability and uncertainty of the loss contributions}
+\label{sec:results-identifiability}
+\todo[inline]{M3 (ID-1 to ID-4).}
+
+\subsection{Energy consumption, efficiency and heat generation}
+\label{sec:results-energy}
+\todo[inline]{M4 (WE-17, WE-18).}
+
+\subsection{Secondary analyses}
+\label{sec:results-secondary}
+\todo[inline]{M5: alkaline comparison, pressure, lab-to-stack, benchmarks, sensitivity.}

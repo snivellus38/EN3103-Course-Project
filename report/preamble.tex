@@ -1,0 +1,47 @@
+% Packages and global settings. See STYLE.md for the conventions they support.
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\sisetup{
+  separate-uncertainty = true,
+  per-mode = power,
+  range-units = single,
+  list-units = single,
+}
+\DeclareSIUnit{\bar}{bar}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\graphicspath{{figures/generated/}{figures/diagrams/}}
+\usepackage{subcaption}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{csquotes}
+\usepackage[
+  backend = biber,
+  style = numeric-comp,
+  sorting = none,
+  maxbibnames = 10,
+  maxcitenames = 2,
+  giveninits = true,
+  doi = true,
+  url = true,
+  isbn = false,
+  eprint = true,
+]{biblatex}
+\addbibresource{bib/references.bib}
+\addbibresource{bib/datasets.bib}
+\usepackage{acro}
+\usepackage[textsize=footnotesize,color=yellow!35]{todonotes}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{appendix}{Appendix}{Appendices}
+\crefname{subappendix}{Appendix}{Appendices}
+
+\numberwithin{equation}{section}
+\newcommand{\file}[1]{\path{#1}}  % file paths that may break after '/'
+\setlength{\marginparwidth}{2cm}

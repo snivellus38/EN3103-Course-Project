@@ -1,0 +1,601 @@
+case,p_bar,balanced_mV,differential_mV
+Dry product gases,1,0,0
+Dry product gases,1.01552,0.351534,0.234356
+Dry product gases,1.03128,0.703069,0.468713
+Dry product gases,1.04729,1.0546,0.703069
+Dry product gases,1.06354,1.40614,0.937425
+Dry product gases,1.08005,1.75767,1.17178
+Dry product gases,1.09682,2.10921,1.40614
+Dry product gases,1.11384,2.46074,1.64049
+Dry product gases,1.13113,2.81228,1.87485
+Dry product gases,1.14868,3.16381,2.10921
+Dry product gases,1.16651,3.51534,2.34356
+Dry product gases,1.18462,3.86688,2.57792
+Dry product gases,1.20301,4.21841,2.81228
+Dry product gases,1.22168,4.56995,3.04663
+Dry product gases,1.24064,4.92148,3.28099
+Dry product gases,1.2599,5.27302,3.51534
+Dry product gases,1.27945,5.62455,3.7497
+Dry product gases,1.29931,5.97609,3.98406
+Dry product gases,1.31948,6.32762,4.21841
+Dry product gases,1.33996,6.67915,4.45277
+Dry product gases,1.36075,7.03069,4.68713
+Dry product gases,1.38187,7.38222,4.92148
+Dry product gases,1.40332,7.73376,5.15584
+Dry product gases,1.4251,8.08529,5.39019
+Dry product gases,1.44722,8.43683,5.62455
+Dry product gases,1.46968,8.78836,5.85891
+Dry product gases,1.4925,9.1399,6.09326
+Dry product gases,1.51566,9.49143,6.32762
+Dry product gases,1.53919,9.84296,6.56198
+Dry product gases,1.56308,10.1945,6.79633
+Dry product gases,1.58734,10.546,7.03069
+Dry product gases,1.61197,10.8976,7.26504
+Dry product gases,1.63699,11.2491,7.4994
+Dry product gases,1.6624,11.6006,7.73376
+Dry product gases,1.6882,11.9522,7.96811
+Dry product gases,1.71441,12.3037,8.20247
+Dry product gases,1.74102,12.6552,8.43683
+Dry product gases,1.76804,13.0068,8.67118
+Dry product gases,1.79548,13.3583,8.90554
+Dry product gases,1.82335,13.7098,9.1399
+Dry product gases,1.85165,14.0614,9.37425
+Dry product gases,1.88039,14.4129,9.60861
+Dry product gases,1.90957,14.7644,9.84296
+Dry product gases,1.93921,15.116,10.0773
+Dry product gases,1.96931,15.4675,10.3117
+Dry product gases,1.99988,15.819,10.546
+Dry product gases,2.03092,16.1706,10.7804
+Dry product gases,2.06244,16.5221,11.0147
+Dry product gases,2.09445,16.8737,11.2491
+Dry product gases,2.12696,17.2252,11.4835
+Dry product gases,2.15997,17.5767,11.7178
+Dry product gases,2.1935,17.9283,11.9522
+Dry product gases,2.22754,18.2798,12.1865
+Dry product gases,2.26212,18.6313,12.4209
+Dry product gases,2.29723,18.9829,12.6552
+Dry product gases,2.33288,19.3344,12.8896
+Dry product gases,2.36909,19.6859,13.124
+Dry product gases,2.40586,20.0375,13.3583
+Dry product gases,2.4432,20.389,13.5927
+Dry product gases,2.48113,20.7405,13.827
+Dry product gases,2.51964,21.0921,14.0614
+Dry product gases,2.55874,21.4436,14.2957
+Dry product gases,2.59846,21.7951,14.5301
+Dry product gases,2.63879,22.1467,14.7644
+Dry product gases,2.67975,22.4982,14.9988
+Dry product gases,2.72134,22.8497,15.2332
+Dry product gases,2.76358,23.2013,15.4675
+Dry product gases,2.80647,23.5528,15.7019
+Dry product gases,2.85003,23.9043,15.9362
+Dry product gases,2.89427,24.2559,16.1706
+Dry product gases,2.93919,24.6074,16.4049
+Dry product gases,2.98481,24.9589,16.6393
+Dry product gases,3.03114,25.3105,16.8737
+Dry product gases,3.07818,25.662,17.108
+Dry product gases,3.12596,26.0135,17.3424
+Dry product gases,3.17448,26.3651,17.5767
+Dry product gases,3.22375,26.7166,17.8111
+Dry product gases,3.27379,27.0682,18.0454
+Dry product gases,3.3246,27.4197,18.2798
+Dry product gases,3.3762,27.7712,18.5141
+Dry product gases,3.4286,28.1228,18.7485
+Dry product gases,3.48182,28.4743,18.9829
+Dry product gases,3.53586,28.8258,19.2172
+Dry product gases,3.59074,29.1774,19.4516
+Dry product gases,3.64647,29.5289,19.6859
+Dry product gases,3.70307,29.8804,19.9203
+Dry product gases,3.76055,30.232,20.1546
+Dry product gases,3.81891,30.5835,20.389
+Dry product gases,3.87819,30.935,20.6234
+Dry product gases,3.93838,31.2866,20.8577
+Dry product gases,3.99951,31.6381,21.0921
+Dry product gases,4.06159,31.9896,21.3264
+Dry product gases,4.12463,32.3412,21.5608
+Dry product gases,4.18865,32.6927,21.7951
+Dry product gases,4.25366,33.0442,22.0295
+Dry product gases,4.31968,33.3958,22.2638
+Dry product gases,4.38673,33.7473,22.4982
+Dry product gases,4.45481,34.0988,22.7326
+Dry product gases,4.52396,34.4504,22.9669
+Dry product gases,4.59417,34.8019,23.2013
+Dry product gases,4.66548,35.1534,23.4356
+Dry product gases,4.73789,35.505,23.67
+Dry product gases,4.81143,35.8565,23.9043
+Dry product gases,4.88611,36.208,24.1387
+Dry product gases,4.96195,36.5596,24.3731
+Dry product gases,5.03896,36.9111,24.6074
+Dry product gases,5.11717,37.2626,24.8418
+Dry product gases,5.1966,37.6142,25.0761
+Dry product gases,5.27725,37.9657,25.3105
+Dry product gases,5.35916,38.3173,25.5448
+Dry product gases,5.44234,38.6688,25.7792
+Dry product gases,5.52681,39.0203,26.0135
+Dry product gases,5.6126,39.3719,26.2479
+Dry product gases,5.69971,39.7234,26.4823
+Dry product gases,5.78818,40.0749,26.7166
+Dry product gases,5.87802,40.4265,26.951
+Dry product gases,5.96925,40.778,27.1853
+Dry product gases,6.0619,41.1295,27.4197
+Dry product gases,6.15599,41.4811,27.654
+Dry product gases,6.25153,41.8326,27.8884
+Dry product gases,6.34857,42.1841,28.1228
+Dry product gases,6.4471,42.5357,28.3571
+Dry product gases,6.54717,42.8872,28.5915
+Dry product gases,6.64879,43.2387,28.8258
+Dry product gases,6.75198,43.5903,29.0602
+Dry product gases,6.85678,43.9418,29.2945
+Dry product gases,6.96321,44.2933,29.5289
+Dry product gases,7.07128,44.6449,29.7632
+Dry product gases,7.18104,44.9964,29.9976
+Dry product gases,7.2925,45.3479,30.232
+Dry product gases,7.40568,45.6995,30.4663
+Dry product gases,7.52063,46.051,30.7007
+Dry product gases,7.63736,46.4025,30.935
+Dry product gases,7.7559,46.7541,31.1694
+Dry product gases,7.87628,47.1056,31.4037
+Dry product gases,7.99853,47.4571,31.6381
+Dry product gases,8.12267,47.8087,31.8725
+Dry product gases,8.24875,48.1602,32.1068
+Dry product gases,8.37678,48.5118,32.3412
+Dry product gases,8.50679,48.8633,32.5755
+Dry product gases,8.63883,49.2148,32.8099
+Dry product gases,8.77291,49.5664,33.0442
+Dry product gases,8.90908,49.9179,33.2786
+Dry product gases,9.04736,50.2694,33.5129
+Dry product gases,9.18778,50.621,33.7473
+Dry product gases,9.33039,50.9725,33.9817
+Dry product gases,9.47521,51.324,34.216
+Dry product gases,9.62227,51.6756,34.4504
+Dry product gases,9.77162,52.0271,34.6847
+Dry product gases,9.92329,52.3786,34.9191
+Dry product gases,10.0773,52.7302,35.1534
+Dry product gases,10.2337,53.0817,35.3878
+Dry product gases,10.3926,53.4332,35.6222
+Dry product gases,10.5539,53.7848,35.8565
+Dry product gases,10.7177,54.1363,36.0909
+Dry product gases,10.884,54.4878,36.3252
+Dry product gases,11.053,54.8394,36.5596
+Dry product gases,11.2245,55.1909,36.7939
+Dry product gases,11.3987,55.5424,37.0283
+Dry product gases,11.5756,55.894,37.2626
+Dry product gases,11.7553,56.2455,37.497
+Dry product gases,11.9378,56.597,37.7314
+Dry product gases,12.1231,56.9486,37.9657
+Dry product gases,12.3112,57.3001,38.2001
+Dry product gases,12.5023,57.6516,38.4344
+Dry product gases,12.6964,58.0032,38.6688
+Dry product gases,12.8934,58.3547,38.9031
+Dry product gases,13.0935,58.7062,39.1375
+Dry product gases,13.2968,59.0578,39.3719
+Dry product gases,13.5031,59.4093,39.6062
+Dry product gases,13.7127,59.7609,39.8406
+Dry product gases,13.9256,60.1124,40.0749
+Dry product gases,14.1417,60.4639,40.3093
+Dry product gases,14.3612,60.8155,40.5436
+Dry product gases,14.5841,61.167,40.778
+Dry product gases,14.8105,61.5185,41.0123
+Dry product gases,15.0403,61.8701,41.2467
+Dry product gases,15.2738,62.2216,41.4811
+Dry product gases,15.5108,62.5731,41.7154
+Dry product gases,15.7516,62.9247,41.9498
+Dry product gases,15.9961,63.2762,42.1841
+Dry product gases,16.2444,63.6277,42.4185
+Dry product gases,16.4965,63.9793,42.6528
+Dry product gases,16.7525,64.3308,42.8872
+Dry product gases,17.0125,64.6823,43.1216
+Dry product gases,17.2766,65.0339,43.3559
+Dry product gases,17.5447,65.3854,43.5903
+Dry product gases,17.8171,65.7369,43.8246
+Dry product gases,18.0936,66.0885,44.059
+Dry product gases,18.3744,66.44,44.2933
+Dry product gases,18.6596,66.7915,44.5277
+Dry product gases,18.9492,67.1431,44.762
+Dry product gases,19.2434,67.4946,44.9964
+Dry product gases,19.542,67.8461,45.2308
+Dry product gases,19.8454,68.1977,45.4651
+Dry product gases,20.1534,68.5492,45.6995
+Dry product gases,20.4662,68.9007,45.9338
+Dry product gases,20.7838,69.2523,46.1682
+Dry product gases,21.1064,69.6038,46.4025
+Dry product gases,21.434,69.9554,46.6369
+Dry product gases,21.7667,70.3069,46.8713
+Dry product gases,22.1045,70.6584,47.1056
+Dry product gases,22.4476,71.01,47.34
+Dry product gases,22.796,71.3615,47.5743
+Dry product gases,23.1499,71.713,47.8087
+Dry product gases,23.5092,72.0646,48.043
+Dry product gases,23.8741,72.4161,48.2774
+Dry product gases,24.2446,72.7676,48.5118
+Dry product gases,24.6209,73.1192,48.7461
+Dry product gases,25.0031,73.4707,48.9805
+Dry product gases,25.3911,73.8222,49.2148
+Dry product gases,25.7852,74.1738,49.4492
+Dry product gases,26.1855,74.5253,49.6835
+Dry product gases,26.5919,74.8768,49.9179
+Dry product gases,27.0046,75.2284,50.1522
+Dry product gases,27.4238,75.5799,50.3866
+Dry product gases,27.8494,75.9314,50.621
+Dry product gases,28.2817,76.283,50.8553
+Dry product gases,28.7206,76.6345,51.0897
+Dry product gases,29.1664,76.986,51.324
+Dry product gases,29.6191,77.3376,51.5584
+Dry product gases,30.0788,77.6891,51.7927
+Dry product gases,30.5457,78.0406,52.0271
+Dry product gases,31.0198,78.3922,52.2615
+Dry product gases,31.5012,78.7437,52.4958
+Dry product gases,31.9902,79.0952,52.7302
+Dry product gases,32.4867,79.4468,52.9645
+Dry product gases,32.9909,79.7983,53.1989
+Dry product gases,33.503,80.1498,53.4332
+Dry product gases,34.023,80.5014,53.6676
+Dry product gases,34.5511,80.8529,53.9019
+Dry product gases,35.0873,81.2045,54.1363
+Dry product gases,35.6319,81.556,54.3707
+Dry product gases,36.185,81.9075,54.605
+Dry product gases,36.7466,82.2591,54.8394
+Dry product gases,37.317,82.6106,55.0737
+Dry product gases,37.8962,82.9621,55.3081
+Dry product gases,38.4844,83.3137,55.5424
+Dry product gases,39.0817,83.6652,55.7768
+Dry product gases,39.6883,84.0167,56.0112
+Dry product gases,40.3043,84.3683,56.2455
+Dry product gases,40.9298,84.7198,56.4799
+Dry product gases,41.5651,85.0713,56.7142
+Dry product gases,42.2103,85.4229,56.9486
+Dry product gases,42.8654,85.7744,57.1829
+Dry product gases,43.5307,86.1259,57.4173
+Dry product gases,44.2064,86.4775,57.6516
+Dry product gases,44.8925,86.829,57.886
+Dry product gases,45.5893,87.1805,58.1204
+Dry product gases,46.2969,87.5321,58.3547
+Dry product gases,47.0155,87.8836,58.5891
+Dry product gases,47.7452,88.2351,58.8234
+Dry product gases,48.4863,88.5867,59.0578
+Dry product gases,49.2388,88.9382,59.2921
+Dry product gases,50.0031,89.2897,59.5265
+Dry product gases,50.7792,89.6413,59.7609
+Dry product gases,51.5673,89.9928,59.9952
+Dry product gases,52.3677,90.3443,60.2296
+Dry product gases,53.1805,90.6959,60.4639
+Dry product gases,54.0059,91.0474,60.6983
+Dry product gases,54.8442,91.399,60.9326
+Dry product gases,55.6954,91.7505,61.167
+Dry product gases,56.5599,92.102,61.4013
+Dry product gases,57.4377,92.4536,61.6357
+Dry product gases,58.3292,92.8051,61.8701
+Dry product gases,59.2346,93.1566,62.1044
+Dry product gases,60.154,93.5082,62.3388
+Dry product gases,61.0876,93.8597,62.5731
+Dry product gases,62.0358,94.2112,62.8075
+Dry product gases,62.9986,94.5628,63.0418
+Dry product gases,63.9764,94.9143,63.2762
+Dry product gases,64.9694,95.2658,63.5106
+Dry product gases,65.9778,95.6174,63.7449
+Dry product gases,67.0019,95.9689,63.9793
+Dry product gases,68.0418,96.3204,64.2136
+Dry product gases,69.0979,96.672,64.448
+Dry product gases,70.1704,97.0235,64.6823
+Dry product gases,71.2595,97.375,64.9167
+Dry product gases,72.3655,97.7266,65.151
+Dry product gases,73.4887,98.0781,65.3854
+Dry product gases,74.6294,98.4296,65.6198
+Dry product gases,75.7877,98.7812,65.8541
+Dry product gases,76.964,99.1327,66.0885
+Dry product gases,78.1586,99.4842,66.3228
+Dry product gases,79.3717,99.8358,66.5572
+Dry product gases,80.6036,100.187,66.7915
+Dry product gases,81.8547,100.539,67.0259
+Dry product gases,83.1251,100.89,67.2603
+Dry product gases,84.4153,101.242,67.4946
+Dry product gases,85.7256,101.593,67.729
+Dry product gases,87.0561,101.945,67.9633
+Dry product gases,88.4073,102.297,68.1977
+Dry product gases,89.7795,102.648,68.432
+Dry product gases,91.173,103,68.6664
+Dry product gases,92.5881,103.351,68.9007
+Dry product gases,94.0252,103.703,69.1351
+Dry product gases,95.4846,104.054,69.3695
+Dry product gases,96.9666,104.406,69.6038
+Dry product gases,98.4716,104.757,69.8382
+Dry product gases,100,105.109,70.0725
+Product gases saturated with water vapour,1,-14.6698,-14.6698
+Product gases saturated with water vapour,1.01552,-14.0059,-14.2272
+Product gases saturated with water vapour,1.03128,-13.3509,-13.7905
+Product gases saturated with water vapour,1.04729,-12.7044,-13.3595
+Product gases saturated with water vapour,1.06354,-12.066,-12.934
+Product gases saturated with water vapour,1.08005,-11.4356,-12.5137
+Product gases saturated with water vapour,1.09682,-10.8127,-12.0984
+Product gases saturated with water vapour,1.11384,-10.1971,-11.688
+Product gases saturated with water vapour,1.13113,-9.58841,-11.2822
+Product gases saturated with water vapour,1.14868,-8.9865,-10.8809
+Product gases saturated with water vapour,1.16651,-8.39106,-10.484
+Product gases saturated with water vapour,1.18462,-7.80187,-10.0912
+Product gases saturated with water vapour,1.20301,-7.21871,-9.70241
+Product gases saturated with water vapour,1.22168,-6.64137,-9.31752
+Product gases saturated with water vapour,1.24064,-6.06963,-8.93636
+Product gases saturated with water vapour,1.2599,-5.50332,-8.55882
+Product gases saturated with water vapour,1.27945,-4.94225,-8.18477
+Product gases saturated with water vapour,1.29931,-4.38624,-7.8141
+Product gases saturated with water vapour,1.31948,-3.83513,-7.44669
+Product gases saturated with water vapour,1.33996,-3.28877,-7.08245
+Product gases saturated with water vapour,1.36075,-2.74699,-6.72127
+Product gases saturated with water vapour,1.38187,-2.20966,-6.36304
+Product gases saturated with water vapour,1.40332,-1.67663,-6.00769
+Product gases saturated with water vapour,1.4251,-1.14778,-5.65512
+Product gases saturated with water vapour,1.44722,-0.622971,-5.30525
+Product gases saturated with water vapour,1.46968,-0.102088,-4.958
+Product gases saturated with water vapour,1.4925,0.414989,-4.61328
+Product gases saturated with water vapour,1.51566,0.92837,-4.27102
+Product gases saturated with water vapour,1.53919,1.43816,-3.93116
+Product gases saturated with water vapour,1.56308,1.94447,-3.59362
+Product gases saturated with water vapour,1.58734,2.4474,-3.25834
+Product gases saturated with water vapour,1.61197,2.94704,-2.92525
+Product gases saturated with water vapour,1.63699,3.44348,-2.59429
+Product gases saturated with water vapour,1.6624,3.93681,-2.2654
+Product gases saturated with water vapour,1.6882,4.42712,-1.93853
+Product gases saturated with water vapour,1.71441,4.91449,-1.61361
+Product gases saturated with water vapour,1.74102,5.39899,-1.29061
+Product gases saturated with water vapour,1.76804,5.88072,-0.969461
+Product gases saturated with water vapour,1.79548,6.35973,-0.650121
+Product gases saturated with water vapour,1.82335,6.8361,-0.33254
+Product gases saturated with water vapour,1.85165,7.3099,-0.0166742
+Product gases saturated with water vapour,1.88039,7.78119,0.297522
+Product gases saturated with water vapour,1.90957,8.25004,0.61009
+Product gases saturated with water vapour,1.93921,8.71651,0.921072
+Product gases saturated with water vapour,1.96931,9.18067,1.23051
+Product gases saturated with water vapour,1.99988,9.64256,1.53844
+Product gases saturated with water vapour,2.03092,10.1022,1.84489
+Product gases saturated with water vapour,2.06244,10.5598,2.14992
+Product gases saturated with water vapour,2.09445,11.0152,2.45354
+Product gases saturated with water vapour,2.12696,11.4686,2.7558
+Product gases saturated with water vapour,2.15997,11.92,3.05672
+Product gases saturated with water vapour,2.1935,12.3694,3.35635
+Product gases saturated with water vapour,2.22754,12.817,3.6547
+Product gases saturated with water vapour,2.26212,13.2626,3.95182
+Product gases saturated with water vapour,2.29723,13.7065,4.24772
+Product gases saturated with water vapour,2.33288,14.1486,4.54244
+Product gases saturated with water vapour,2.36909,14.5889,4.83601
+Product gases saturated with water vapour,2.40586,15.0276,5.12845
+Product gases saturated with water vapour,2.4432,15.4646,5.41978
+Product gases saturated with water vapour,2.48113,15.9,5.71003
+Product gases saturated with water vapour,2.51964,16.3338,5.99923
+Product gases saturated with water vapour,2.55874,16.766,6.2874
+Product gases saturated with water vapour,2.59846,17.1967,6.57456
+Product gases saturated with water vapour,2.63879,17.626,6.86074
+Product gases saturated with water vapour,2.67975,18.0538,7.14595
+Product gases saturated with water vapour,2.72134,18.4802,7.43022
+Product gases saturated with water vapour,2.76358,18.9053,7.71356
+Product gases saturated with water vapour,2.80647,19.3289,7.99601
+Product gases saturated with water vapour,2.85003,19.7513,8.27757
+Product gases saturated with water vapour,2.89427,20.1723,8.55827
+Product gases saturated with water vapour,2.93919,20.5921,8.83812
+Product gases saturated with water vapour,2.98481,21.0106,9.11714
+Product gases saturated with water vapour,3.03114,21.4279,9.39535
+Product gases saturated with water vapour,3.07818,21.8441,9.67277
+Product gases saturated with water vapour,3.12596,22.259,9.94942
+Product gases saturated with water vapour,3.17448,22.6729,10.2253
+Product gases saturated with water vapour,3.22375,23.0856,10.5004
+Product gases saturated with water vapour,3.27379,23.4972,10.7748
+Product gases saturated with water vapour,3.3246,23.9077,11.0485
+Product gases saturated with water vapour,3.3762,24.3172,11.3215
+Product gases saturated with water vapour,3.4286,24.7257,11.5938
+Product gases saturated with water vapour,3.48182,25.1331,11.8655
+Product gases saturated with water vapour,3.53586,25.5396,12.1364
+Product gases saturated with water vapour,3.59074,25.9451,12.4068
+Product gases saturated with water vapour,3.64647,26.3496,12.6765
+Product gases saturated with water vapour,3.70307,26.7532,12.9455
+Product gases saturated with water vapour,3.76055,27.1559,13.214
+Product gases saturated with water vapour,3.81891,27.5577,13.4819
+Product gases saturated with water vapour,3.87819,27.9587,13.7492
+Product gases saturated with water vapour,3.93838,28.3587,14.0159
+Product gases saturated with water vapour,3.99951,28.758,14.282
+Product gases saturated with water vapour,4.06159,29.1564,14.5476
+Product gases saturated with water vapour,4.12463,29.554,14.8127
+Product gases saturated with water vapour,4.18865,29.9508,15.0772
+Product gases saturated with water vapour,4.25366,30.3468,15.3412
+Product gases saturated with water vapour,4.31968,30.742,15.6048
+Product gases saturated with water vapour,4.38673,31.1365,15.8678
+Product gases saturated with water vapour,4.45481,31.5303,16.1303
+Product gases saturated with water vapour,4.52396,31.9234,16.3923
+Product gases saturated with water vapour,4.59417,32.3157,16.6539
+Product gases saturated with water vapour,4.66548,32.7073,16.915
+Product gases saturated with water vapour,4.73789,33.0983,17.1756
+Product gases saturated with water vapour,4.81143,33.4886,17.4358
+Product gases saturated with water vapour,4.88611,33.8782,17.6956
+Product gases saturated with water vapour,4.96195,34.2672,17.9549
+Product gases saturated with water vapour,5.03896,34.6556,18.2138
+Product gases saturated with water vapour,5.11717,35.0433,18.4723
+Product gases saturated with water vapour,5.1966,35.4305,18.7304
+Product gases saturated with water vapour,5.27725,35.817,18.9881
+Product gases saturated with water vapour,5.35916,36.2029,19.2454
+Product gases saturated with water vapour,5.44234,36.5883,19.5023
+Product gases saturated with water vapour,5.52681,36.9731,19.7588
+Product gases saturated with water vapour,5.6126,37.3574,20.015
+Product gases saturated with water vapour,5.69971,37.7411,20.2708
+Product gases saturated with water vapour,5.78818,38.1242,20.5262
+Product gases saturated with water vapour,5.87802,38.5069,20.7813
+Product gases saturated with water vapour,5.96925,38.889,21.036
+Product gases saturated with water vapour,6.0619,39.2706,21.2905
+Product gases saturated with water vapour,6.15599,39.6517,21.5445
+Product gases saturated with water vapour,6.25153,40.0323,21.7983
+Product gases saturated with water vapour,6.34857,40.4125,22.0517
+Product gases saturated with water vapour,6.4471,40.7922,22.3048
+Product gases saturated with water vapour,6.54717,41.1714,22.5576
+Product gases saturated with water vapour,6.64879,41.5501,22.8101
+Product gases saturated with water vapour,6.75198,41.9284,23.0623
+Product gases saturated with water vapour,6.85678,42.3063,23.3143
+Product gases saturated with water vapour,6.96321,42.6837,23.5659
+Product gases saturated with water vapour,7.07128,43.0607,23.8172
+Product gases saturated with water vapour,7.18104,43.4373,24.0683
+Product gases saturated with water vapour,7.2925,43.8135,24.3191
+Product gases saturated with water vapour,7.40568,44.1893,24.5696
+Product gases saturated with water vapour,7.52063,44.5647,24.8198
+Product gases saturated with water vapour,7.63736,44.9397,25.0698
+Product gases saturated with water vapour,7.7559,45.3143,25.3196
+Product gases saturated with water vapour,7.87628,45.6885,25.5691
+Product gases saturated with water vapour,7.99853,46.0624,25.8183
+Product gases saturated with water vapour,8.12267,46.4359,26.0673
+Product gases saturated with water vapour,8.24875,46.809,26.3161
+Product gases saturated with water vapour,8.37678,47.1818,26.5646
+Product gases saturated with water vapour,8.50679,47.5543,26.8129
+Product gases saturated with water vapour,8.63883,47.9264,27.061
+Product gases saturated with water vapour,8.77291,48.2982,27.3089
+Product gases saturated with water vapour,8.90908,48.6697,27.5565
+Product gases saturated with water vapour,9.04736,49.0408,27.8039
+Product gases saturated with water vapour,9.18778,49.4116,28.0511
+Product gases saturated with water vapour,9.33039,49.7821,28.2981
+Product gases saturated with water vapour,9.47521,50.1523,28.5449
+Product gases saturated with water vapour,9.62227,50.5222,28.7915
+Product gases saturated with water vapour,9.77162,50.8918,29.038
+Product gases saturated with water vapour,9.92329,51.2612,29.2842
+Product gases saturated with water vapour,10.0773,51.6302,29.5302
+Product gases saturated with water vapour,10.2337,51.9989,29.776
+Product gases saturated with water vapour,10.3926,52.3674,30.0217
+Product gases saturated with water vapour,10.5539,52.7356,30.2671
+Product gases saturated with water vapour,10.7177,53.1036,30.5124
+Product gases saturated with water vapour,10.884,53.4712,30.7575
+Product gases saturated with water vapour,11.053,53.8386,31.0025
+Product gases saturated with water vapour,11.2245,54.2058,31.2473
+Product gases saturated with water vapour,11.3987,54.5727,31.4919
+Product gases saturated with water vapour,11.5756,54.9394,31.7363
+Product gases saturated with water vapour,11.7553,55.3058,31.9806
+Product gases saturated with water vapour,11.9378,55.672,32.2247
+Product gases saturated with water vapour,12.1231,56.038,32.4687
+Product gases saturated with water vapour,12.3112,56.4037,32.7125
+Product gases saturated with water vapour,12.5023,56.7692,32.9562
+Product gases saturated with water vapour,12.6964,57.1345,33.1997
+Product gases saturated with water vapour,12.8934,57.4996,33.4431
+Product gases saturated with water vapour,13.0935,57.8644,33.6863
+Product gases saturated with water vapour,13.2968,58.229,33.9294
+Product gases saturated with water vapour,13.5031,58.5935,34.1724
+Product gases saturated with water vapour,13.7127,58.9577,34.4152
+Product gases saturated with water vapour,13.9256,59.3217,34.6579
+Product gases saturated with water vapour,14.1417,59.6855,34.9004
+Product gases saturated with water vapour,14.3612,60.0492,35.1428
+Product gases saturated with water vapour,14.5841,60.4126,35.3851
+Product gases saturated with water vapour,14.8105,60.7759,35.6273
+Product gases saturated with water vapour,15.0403,61.1389,35.8694
+Product gases saturated with water vapour,15.2738,61.5018,36.1113
+Product gases saturated with water vapour,15.5108,61.8645,36.3531
+Product gases saturated with water vapour,15.7516,62.2271,36.5948
+Product gases saturated with water vapour,15.9961,62.5894,36.8363
+Product gases saturated with water vapour,16.2444,62.9516,37.0778
+Product gases saturated with water vapour,16.4965,63.3136,37.3192
+Product gases saturated with water vapour,16.7525,63.6755,37.5604
+Product gases saturated with water vapour,17.0125,64.0372,37.8015
+Product gases saturated with water vapour,17.2766,64.3987,38.0425
+Product gases saturated with water vapour,17.5447,64.7601,38.2835
+Product gases saturated with water vapour,17.8171,65.1213,38.5243
+Product gases saturated with water vapour,18.0936,65.4824,38.765
+Product gases saturated with water vapour,18.3744,65.8433,39.0056
+Product gases saturated with water vapour,18.6596,66.2041,39.2461
+Product gases saturated with water vapour,18.9492,66.5647,39.4865
+Product gases saturated with water vapour,19.2434,66.9252,39.7269
+Product gases saturated with water vapour,19.542,67.2855,39.9671
+Product gases saturated with water vapour,19.8454,67.6457,40.2072
+Product gases saturated with water vapour,20.1534,68.0058,40.4473
+Product gases saturated with water vapour,20.4662,68.3658,40.6872
+Product gases saturated with water vapour,20.7838,68.7256,40.9271
+Product gases saturated with water vapour,21.1064,69.0852,41.1669
+Product gases saturated with water vapour,21.434,69.4448,41.4066
+Product gases saturated with water vapour,21.7667,69.8042,41.6462
+Product gases saturated with water vapour,22.1045,70.1635,41.8857
+Product gases saturated with water vapour,22.4476,70.5227,42.1252
+Product gases saturated with water vapour,22.796,70.8818,42.3646
+Product gases saturated with water vapour,23.1499,71.2407,42.6039
+Product gases saturated with water vapour,23.5092,71.5995,42.8431
+Product gases saturated with water vapour,23.8741,71.9582,43.0822
+Product gases saturated with water vapour,24.2446,72.3168,43.3213
+Product gases saturated with water vapour,24.6209,72.6753,43.5603
+Product gases saturated with water vapour,25.0031,73.0337,43.7992
+Product gases saturated with water vapour,25.3911,73.392,44.0381
+Product gases saturated with water vapour,25.7852,73.7502,44.2768
+Product gases saturated with water vapour,26.1855,74.1082,44.5155
+Product gases saturated with water vapour,26.5919,74.4662,44.7542
+Product gases saturated with water vapour,27.0046,74.8241,44.9928
+Product gases saturated with water vapour,27.4238,75.1818,45.2313
+Product gases saturated with water vapour,27.8494,75.5395,45.4697
+Product gases saturated with water vapour,28.2817,75.8971,45.7081
+Product gases saturated with water vapour,28.7206,76.2546,45.9464
+Product gases saturated with water vapour,29.1664,76.6119,46.1847
+Product gases saturated with water vapour,29.6191,76.9692,46.4229
+Product gases saturated with water vapour,30.0788,77.3265,46.661
+Product gases saturated with water vapour,30.5457,77.6836,46.8991
+Product gases saturated with water vapour,31.0198,78.0406,47.1371
+Product gases saturated with water vapour,31.5012,78.3976,47.3751
+Product gases saturated with water vapour,31.9902,78.7544,47.613
+Product gases saturated with water vapour,32.4867,79.1112,47.8509
+Product gases saturated with water vapour,32.9909,79.4679,48.0887
+Product gases saturated with water vapour,33.503,79.8245,48.3264
+Product gases saturated with water vapour,34.023,80.1811,48.5641
+Product gases saturated with water vapour,34.5511,80.5375,48.8017
+Product gases saturated with water vapour,35.0873,80.8939,49.0393
+Product gases saturated with water vapour,35.6319,81.2502,49.2769
+Product gases saturated with water vapour,36.185,81.6065,49.5144
+Product gases saturated with water vapour,36.7466,81.9626,49.7518
+Product gases saturated with water vapour,37.317,82.3187,49.9892
+Product gases saturated with water vapour,37.8962,82.6748,50.2266
+Product gases saturated with water vapour,38.4844,83.0307,50.4639
+Product gases saturated with water vapour,39.0817,83.3866,50.7011
+Product gases saturated with water vapour,39.6883,83.7424,50.9383
+Product gases saturated with water vapour,40.3043,84.0982,51.1755
+Product gases saturated with water vapour,40.9298,84.4538,51.4126
+Product gases saturated with water vapour,41.5651,84.8095,51.6497
+Product gases saturated with water vapour,42.2103,85.165,51.8867
+Product gases saturated with water vapour,42.8654,85.5205,52.1237
+Product gases saturated with water vapour,43.5307,85.876,52.3607
+Product gases saturated with water vapour,44.2064,86.2313,52.5976
+Product gases saturated with water vapour,44.8925,86.5867,52.8345
+Product gases saturated with water vapour,45.5893,86.9419,53.0713
+Product gases saturated with water vapour,46.2969,87.2971,53.3081
+Product gases saturated with water vapour,47.0155,87.6523,53.5449
+Product gases saturated with water vapour,47.7452,88.0073,53.7816
+Product gases saturated with water vapour,48.4863,88.3624,54.0183
+Product gases saturated with water vapour,49.2388,88.7174,54.255
+Product gases saturated with water vapour,50.0031,89.0723,54.4916
+Product gases saturated with water vapour,50.7792,89.4272,54.7282
+Product gases saturated with water vapour,51.5673,89.782,54.9647
+Product gases saturated with water vapour,52.3677,90.1368,55.2012
+Product gases saturated with water vapour,53.1805,90.4915,55.4377
+Product gases saturated with water vapour,54.0059,90.8461,55.6742
+Product gases saturated with water vapour,54.8442,91.2008,55.9106
+Product gases saturated with water vapour,55.6954,91.5553,56.147
+Product gases saturated with water vapour,56.5599,91.9099,56.3833
+Product gases saturated with water vapour,57.4377,92.2644,56.6196
+Product gases saturated with water vapour,58.3292,92.6188,56.8559
+Product gases saturated with water vapour,59.2346,92.9732,57.0922
+Product gases saturated with water vapour,60.154,93.3275,57.3284
+Product gases saturated with water vapour,61.0876,93.6818,57.5646
+Product gases saturated with water vapour,62.0358,94.0361,57.8008
+Product gases saturated with water vapour,62.9986,94.3903,58.0369
+Product gases saturated with water vapour,63.9764,94.7445,58.2731
+Product gases saturated with water vapour,64.9694,95.0986,58.5092
+Product gases saturated with water vapour,65.9778,95.4527,58.7452
+Product gases saturated with water vapour,67.0019,95.8068,58.9813
+Product gases saturated with water vapour,68.0418,96.1608,59.2173
+Product gases saturated with water vapour,69.0979,96.5148,59.4533
+Product gases saturated with water vapour,70.1704,96.8688,59.6892
+Product gases saturated with water vapour,71.2595,97.2227,59.9252
+Product gases saturated with water vapour,72.3655,97.5765,60.1611
+Product gases saturated with water vapour,73.4887,97.9304,60.397
+Product gases saturated with water vapour,74.6294,98.2842,60.6328
+Product gases saturated with water vapour,75.7877,98.6379,60.8687
+Product gases saturated with water vapour,76.964,98.9917,61.1045
+Product gases saturated with water vapour,78.1586,99.3454,61.3403
+Product gases saturated with water vapour,79.3717,99.699,61.5761
+Product gases saturated with water vapour,80.6036,100.053,61.8118
+Product gases saturated with water vapour,81.8547,100.406,62.0476
+Product gases saturated with water vapour,83.1251,100.76,62.2833
+Product gases saturated with water vapour,84.4153,101.113,62.519
+Product gases saturated with water vapour,85.7256,101.467,62.7546
+Product gases saturated with water vapour,87.0561,101.82,62.9903
+Product gases saturated with water vapour,88.4073,102.174,63.2259
+Product gases saturated with water vapour,89.7795,102.527,63.4615
+Product gases saturated with water vapour,91.173,102.881,63.6971
+Product gases saturated with water vapour,92.5881,103.234,63.9327
+Product gases saturated with water vapour,94.0252,103.587,64.1682
+Product gases saturated with water vapour,95.4846,103.941,64.4038
+Product gases saturated with water vapour,96.9666,104.294,64.6393
+Product gases saturated with water vapour,98.4716,104.647,64.8748
+Product gases saturated with water vapour,100,105,65.1103
