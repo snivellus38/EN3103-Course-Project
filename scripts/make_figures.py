@@ -13,6 +13,8 @@ Figure IDs follow report/figure_registry.md:
 * F-08  (WE-05) error of the Tafel, asinh and linear approximations against Butler-Volmer
 * F-09  (WE-11) remainder after the Tafel extrapolation: D1 with the best shape class, D9 split
         into the half-cells, Akaike weights of the three shape classes
+* F-12  (Module E, ID-3) profile likelihoods and correlation matrices of the fitting protocols (D1)
+* F-14  (ID-3) ohmic resistance inferred from polarization curves vs the measured HFR (D1)
 
 Usage::
 
@@ -33,7 +35,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import datasets, kinetics, mass_transport, ohmic, thermo  # noqa: E402
+from elyzer import cell_model, datasets, fitting, kinetics, mass_transport, ohmic, thermo  # noqa: E402
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -567,9 +569,137 @@ def fig_f09() -> None:
     plt.close(fig)
 
 
+_FITS: dict = {}
+
+
+def _d1_protocols():
+    """D1 fit data and the fits of all protocols (computed once per run)."""
+    if not _FITS:
+        data = cell_model.d1_fit_data(pd.read_csv(PROCESSED / "D1_polarization.csv"),
+                                      pd.read_csv(PROCESSED / "D1_impedance.csv"))
+        _FITS["data"] = data
+        _FITS["per_curve"], _FITS["global"] = fitting.protocol_fits(data)
+    return _FITS["data"], _FITS["per_curve"], _FITS["global"]
+
+
+PARAM_LABELS = {"b": r"$b$", "alpha": r"$\alpha$", "log10_i0": r"$\log i_0$", "log10_i0_ref": r"$\log i_{0,\mathrm{ref}}$",
+                "Ea_kJ": r"$E_\mathrm{a}$", "R_ohm": r"$R_\Omega$", "R_mt": r"$R_\mathrm{mt}$", "q_mt": r"$1/i_\mathrm{c}$"}
+
+
+def _normalised(prof: fitting.Profile, result: fitting.FitResult) -> np.ndarray:
+    """Profile statistic scaled so that the 95 % limit is 1."""
+    return (prof.ssr - result.ssr) / (prof.threshold - result.ssr)
+
+
+def fig_f12() -> None:
+    from matplotlib.colors import LinearSegmentedColormap
+
+    data, per_curve, glob = _d1_protocols()
+    d60 = fitting.curve_data(data, 60)
+    hfr60 = float(d60["HFR_ohm_cm2"].mean())
+    fig = plt.figure(figsize=(pl.WIDTH_FULL, 4.9))
+    grid = fig.add_gridspec(2, 3, height_ratios=[1.1, 1], hspace=0.75, wspace=0.55)
+    top = grid[0, :].subgridspec(1, 2, width_ratios=[1.45, 1.0], wspace=0.3)
+    a, b = fig.add_subplot(top[0, 0]), fig.add_subplot(top[0, 1])
+    rows = []
+
+    # (a) profile of R_Ω at 60 °C: polarization only, without and with a saturating transport term
+    r_grid = np.linspace(0.05, 0.26, 85)
+    a.axhline(1.0, color=pl.INK_2, lw=0.8)
+    a.text(0.258, 1.05, "95 % limit", fontsize=6.5, color=pl.INK_2, va="bottom", ha="right")
+    for key, colour, label in (("1a", BLUE, "1a: Tafel + $R_\\Omega$"), ("1b", ORANGE, "1b: + saturating transport")):
+        r = per_curve[key][60]
+        prof = fitting.profile(r, d60, "R_ohm", grid=r_grid)
+        y = _normalised(prof, r)
+        a.plot(r_grid, y, color=colour, label=label)
+        rows.append(pd.DataFrame({"panel": "a", "series": key, "R_ohm": r_grid, "normalised_profile": y}))
+    a.axvline(hfr60, color=pl.INK, lw=1.0, label="Measured HFR")
+    a.set(xlabel=r"$R_\Omega$ at 60 °C ($\Omega$ cm$^2$)", ylabel="Profile statistic (95 % limit = 1)",
+          xlim=(0.05, 0.26), ylim=(0, 4))
+    a.legend(loc="upper left", fontsize=6.5)
+    a.set_title("(a)  $R_\\Omega$ from the polarization curve alone", loc="left", fontsize=8)
+
+    # (b) profile of the Tafel slope at 60 °C with R_Ω fixed at the HFR
+    b_grid = np.linspace(0.010, 0.080, 71)
+    b.axhline(1.0, color=pl.INK_2, lw=0.8)
+    for key, colour, label in (("2a", BLUE, "2a: linear"), ("2b", ORANGE, "2b: saturating")):
+        r = per_curve[key][60]
+        prof = fitting.profile(r, d60, "b", grid=b_grid)
+        y = _normalised(prof, r)
+        b.plot(1e3 * b_grid, y, color=colour, label=label)
+        rows.append(pd.DataFrame({"panel": "b", "series": key, "b_mV_dec": 1e3 * b_grid, "normalised_profile": y}))
+    b.set(xlabel=r"$b$ at 60 °C (mV dec$^{-1}$)", ylabel="Profile statistic", xlim=(10, 120), ylim=(0, 4),
+          xticks=[25, 50, 75, 100])
+    b.legend(loc="center right", fontsize=6.5, handlelength=1.2)
+    b.set_title("(b)  Tafel slope, $R_\\Omega$ = HFR", loc="left", fontsize=8)
+
+    # (c) correlation matrices
+    cmap = LinearSegmentedColormap.from_list("diverging", [pl.ENDO, pl.NEUTRAL, pl.EXO])
+    for k, (key, r, title) in enumerate((("1b", per_curve["1b"][60], "(c)  1b, 60 °C"),
+                                         ("2b", per_curve["2b"][60], "(d)  2b, 60 °C"),
+                                         ("3a", glob["3a"], "(e)  3a, 40–60 °C"))):
+        ax = fig.add_subplot(grid[1, k])
+        corr = r.correlation()
+        ax.imshow(corr.to_numpy(), cmap=cmap, vmin=-1, vmax=1)
+        labels = [PARAM_LABELS[n.split("[")[0]] for n in corr.columns]
+        ax.set_xticks(range(len(labels)), labels, rotation=90, fontsize=7)
+        ax.set_yticks(range(len(labels)), labels, fontsize=7)
+        ax.tick_params(length=0)
+        ax.grid(False)
+        for s in ax.spines.values():
+            s.set_visible(False)
+        for (row, col), v in np.ndenumerate(corr.to_numpy()):
+            if row != col:
+                ax.text(col, row, f"{v:.2f}".replace("-0.", "−.").replace("0.", ".").replace("1.00", "1"),
+                        ha="center", va="center", fontsize=5.5, color=pl.SURFACE if abs(v) > 0.75 else pl.INK)
+        ax.set_title(title, loc="left", fontsize=8)
+        rows.append(corr.reset_index().melt(id_vars="index", var_name="column", value_name="correlation")
+                    .assign(panel=key))
+    pl.save(fig, "F-12_profiles_correlations", OUT, pd.concat(rows, ignore_index=True))
+    plt.close(fig)
+
+
+def fig_f14() -> None:
+    data, per_curve, glob = _d1_protocols()
+    hfr = data.groupby("curve")["HFR_ohm_cm2"].mean()
+    fig, ax = plt.subplots(figsize=(pl.WIDTH_SINGLE + 0.6, 3.3))
+    grid = np.linspace(0.0, 0.3, 121)
+    series = (("1a", BLUE, "o", -0.27, "1a: Tafel + $R_\\Omega$, each $T$"),
+              ("3d", BLUE, "s", -0.09, "3d: Tafel + $R_\\Omega$, global"),
+              ("1b", ORANGE, "o", 0.09, "1b: + saturating transport, each $T$"),
+              ("3e", ORANGE, "s", 0.27, "3e: + saturating transport, global"))
+    rows = []
+    for k, c in enumerate((40, 50, 60)):
+        ax.plot([k - 0.4, k + 0.4], [hfr[c]] * 2, color=pl.INK, lw=1.6, solid_capstyle="butt",
+                label="Measured HFR" if k == 0 else None)
+        for key, colour, marker, dx, label in series:
+            if key in per_curve:
+                r, d, name = per_curve[key][c], fitting.curve_data(data, c), "R_ohm"
+            else:
+                r, d, name = glob[key], data, f"R_ohm[{c}]"
+            lo, hi = fitting.profile(r, d, name, grid=grid).interval
+            lo = 0.0 if np.isnan(lo) else lo
+            hi = grid[-1] if np.isnan(hi) else hi
+            v = r.value(name)
+            ax.errorbar(k + dx, v, yerr=[[v - lo], [hi - v]], color=colour, marker=marker, markersize=5,
+                        markeredgecolor=pl.SURFACE, markeredgewidth=0.8, elinewidth=1.0, capsize=0, linestyle="none",
+                        label=label if k == 0 else None)
+            rows.append({"T_set_C": c, "protocol": key, "R_ohm": v, "profile_low": lo, "profile_high": hi,
+                         "hfr": hfr[c]})
+    ax.set_xticks(range(3), ["40 °C", "50 °C", "60 °C"])
+    ax.tick_params(axis="x", length=0)
+    ax.grid(axis="x", visible=False)
+    ax.set(ylabel=r"$R_\Omega$ ($\Omega$ cm$^2$)", ylim=(0.0, 0.3), xlim=(-0.5, 2.5))
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), fontsize=6.5, ncols=2, columnspacing=1.0,
+              handletextpad=0.4)
+    ax.set_title("(a)  D1: ohmic resistance from the polarization curve", loc="left", fontsize=8)
+    pl.save(fig, "F-14_inferred_vs_measured", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f12, fig_f14):
         make()
         print(f"done: {make.__name__}")
 

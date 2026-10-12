@@ -841,7 +841,79 @@ $\Rx$; this is the near-dependence found in WE-10 (\cref{sec:results-ohmic}).
 (\cref{tab:id1}), a first-order analysis at the stated parameter values.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-18 and DR-19}
+\subsection{DR-18: Estimation and uncertainty of the model parameters}
 \label{app:dr18}
-\todo[inline]{M3: DR-18 estimation and uncertainty propagation.
-  M5: DR-19 electrochemical versus mechanical compression.}
+
+The symbolic checks of DR-18 are in \file{tests/test_derivations_estimation.py}, and the numerical methods are in
+\file{src/elyzer/fitting.py}.
+
+\noindent\emph{Least squares.}
+For $N$ measured voltages $V_k$ at current densities $i_k$ and a model $V(i; \boldsymbol\theta)$ with $p$ parameters,
+the residuals $r_k(\boldsymbol\theta) = V(i_k; \boldsymbol\theta) - V_k$ are minimised in the sum
+$S(\boldsymbol\theta) = \sum_k r_k^2$.
+For independent, normally distributed errors of equal variance $\sigma^2$, this is the maximum-likelihood estimate.
+Near the estimate $\hat{\boldsymbol\theta}$ the residuals are linearised,
+$\mathbf r(\boldsymbol\theta) \approx \mathbf r(\hat{\boldsymbol\theta}) + \Jmat(\boldsymbol\theta - \hat{\boldsymbol\theta})$
+with $J_{kj} = \partial r_k/\partial\theta_j$, and minimising the linearised sum gives the Gauss--Newton step
+$\Jmat^{\mathsf T}\Jmat\,\boldsymbol\delta = -\Jmat^{\mathsf T}\mathbf r$; for a model that is linear in its
+parameters, one step reaches the least-squares solution and the linearisation is exact.
+
+\noindent\emph{Covariance and confidence intervals.}
+To first order the estimate is a linear function of the data, so that
+\begin{equation}
+  \operatorname{Cov}(\hat{\boldsymbol\theta}) = \sigma^2\left(\Jmat^{\mathsf T}\Jmat\right)^{-1} ,
+  \qquad
+  \hat\sigma^2 = s^2 = \frac{S(\hat{\boldsymbol\theta})}{N - p} .
+  \label{eq:covariance}
+\end{equation}
+The standard errors are the square roots of the diagonal elements $C_{jj}$, the correlation coefficient of
+$\theta_j$ and $\theta_k$ is $C_{jk}/(C_{jj}C_{kk})^{1/2}$, and the intervals
+$\hat\theta_j \pm t_{N-p}\,C_{jj}^{1/2}$ hold exactly for a linear model and approximately otherwise.
+
+\noindent\emph{Profile likelihood.}
+The profile of $\theta_j$ is the smallest residual sum of squares with $\theta_j$ fixed,
+$S_{\mathrm p}(\theta_j) = \min S(\boldsymbol\theta)$ over the other parameters.
+The likelihood-ratio test for one parameter with normal errors of unknown variance places $\theta_j$ in the
+$(1 - a)$ interval if
+\begin{equation}
+  S_{\mathrm p}(\theta_j) \le S(\hat{\boldsymbol\theta})\left[1 + \frac{F_{1,\,N-p}(1 - a)}{N - p}\right]
+  \label{eq:profile-interval}
+\end{equation}
+\cite{Bates1988}.
+For a linear model, $S(\boldsymbol\beta) = S(\hat{\boldsymbol\beta}) + (\boldsymbol\beta - \hat{\boldsymbol\beta})^{\mathsf T}\mathbf X^{\mathsf T}\mathbf X(\boldsymbol\beta - \hat{\boldsymbol\beta})$,
+and minimising over the other parameters leaves
+$S_{\mathrm p}(\beta_j) = S(\hat{\boldsymbol\beta}) + (\beta_j - \hat\beta_j)^2/[(\mathbf X^{\mathsf T}\mathbf X)^{-1}]_{jj}$;
+since $F_{1,\nu} = t_\nu^2$, \cref{eq:profile-interval} then gives exactly the $t$ interval.
+For a nonlinear model the profile interval can be asymmetric or open, which is how a practically non-identifiable
+parameter shows itself \cite{Raue2009}.
+
+\noindent\emph{Derived quantities.}
+A quantity $g(\boldsymbol\theta)$, for instance a loss contribution at a given current density, has by the delta
+method the variance $\nabla g^{\mathsf T}\mathbf C\,\nabla g$, which is exact for linear $g$.
+Several independent contributions to an uncertainty are combined with the Welch--Satterthwaite formula
+\cite{JCGM2008}.
+
+\noindent\emph{Bootstrap.}
+A residual bootstrap refits the model to $V(i_k; \hat{\boldsymbol\theta}) + r^*_k$, where the $r^*_k$ are drawn with
+replacement from the residuals scaled by $[N/(N - p)]^{1/2}$; the percentiles of the refitted parameters give
+intervals that need neither the linearisation nor normal errors \cite{Efron1994}.
+
+\noindent\emph{Linear forms of the protocols.}
+With $\log_{10}\iO = \log_{10} i_{0,\mathrm{ref}} - \Ea/(R\ln 10)\,(1/T - 1/T_{\mathrm{ref}})$ (\cref{eq:arrhenius}),
+a Tafel term with one slope for all temperatures is linear in $b$, $b\log_{10} i_{0,\mathrm{ref}}$ and $b\Ea$, and
+with one transfer coefficient, $b = \ln(10)RT/\alpha F$, it equals
+$(RT/\alpha F)\ln i - (RT/\alpha F)\ln i_{0,\mathrm{ref}} + (\Ea/\alpha F)(1 - T/T_{\mathrm{ref}})$, which is linear in
+$1/\alpha$, $\ln(i_{0,\mathrm{ref}})/\alpha$ and $\Ea/\alpha$.
+Protocols 1a, 2a, 3a and 3b are therefore linear in transformed parameters and can be checked by ordinary least
+squares.
+
+\noindent\emph{Assumptions.} Independent errors of equal variance; for the covariance and the delta method, a model
+that is nearly linear within the confidence region.
+
+\noindent\emph{Numerical check.} For protocol 2a, the interval of $\Rmt$ from \cref{eq:covariance} equals the ordinary
+least-squares $t$ interval and its profile interval (\file{tests/test_cell_model.py}).
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-19}
+\label{app:dr19}
+\todo[inline]{M5: DR-19 electrochemical versus mechanical compression.}

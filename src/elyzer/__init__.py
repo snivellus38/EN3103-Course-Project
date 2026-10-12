@@ -10,7 +10,9 @@ Modules map onto the project plan (plan.md, section 3):
 * ``identifiability`` structural identifiability, information criteria, uncertainty combination
 * ``datasets``       loaders that bring raw datasets into the per-cell schema
 * ``plotting``       shared figure style
-* ``cell_model``, ``fitting``, ``efficiency``  Modules E and F (milestones M3, M4)
+* ``cell_model``     Module E: cell-voltage model as a sum of terms; the fitting protocols
+* ``fitting``        Module E: bounded least squares, covariance, profile likelihood
+* ``efficiency``     Module F (milestone M4)
 """
 
 __version__ = "0.1.0"

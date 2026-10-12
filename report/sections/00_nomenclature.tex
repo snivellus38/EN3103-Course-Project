@@ -44,8 +44,11 @@
   $\thetab$ & fraction of the electrode area covered by bubbles & -- \\
   $\RARE$, $\RCRE$ & resistance between anode and \acs{re}; between cathode and \acs{re} & \unit{\ohm\centi\metre\squared} \\
   $\gamma$ & collinearity index of a sensitivity matrix & -- \\
-  $\Jmat$ & matrix of relative sensitivities $\partial V/\partial\ln\theta_j$ & \unit{\volt} \\
-  $S$, $K$, $w$ & residual sum of squares; parameters incl.\ error variance; Akaike weight & \unit{\volt\squared}; --; -- \\
+  $\Jmat$ & sensitivity (Jacobian) matrix, $\partial V/\partial\theta_j$ or, for identifiability, $\partial V/\partial\ln\theta_j$ & -- \\
+  $S$, $S_{\mathrm p}$, $s^2$ & residual sum of squares; its profile over one parameter; residual variance & \unit{\volt\squared} \\
+  $N$, $p$, $K$, $w$ & points; parameters; parameters incl.\ error variance; Akaike weight & -- \\
+  $\alpha$ & transfer coefficient shared by all temperatures (global fits) & -- \\
+  $i_{0,\mathrm{ref}}$, $T_{\mathrm{ref}}$ & exchange current density at the reference temperature; reference temperature & \unit{\ampere\per\centi\metre\squared}; \unit{\kelvin} \\
   $\DrH$, $\DrS$, $\DrG$ & enthalpy, entropy, Gibbs energy of reaction & \unit{\joule\per\mole}; \unit{\joule\per\mole\per\kelvin} \\
   $\DHvap$ & enthalpy of vaporisation of water & \unit{\joule\per\mole} \\
   $p_k$, $\pc$, $\pa$ & partial pressure; cathode and anode pressure & \unit{\bar} \\

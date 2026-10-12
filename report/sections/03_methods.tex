@@ -140,7 +140,16 @@ from the authors' temperature series at that current density, which continues th
 The cell and the anode each received a Tafel line between 0.01 and \qty{0.1}{\ampere\per\centi\metre\squared}; the
 difference of their remainders is the remainder of the cathode side.
 
-\todo[inline]{M3, WS4: model, objective, weighting, bounds and algorithm of the cell-model fits.}
+\noindent\emph{Cell-model fits.}
+The cell-voltage model (\cref{eq:main-model}) was fitted to the measured cell voltages by bounded nonlinear least
+squares with unweighted residuals, using the trust-region reflective algorithm of SciPy \cite{Virtanen2020}.
+Every fit started from the values of \cref{tab:model-parameters} and from eleven further points drawn around them,
+and the best solution was kept.
+Standard errors and correlations follow from the covariance $s^2(\Jmat^{\mathsf T}\Jmat)^{-1}$, with $s^2$ the
+residual variance and $\Jmat$ a central-difference Jacobian at the optimum (\cref{app:dr18}); a parameter that ended
+at one of its bounds was excluded from the covariance.
+Profile-likelihood intervals were computed as for the \ac{hfr} split, by refitting the other parameters on a grid of
+fixed values of the profiled one (\cref{app:dr18}).
 
 \subsection{Identifiability and uncertainty methodology}
 \label{sec:methods-identifiability}
@@ -158,7 +167,24 @@ $1/\gamma$ of what a change of one parameter alone does.
 
 \subsection{Voltage-loss decomposition protocol}
 \label{sec:methods-decomposition}
-\todo[inline]{M3, WS4: polarization-only, \ac{hfr}-constrained and global multi-temperature fits.}
+
+Three protocols, which differ in what they take from measurements other than the polarization curve, were applied to
+D1 (\cref{tab:model-parameters}).
+Protocol 1 uses the polarization curve alone: (1a) a Tafel term and an ohmic resistance, the common simplified model,
+and (1b) the same with a saturating transport term.
+Protocol 2 fixes the ohmic resistance at the measured \ac{hfr} of each temperature and adds (2a) a linear or (2b) a
+saturating transport term.
+Protocols 1 and 2 were fitted to each temperature separately.
+Protocol 3 fits the three temperatures together, with the Arrhenius law for the exchange current density at the
+reference temperature $T_{\mathrm{ref}} = \qty{\DecTref}{\celsius}$, the ohmic resistance fixed at the \ac{hfr} and
+a linear transport term shared by all temperatures, and with either one Tafel slope (3a) or one transfer coefficient
+(3b) for all temperatures.
+Its variants test what the shared temperature dependence adds: a saturating transport term (3c), and, without the
+\ac{hfr}, one free ohmic resistance per temperature (3d) together with a saturating transport term (3e).
+
+\input{tables/generated/T-03_model_parameters}
+
+\todo[inline]{M3 (slice 3d): decomposition of the cell voltage into its contributions with uncertainty (WE-14).}
 
 \subsection{Energy, efficiency and heat calculations}
 \label{sec:methods-energy}

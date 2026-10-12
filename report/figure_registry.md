@@ -23,9 +23,9 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-09 | Remainder after the Tafel extrapolation: D1 with the best shape class and prediction band; D9 at 80 °C split into cell, anode and cathode side; Akaike weights of the three shape classes | `make_figures.py` → `F-09_mass_transport_remainder` | D1, D9; WE-11 | §4.4 | Core | draft |
 | F-10 | Stacked voltage-loss breakdown vs i with uncertainty bands | — | WE-14 | §4.5 | Core (P1) | candidate |
 | F-11 | Loss shares at 0.5/1/2 A cm⁻² across 40/50/60 °C | — | WE-15 | §4.6 | Core | candidate |
-| F-12 | Correlation matrices and profile likelihoods | — | ID-1, ID-3 | §4.7 | Core (P1) | candidate |
+| F-12 | Profile likelihoods (R_Ω of 1a/1b, Tafel slope of 2a/2b) and correlation matrices (1b, 2b, 3a) of the fitting protocols, D1 | `make_figures.py` → `F-12_profiles_correlations` | D1; ID-3 | §4.7 | Core (P1) | draft |
 | F-13 | Synthetic recovery and coverage heatmap | — | ID-2 | §4.7 | Core (P1) | candidate |
-| F-14 | Inferred vs measured: R_Ω vs HFR (D1); anode/cathode split vs half-cells (D9) | — | ID-3 | §4.7 | Core (P1) | candidate |
+| F-14 | Inferred vs measured: R_Ω from polarization-only fits vs HFR (D1, profile intervals); anode/cathode split vs half-cells (D9, slice 3c) | `make_figures.py` → `F-14_inferred_vs_measured` | D1 (D9 to follow); ID-3 | §4.7 | Core (P1) | draft (D1 panel) |
 | F-15 | Loss-ledger waterfall at 2 A cm⁻² (mV and kWh/kg) | — | WE-18 | §4.8 | Core (P3) | candidate |
 | F-16 | Heat generation split by mechanism vs i | — | WE-17 | §4.8 | Core (P2) | candidate |
 | F-17 | SEC and HHV/LHV efficiency vs i with DOE targets | — | WE-17, 20 | §4.8 | Core/Secondary | candidate |
@@ -44,9 +44,9 @@ equivalent).
 | T-01 | Dataset provenance, conditions and licences | — | §3.1 | candidate |
 | T-02 | Characteristic voltages vs NIST-JANAF | `make_tables.py` → `T-02_reference_values.tex` | §4.1 | draft |
 | T-02b | Constants and reference states | `make_tables.py` → `T-constants.tex` | App. B | draft |
-| T-03 | Model equations, parameters and bounds | — | §2.6 / §3.3 | candidate |
+| T-03 | Terms, parameters, start values, bounds and protocols of the cell-voltage model | `make_tables.py` → `T-03_model_parameters.tex` | §3.5 | draft |
 | T-04 | Identifiable parameter combinations with collinearity indices (ID-1) | `make_tables.py` → `T-04_identifiability.tex` | §4.7 | draft |
-| T-05 | Fitted parameters with 95 % intervals vs literature | — | §4.5 | candidate |
+| T-05 | Fitted parameters with 95 % intervals: D1 protocols 1a–3e (D9, D2 and literature to follow) | `make_tables.py` → `T-05_protocols_d1.tex` | §4.7 (§4.5 at slice 3d) | draft (D1) |
 | T-06 | Loss ledger at 0.5/1/2 A cm⁻² | — | §4.8 | candidate |
 | T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
 | T-08 | Benchmarks as equivalent cell voltages | — | §4.9 | candidate |

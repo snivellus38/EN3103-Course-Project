@@ -93,11 +93,11 @@ def form_value(form: str, i, s, q=0.0):
     if form not in FORMS:
         raise ValueError(f"unknown form {form!r}")
     i = np.asarray(i, dtype=float)
-    if form == "linear" or q == 0.0:
+    if form == "linear":
         return _out(s * i)
     # s i h(q i) with h(x) = ln(1 + x)/x (saturating) or -ln(1 - x)/x (pole), h(0) = 1: no division
-    # by q, so that the optimiser may probe q -> 0
-    x = q * i
+    # by q, so that the optimiser may probe q -> 0; s and q may be arrays (one value per point)
+    x = np.asarray(q, dtype=float) * i
     sign = 1.0 if form == "saturating" else -1.0
     with np.errstate(divide="ignore", invalid="ignore"):
         h = np.where(np.abs(x) < 1e-8, 1.0 - sign * x / 2.0, sign * np.log1p(sign * x) / x)

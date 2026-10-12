@@ -8,6 +8,8 @@
 * D-WE06_d1_tafel.tex, D-WE06_d9_kinetics.tex  Tafel analysis of D1 and D9 (WE-06)
 * D-WE11_d1_forms.tex, D-WE11_d1_values.tex, D-WE11_d9.tex  remainder analysis of D1 and D9 (WE-11)
 * T-04_identifiability.tex    identifiable parameter combinations (ID-1)
+* T-03_model_parameters.tex   terms, parameters and bounds of the cell-voltage model (Module E)
+* T-05_protocols_d1.tex       parameters of the fitting protocols for D1 (Module E, ID-3)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -23,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import datasets, identifiability, kinetics, mass_transport, ohmic, thermo
+from elyzer import cell_model, datasets, fitting, identifiability, kinetics, mass_transport, ohmic, thermo
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -487,6 +489,143 @@ def table_t04() -> str:
 """
 
 
+# parameter name -> (symbol, unit for display, factor from the package unit)
+PARAM_TEX = {
+    "b": (r"$b$", r"\unit{\milli\volt\per\decade}", 1e3),
+    "alpha": (r"$\alpha$", "--", 1.0),
+    "log10_i0": (r"$\log_{10}\iO$", r"$\log_{10}$(\unit{\ampere\per\centi\metre\squared})", 1.0),
+    "log10_i0_ref": (r"$\log_{10} i_{0,\mathrm{ref}}$", r"$\log_{10}$(\unit{\ampere\per\centi\metre\squared})", 1.0),
+    "Ea_kJ": (r"$\Ea$", r"\unit{\kilo\joule\per\mole}", 1.0),
+    "R_ohm": (r"$\RO$", r"\unit{\ohm\centi\metre\squared}", 1.0),
+    "R_mt": (r"$\Rmt$", r"\unit{\milli\ohm\centi\metre\squared}", 1e3),
+    "q_mt": (r"$1/\ic$", r"\unit{\centi\metre\squared\per\ampere}", 1.0),
+}
+TERM_TEX = {
+    "kinetic": r"$b\log_{10}(i/\iO)$",
+    "ohmic": r"$i\RO$",
+    "transport": r"$\Rmt i$ or $\Rmt\ic\ln(1 + i/\ic)$",
+}
+
+
+def table_t03() -> str:
+    """Model terms, parameters, start values, bounds and the protocols that fit them (T-03)."""
+    protocols = {**cell_model.PER_CURVE_PROTOCOLS, **cell_model.GLOBAL_PROTOCOLS}
+    rows: dict = {}
+    for key, model in protocols.items():
+        for term in model.terms:
+            params = term.parameters()
+            if isinstance(term, cell_model.Ohmic) and term.mode == "hfr":
+                rows.setdefault(("ohmic", "hfr"), {"term": term, "param": None, "protocols": []})["protocols"].append(key)
+            for p in params:
+                law = getattr(term, "form", "") if isinstance(term, cell_model.Transport) else ""
+                law = law or ("arrhenius" if getattr(term, "i0_law", "") == "arrhenius" and p.name.startswith("log10") else "")
+                rows.setdefault((term.label, p.name, law), {"term": term, "param": p, "protocols": []})["protocols"].append(key)
+    order = [("kinetic", "b", ""), ("kinetic", "alpha", ""), ("kinetic", "log10_i0", ""),
+             ("kinetic", "log10_i0_ref", "arrhenius"), ("kinetic", "Ea_kJ", ""), ("ohmic", "R_ohm", ""),
+             ("ohmic", "hfr"), ("transport", "R_mt", "linear"), ("transport", "R_mt", "saturating"),
+             ("transport", "q_mt", "saturating")]
+    assert set(rows) == set(order), set(rows) ^ set(order)
+    lines, previous = [], None
+    for key in order:
+        row, label = rows[key], key[0]
+        term = TERM_TEX[label] if label != previous else ""  # each term once
+        previous = label
+        used = ", ".join(sorted(set(row["protocols"])))
+        p = row["param"]
+        if p is None:
+            lines.append(rf"{term} & $\RO$ & \unit{{\ohm\centi\metre\squared}} & \multicolumn{{2}}{{l}}{{measured \acs{{hfr}}}} & {used} \\")
+            continue
+        symbol, unit, f = PARAM_TEX[p.name]
+        note = ""
+        if p.name == "R_mt":
+            note = " (linear)" if row["term"].form == "linear" else " (saturating)"
+        lines.append(f"{term} & {symbol}{note} & {unit} & {num(f * p.start, 'g')} & "
+                     f"{num(f * p.lower, 'g')} to {num(f * p.upper, 'g')} & {used} \\\\")
+    body = "\n".join(lines)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{Terms of the cell-voltage model (\cref{{eq:main-model}}), their parameters, start values and bounds, and
+    the protocols that fit them (\cref{{sec:methods-decomposition}}). Global protocols use
+    $\log_{{10}}\iO = \log_{{10}} i_{{0,\mathrm{{ref}}}} - \Ea/(R\ln 10)\,(1/T - 1/T_{{\mathrm{{ref}}}})$ with
+    $T_{{\mathrm{{ref}}}} = \qty{{\DecTref}}{{\celsius}}$, and either one Tafel slope $b$ for all temperatures or one
+    transfer coefficient $\alpha$, $b = \ln(10)RT/\alpha F$. Every fit starts from the listed values and from eleven
+    points drawn around them.}}
+  \label{{tab:model-parameters}}
+  \begin{{tabular}}{{llllll}}
+    \toprule
+    Term & Parameter & Unit & Start & Bounds & Protocols \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def _pm(value: float, hw: float, fmt: str, factor: float = 1.0) -> str:
+    if not np.isfinite(hw):
+        return f"{factor * value:{fmt}} (bound)"
+    return f"${factor * value:{fmt}} \\pm {factor * hw:{fmt}}$"
+
+
+def table_t05_d1() -> str:
+    """Fitted parameters of the D1 protocols with 95 % intervals (T-05, D1 part)."""
+    pol, eis = _d1()
+    data = cell_model.d1_fit_data(pol, eis)
+    per_curve, glob = fitting.protocol_fits(data)
+    rows = []
+
+    def row(key, label, r, suffix=""):
+        def cell(name, fmt, factor=1.0):
+            full = f"{name}{suffix}" if f"{name}{suffix}" in r.names else name
+            if full not in r.names:
+                return "--"
+            return _pm(r.value(full), r.half_width(full) if not r.at_bound[r.names.index(full)] else np.nan, fmt, factor)
+        slope = cell("b", ".0f", 1e3) if "b" in r.names else rf"$\alpha$: {cell('alpha', '.2f')}"
+        i0 = cell("log10_i0", ".1f") if "log10_i0" in r.names else cell("log10_i0_ref", ".1f")
+        r_ohm = cell("R_ohm", ".3f") if any(n.startswith("R_ohm") for n in r.names) else r"\acs{hfr}"
+        rows.append(f"{key} & {label} & {slope} & {i0} & {cell('Ea_kJ', '.0f')} & {r_ohm} & {cell('R_mt', '.0f', 1e3)} & "
+                    f"{cell('q_mt', '.2f')} & {1e3 * r.rms:.2f} & {r.max_correlation():.4f} & {r.collinearity():.0f} \\\\")
+
+    for key in ("1a", "1b", "2a", "2b"):
+        for c, r in per_curve[key].items():
+            row(key if c == 40 else "", f"{c}", r)
+        rows.append(r"\addlinespace")
+    for key in ("3a", "3b", "3c"):
+        row(key, "40--60", glob[key])
+    for key in ("3d", "3e"):
+        for k, c in enumerate((40, 50, 60)):
+            r = glob[key]
+            if k == 0:
+                row(key, f"{c}", r, f"[{c}]")
+            else:  # the shared parameters are listed once; only R_Ω differs
+                rows.append(f" & {c} & & & & {_pm(r.value(f'R_ohm[{c}]'), r.half_width(f'R_ohm[{c}]'), '.3f')} & & & & & \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{2.5pt}}
+  \caption{{Parameters of the fitting protocols for the D1 stack \cite{{Chen2026Zenodo}} with \qty{{95}}{{\percent}}
+    intervals from the covariance: 1, polarization curve only; 2, ohmic resistance fixed at the measured \ac{{hfr}};
+    3, global fit over \qtyrange{{40}}{{60}}{{\celsius}} (\cref{{sec:methods-decomposition}}, \cref{{tab:model-parameters}}).
+    For the global fits $\log_{{10}}\iO$ is given at \qty{{\DecTref}}{{\celsius}}; for 3d and 3e the shared parameters are
+    listed in the first row. RMS is the root-mean-square residual, $|r|_{{\max}}$ the largest correlation between two
+    parameters and $\gamma$ the collinearity index of the Jacobian.}}
+  \label{{tab:protocols-d1}}
+  \begin{{tabular}}{{llrrrrrrrrr}}
+    \toprule
+    & $T$ (\unit{{\celsius}}) & $b$ (\unit{{\milli\volt\per\decade}}) & $\log_{{10}}\iO$ & $\Ea$ (\unit{{\kilo\joule\per\mole}}) &
+      $\RO$ (\unit{{\ohm\centi\metre\squared}}) & $\Rmt$ (\unit{{\milli\ohm\centi\metre\squared}}) & $1/\ic$ (\unit{{\centi\metre\squared\per\ampere}}) &
+      RMS (\unit{{\milli\volt}}) & $|r|_{{\max}}$ & $\gamma$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -504,6 +643,8 @@ def main() -> None:
         "D-WE11_d1_values.tex": table_we11_d1_values(),
         "D-WE11_d9.tex": table_we11_d9(),
         "T-04_identifiability.tex": table_t04(),
+        "T-03_model_parameters.tex": table_t03(),
+        "T-05_protocols_d1.tex": table_t05_d1(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

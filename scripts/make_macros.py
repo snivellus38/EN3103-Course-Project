@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import datasets, identifiability, kinetics, mass_transport, ohmic, thermo
+from elyzer import cell_model, datasets, fitting, identifiability, kinetics, mass_transport, ohmic, thermo
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -462,9 +462,86 @@ def identifiability_values() -> dict[str, str]:
     return out
 
 
+R_OHM_GRID = np.linspace(0.0, 0.3, 121)  # Ω cm², profile grid of R_Ω (report §4.7, F-12)
+
+
+def decomposition_values() -> dict[str, str]:
+    """Module E, slice 3a: the fitting protocols on D1 (ID-3 for the ohmic resistance)."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    data = cell_model.d1_fit_data(pol, eis)
+    hfr = data.groupby("curve")["HFR_ohm_cm2"].mean()
+    per_curve, glob = fitting.protocol_fits(data)
+    out: dict[str, str] = {"DecTref": f"{cell_model.T_REF_GLOBAL - 273.15:.0f}"}
+    acc: dict[str, list[float]] = {}
+
+    def add(key, value):
+        acc.setdefault(key, []).append(value)
+
+    for c, w in WORDS.items():
+        r1a, r1b, r2a, r2b = (per_curve[k][c] for k in ("1a", "1b", "2a", "2b"))
+        out[f"DecOneaR{w}"] = f"{r1a.value('R_ohm'):.3f}"
+        out[f"DecOneaR{w}U"] = f"{r1a.half_width('R_ohm'):.3f}"
+        out[f"DecOnebR{w}"] = f"{r1b.value('R_ohm'):.3f}"
+        out[f"DecOnebR{w}U"] = f"{r1b.half_width('R_ohm'):.3f}"
+        prof = fitting.profile(r1b, fitting.curve_data(data, c), "R_ohm", grid=R_OHM_GRID)
+        out[f"DecOnebProfLow{w}"] = f"{prof.interval[0]:.3f}"
+        out[f"DecOnebProfHigh{w}"] = f"{prof.interval[1]:.3f}"
+        add("OneaRU", r1a.half_width("R_ohm"))
+        add("OneaBias", 1e3 * (r1a.value("R_ohm") - hfr[c]))
+        add("OneaBiasPct", 100 * (r1a.value("R_ohm") / hfr[c] - 1))
+        add("OnebBias", 1e3 * (hfr[c] - r1b.value("R_ohm")))
+        add("OneaRms", 1e3 * r1a.rms)
+        add("OnebRms", 1e3 * r1b.rms)
+        add("OnebDaicc", r1a.criteria.aicc - r1b.criteria.aicc)
+        add("OnebB", 1e3 * r1b.value("b"))
+        add("OneaGamma", r1a.collinearity())
+        add("OnebGamma", r1b.collinearity())
+        add("OnebMtTop", 1e3 * r1b.contributions(fitting.curve_data(data, c))["transport_V"].iloc[-1])
+        add("TwoaB", 1e3 * r2a.value("b"))
+        add("TwoaRmt", 1e3 * r2a.value("R_mt"))
+        add("TwoaRms", 1e3 * r2a.rms)
+        add("TwobB", 1e3 * r2b.value("b"))
+        add("TwobRms", 1e3 * r2b.rms)
+        add("TwobCorr", r2b.max_correlation())
+        add("TwobLogIoU", r2b.half_width("log10_i0"))
+        add("TwobGamma", r2b.collinearity())
+        add("ThreedBias", 1e3 * (glob["3d"].value(f"R_ohm[{c}]") - hfr[c]))
+    fmt = {"OneaRU": ".3f", "OneaBias": ".0f", "OneaBiasPct": ".0f", "OnebBias": ".0f", "OneaRms": ".1f",
+           "OnebRms": ".1f", "OnebDaicc": ".0f", "OnebB": ".0f", "OneaGamma": ".0f", "OnebGamma": ".0f",
+           "OnebMtTop": ".0f", "TwoaB": ".0f", "TwoaRmt": ".0f", "TwoaRms": ".1f", "TwobB": ".0f", "TwobRms": ".1f",
+           "TwobLogIoU": ".1f", "TwobGamma": ".0f", "ThreedBias": ".0f"}
+    for key, f in fmt.items():
+        _range(out, f"Dec{key}", acc[key], f)
+    out["DecTwobCorrMin"] = f"{np.floor(1e4 * min(acc['TwobCorr'])) / 1e4:.4f}"
+    # global fits (protocol 3)
+    g3a, g3b, g3c, g3d, g3e = (glob[k] for k in ("3a", "3b", "3c", "3d", "3e"))
+    out["DecThreeaB"] = f"{1e3 * g3a.value('b'):.0f}"
+    out["DecThreeaBU"] = f"{1e3 * g3a.half_width('b'):.0f}"
+    out["DecThreeaEa"] = f"{g3a.value('Ea_kJ'):.0f}"
+    out["DecThreeaEaU"] = f"{g3a.half_width('Ea_kJ'):.0f}"
+    out["DecThreeaRmt"] = f"{1e3 * g3a.value('R_mt'):.0f}"
+    out["DecThreeaRmtU"] = f"{1e3 * g3a.half_width('R_mt'):.0f}"
+    out["DecThreeaRms"] = f"{1e3 * g3a.rms:.1f}"
+    out["DecThreebAlpha"] = f"{g3b.value('alpha'):.2f}"
+    out["DecThreebAlphaU"] = f"{g3b.half_width('alpha'):.2f}"
+    out["DecThreebEa"] = f"{g3b.value('Ea_kJ'):.0f}"
+    out["DecThreebEaU"] = f"{g3b.half_width('Ea_kJ'):.0f}"
+    out["DecThreebRms"] = f"{1e3 * g3b.rms:.1f}"
+    out["DecThreeDaicc"] = f"{g3b.criteria.aicc - g3a.criteria.aicc:.1f}"
+    out["DecThreecEa"] = f"{g3c.value('Ea_kJ'):.0f}"
+    out["DecThreecEaU"] = f"{g3c.half_width('Ea_kJ'):.0f}"
+    out["DecThreecCorr"] = f"{np.floor(1e4 * g3c.max_correlation()) / 1e4:.4f}"
+    out["DecThreecRms"] = f"{1e3 * g3c.rms:.1f}"
+    out["DecThreedRms"] = f"{1e3 * g3d.rms:.1f}"
+    out["DecThreeeRU"] = f"{max(g3e.half_width(f'R_ohm[{c}]') for c in WORDS):.3f}"
+    out["DecThreeeRms"] = f"{1e3 * g3e.rms:.1f}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
-              **mass_transport_values(), **identifiability_values()}
+              **mass_transport_values(), **identifiability_values(), **decomposition_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)
