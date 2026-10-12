@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import datasets, kinetics, ohmic, thermo
+from elyzer import datasets, identifiability, kinetics, mass_transport, ohmic, thermo
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -328,8 +328,143 @@ def d9_values() -> dict[str, str]:
     }
 
 
+def _range(out: dict[str, str], key: str, values, fmt: str) -> None:
+    out[f"{key}Min"] = format(min(values), fmt)
+    out[f"{key}Max"] = format(max(values), fmt)
+
+
+def mass_transport_values() -> dict[str, str]:
+    """DR-14 and WE-11: the D1 and D9 remainders after the Tafel extrapolation."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    out: dict[str, str] = {"MtTafelImaxNine": f"{mass_transport.D9_TAFEL_RANGE[1]:.1f}"}
+    rems = mass_transport.d1_remainders(pol, eis)
+    slopes, prefactors, i_cs, line_share = [], [], [], []
+    at = {k: [] for k in ("Half", "One", "Two", "HalfU", "OneU", "TwoU")}
+    for t_set, rem in rems.items():
+        w = WORDS[t_set]
+        fits = mass_transport.compare_forms(rem)
+        table = mass_transport.selection_table(fits).set_index("form")
+        for form, fw in (("linear", "Lin"), ("saturating", "Sat")):
+            out[f"DOneMtW{fw}{w}"] = f"{table.loc[form, 'w_aicc']:.2f}"
+            out[f"DOneMtWbic{fw}{w}"] = f"{table.loc[form, 'w_bic']:.2f}"
+        # measured remainder at 0.5 and 1 A/cm² (interpolated) and at the last point (2 A/cm²)
+        for i, iw in ((0.5, "Half"), (1.0, "One"), (rem.i[-1], "Two")):
+            out[f"DOneMt{iw}{w}"] = f"{1e3 * rem.value_at(i):.0f}"
+            out[f"DOneMt{iw}{w}U"] = f"{1e3 * rem.prediction_uncertainty(i):.0f}"
+            at[iw].append(1e3 * rem.value_at(i))
+            at[f"{iw}U"].append(1e3 * rem.prediction_uncertainty(i))
+        s2 = rem.line.rms**2 * (rem.line.dof + 2) / rem.line.dof
+        line_share.append(rem.line_uncertainty(rem.i[-1]) ** 2 / (s2 + rem.line_uncertainty(rem.i[-1]) ** 2))
+        slopes.append(1e3 * fits["linear"].s)
+        prefactors.append(1e3 * fits["saturating"].prefactor)
+        i_cs.append(fits["saturating"].characteristic_current)
+        out[f"DOneMtRmsLin{w}"] = f"{1e3 * fits['linear'].rms:.1f}"
+        out[f"DOneMtRmsSat{w}"] = f"{1e3 * fits['saturating'].rms:.1f}"
+    for key, values in at.items():
+        _range(out, f"DOneMt{key}", values, ".0f")
+    _range(out, "DOneMtSlope", slopes, ".0f")
+    _range(out, "DOneMtCsat", prefactors, ".0f")
+    _range(out, "DOneMtIc", i_cs, ".1f")
+    out["DOneMtLineSharePct"] = f"{100 * min(line_share):.0f}"
+    out["DOneMtNfit"] = f"{int(rems[60].above.sum())}"
+    # sensitivity to the Tafel range and to the HFR treatment
+    for i_max, word in ((0.1, "Low"), (0.3, "High")):
+        alt = mass_transport.d1_remainders(pol, eis, i_max)
+        _range(out, f"DOneMtTwo{word}", [1e3 * r.values[-1] for r in alt.values()], ".0f")
+    interp = mass_transport.d1_remainders(pol, eis, hfr="interpolated")
+    out["DOneMtHfrInterpMax"] = f"{max(abs(1e3 * (interp[t].values[-1] - rems[t].values[-1])) for t in rems):.1f}"
+    # prefactors of the mechanisms at 60 °C (DR-14)
+    T60 = celsius_to_kelvin(pol.loc[pol["T_set_C"] == 60, "T_C"].mean())
+    b60 = kinetics.tafel_table(kinetics.d1_kinetic_overpotential(pol, eis), "T_set_C",
+                               mass_transport.D1_TAFEL_MAX).set_index("T_set_C").loc[60, "b_V_dec"]
+    vt = R_GAS * T60 / FARADAY
+    out["MtRTFourF"] = f"{1e3 * vt / 4:.1f}"
+    out["MtRTTwoF"] = f"{1e3 * vt / 2:.1f}"
+    out["MtCoverageSixty"] = f"{1e3 * b60 / np.log(10):.0f}"
+    out["MtDepletionSixty"] = f"{1e3 * (vt / 2 + b60 / np.log(10)):.0f}"
+    out["MtSsSlopeSixty"] = f"{1e3 * np.log(10) * vt / 4:.1f}"
+
+    # D9: the cell and its half-cells
+    over = mass_transport.d9_overpotentials(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    t9 = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9)).set_index("T_C")
+    keys = ("Bcell", "CellTwo", "CellFour", "CellFourU", "AnodeFour", "CathFour", "EtaCFour", "HerBvFour",
+            "WsatLow", "CsatLow")
+    acc: dict[str, list[float]] = {k: [] for k in keys}
+    for T_C, rems9 in mass_transport.d9_remainders(over).items():
+        cell = rems9["cell"]
+        acc["Bcell"].append(1e3 * cell.line.b)
+        acc["CellTwo"].append(1e3 * cell.value_at(2.0))
+        acc["CellFour"].append(1e3 * cell.values[-1])
+        acc["CellFourU"].append(1e3 * cell.prediction_uncertainty(cell.i[-1]))
+        acc["AnodeFour"].append(1e3 * rems9["anode"].values[-1])
+        acc["CathFour"].append(1e3 * mass_transport.cathode_share(rems9)[-1])
+        acc["EtaCFour"].append(1e3 * over.loc[over["T_C"] == T_C, "eta_cathode_V"].iloc[-1])
+        acc["HerBvFour"].append(1e3 * kinetics.overpotential_bv(4.0, t9.loc[T_C, "i0_her_A_cm2"], 0.5, 0.5,
+                                                                 celsius_to_kelvin(T_C)))
+        fits = mass_transport.compare_forms(cell)
+        table = mass_transport.selection_table(fits).set_index("form")
+        if T_C < 75:
+            acc["WsatLow"].append(table.loc["saturating", "w_aicc"])
+            acc["CsatLow"].append(1e3 * fits["saturating"].prefactor)
+        else:
+            for form, fw in (("linear", "Lin"), ("pole", "Pole"), ("saturating", "Sat")):
+                out[f"DNineMtW{fw}Eighty"] = f"{table.loc[form, 'w_aicc']:.2f}"
+            out["DNineMtIcPoleEighty"] = f"{fits['pole'].characteristic_current:.0f}"
+    for key, fmt in (("Bcell", ".1f"), ("CellTwo", ".0f"), ("CellFour", ".0f"), ("CellFourU", ".0f"),
+                     ("AnodeFour", ".0f"), ("CathFour", ".0f"), ("EtaCFour", ".0f"), ("HerBvFour", ".0f"),
+                     ("CsatLow", ".0f")):
+        _range(out, f"DNineMt{key}", acc[key], fmt)
+    out["DNineMtWsatLowMin"] = f"{np.floor(100 * min(acc['WsatLow'])) / 100:.2f}"
+    # agreement of the 4 A/cm² resistances (Fig. 10) with the trend of Fig. 7
+    h7 = datasets.load_d9_hfr(D9)
+    h4 = datasets.load_d9_hfr(D9, with_4A=True)
+    dev = []
+    for T_C, g in h7.groupby("T_C"):
+        g = g.sort_values("i_A_cm2")
+        last, prev = g.iloc[-1], g.iloc[-2]
+        for col in ("HFR_cathode_ohm_cm2", "HFR_anode_ohm_cm2"):
+            extrap = last[col] + (last[col] - prev[col]) / (last["i_A_cm2"] - prev["i_A_cm2"]) * (4.0 - last["i_A_cm2"])
+            measured = h4[(h4["T_C"] == T_C) & (h4["i_A_cm2"] == 4.0)][col].item()
+            dev.append(abs(measured - extrap))
+    out["DNineHfrFourDevMax"] = f"{1e3 * max(dev):.1f}"
+    out["DNineHfrSumDevMax"] = f"{1e3 * np.max(np.abs(h7['HFR_ohm_cm2'] - h7['HFR_anode_ohm_cm2'] - h7['HFR_cathode_ohm_cm2'])):.3f}"
+    return out
+
+
+def _gamma(value: float) -> str:
+    """Collinearity index in math mode."""
+    if not np.isfinite(value):
+        return r"\infty"
+    if value < 100:
+        return f"{value:.0f}" if value >= 10 else f"{value:.1f}"
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return rf"{mantissa}\times10^{{{int(exponent)}}}" if value >= 1e4 else f"{value:.0f}"
+
+
+def identifiability_values() -> dict[str, str]:
+    """ID-1 (DR-17): collinearity indices of table T-04."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    table = identifiability.id1_table(pol, eis, datasets.load_d9_kinetics(D9)).set_index("case")
+    words = {"two_tafel": "TwoTafel", "tafel": "Tafel", "ohmic_mt": "OhmicMt", "her_linear": "HerLinear",
+             "tafel_supersaturation": "TafelSs", "hfr_split": "HfrSplit"}
+    out = {"IdIstarMilli": f"{1e3 * identifiability.ID1_ISTAR:g}"}
+    for case, w in words.items():
+        out[f"IdGamma{w}"] = _gamma(table.loc[case, "gamma"])
+        if np.isfinite(table.loc[case, "gamma_sep"]):
+            out[f"IdGamma{w}Sep"] = _gamma(table.loc[case, "gamma_sep"])
+    # decades between the D1 Tafel range and log10 i0 at 60 °C
+    pts = kinetics.d1_kinetic_overpotential(pol, eis)
+    g = pts[(pts["T_set_C"] == 60) & (pts["i_A_cm2"] <= mass_transport.D1_TAFEL_MAX)]
+    fit = kinetics.fit_tafel(g["i_A_cm2"], g["eta_V"])
+    out["DOneTafelDecadesSixty"] = f"{np.log10(g['i_A_cm2']).mean() - fit.log10_i0:.1f}"
+    return out
+
+
 def main() -> None:
-    values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values()}
+    values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
+              **mass_transport_values(), **identifiability_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

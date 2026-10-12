@@ -93,12 +93,68 @@ densities was fitted with a single Tafel line.
 Activation energies were obtained from \cref{eq:arrhenius} by nonlinear least squares on $\iO$,
 unweighted or weighted with the published error bars.
 
+\noindent\emph{Mass-transport remainder.}
+What remains of the \ac{hfr}-free overpotential after the extrapolated Tafel line,
+\begin{equation}
+  \etarem(i) = V - \Erev - i\RHF - (a + b\log_{10} i) ,
+  \label{eq:remainder}
+\end{equation}
+contains the mass-transport losses and every loss that the preceding terms do not describe, for instance the part
+of the ionic resistance of the catalyst layers that the \ac{hfr} misses (\cref{eq:rcl-third}) or a cathodic
+overpotential that does not follow the fitted line.
+It is therefore reported as mass transport and unassigned losses, the \enquote{mass transport and other losses} of
+\textcite{Buhre2024}.
+For D1, $a$ and $b$ are those of the Tafel fits below \qty{\DOneTafelImax}{\ampere\per\centi\metre\squared}, with
+the same \ac{hfr} and $\Erev$.
+The uncertainty of the remainder of a measured point was taken as the half-width of the \qty{95}{\percent} prediction
+interval of the Tafel line, $t_{n-2}\,s\,[1 + 1/n + (x - \bar x)^2/S_{xx}]^{1/2}$, where $x = \log_{10} i$, $\bar x$
+and $S_{xx}$ are the mean and the sum of squared deviations of the fitted $x$, and $s$ is the residual standard
+deviation of the Tafel fit; this takes the scatter of every point equal to that of the fitted points.
+The three shape classes of \cref{sec:theory-mt}, the linear form $\Rmt i$, the pole $-\Rmt\ic\ln(1 - i/\ic)$ and the
+saturating logarithm $\Rmt\ic\ln(1 + i/\ic)$, were fitted by least squares to the \num{\DOneMtNfit} points above the
+Tafel range at each temperature, with $1/\ic \ge 0$ and, for the pole, $\ic$ above the largest current density.
+They were compared by the small-sample corrected Akaike information criterion \cite{Akaike1974,Hurvich1989} and the
+Bayesian information criterion \cite{Schwarz1978},
+\begin{equation}
+  \AICc = n\ln\frac{S}{n} + 2K + \frac{2K(K + 1)}{n - K - 1} , \qquad
+  \BIC = n\ln\frac{S}{n} + K\ln n ,
+  \label{eq:aicc-bic}
+\end{equation}
+where $S$ is the residual sum of squares, $n$ the number of points and $K$ the number of parameters including the
+error variance, and by the weights $w_j = \exp(-\Delta_j/2)/\sum_k\exp(-\Delta_k/2)$ of the differences $\Delta_j$
+from the smallest value \cite{Burnham2004}.
+The intervals of the fitted parameters combine the scatter about the form with the uncertainty of the Tafel line,
+propagated by linearization, through the Welch--Satterthwaite formula \cite{JCGM2008}.
+The sensitivity to the kinetic extrapolation was assessed with Tafel lines fitted up to 0.1 and
+\qty{0.3}{\ampere\per\centi\metre\squared}, and that to the treatment of the \ac{hfr} by interpolating it in current
+between the impedance points instead of averaging it.
+
+For D9, the \ac{hfr}-free overpotentials of the cell, $V - \Erev - i(\RARE + \RCRE)$, of the anode,
+$\UARE - \Erev - i\RARE$, and of the cathode, $-\UCRE - i\RCRE$, were computed at every current step, with the
+half-cell resistances interpolated linearly in current.
+The half-cell voltages are on the hydrogen scale of the cathode, and $V = \UARE - \UCRE$, so the cell overpotential
+is the sum of the two others.
+The resistances at \qty{4}{\ampere\per\centi\metre\squared}, beyond the last point of the current series, were taken
+from the authors' temperature series at that current density, which continues the current series to within
+\qty{\DNineHfrFourDevMax}{\milli\ohm\centi\metre\squared}.
+The cell and the anode each received a Tafel line between 0.01 and \qty{0.1}{\ampere\per\centi\metre\squared}; the
+difference of their remainders is the remainder of the cathode side.
+
 \todo[inline]{M3, WS4: model, objective, weighting, bounds and algorithm of the cell-model fits.}
 
 \subsection{Identifiability and uncertainty methodology}
 \label{sec:methods-identifiability}
-\todo[inline]{M3, WS4: structural analysis, in-silico experiments, profile likelihood,
-  bootstrap, model-form uncertainty \cite{Raue2009,Bates1988,Efron1994,JCGM2008}.}
+
+Structural identifiability (ID-1) was analysed algebraically (\cref{app:dr17}) and evaluated locally at the
+measurement points.
+For model outputs $y_k = y(x_k; \boldsymbol\theta)$, the sensitivity matrix $J_{kj} = \partial y_k/\partial\ln\theta_j$
+was computed by central differences, its columns were scaled to unit length, and its numerical rank and collinearity
+index \cite{Brun2001} were evaluated at representative parameter values.
+An exact linear dependence ($\gamma = \infty$) marks a parameter combination that no noise-free data at these points
+determine; a large $\gamma$ means that some combined change of the parameters changes the output by only a fraction
+$1/\gamma$ of what a change of one parameter alone does.
+\todo[inline]{M3, WS4: in-silico experiments, profile likelihood, bootstrap, model-form uncertainty
+  \cite{Raue2009,Bates1988,Efron1994,JCGM2008}.}
 
 \subsection{Voltage-loss decomposition protocol}
 \label{sec:methods-decomposition}

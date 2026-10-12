@@ -260,7 +260,94 @@ independent description of the cathode.
 
 \subsection{Mass transport}
 \label{sec:results-mt}
-\todo[inline]{M2 (WE-11).}
+
+After the reversible voltage, the ohmic loss and the extrapolated Tafel line had been removed, the D1 stack retained
+a remainder that rose from \qtyrange{\DOneMtHalfMin}{\DOneMtHalfMax}{\milli\volt} at
+\qty{0.5}{\ampere\per\centi\metre\squared} and \qtyrange{\DOneMtOneMin}{\DOneMtOneMax}{\milli\volt} at
+\qty{1}{\ampere\per\centi\metre\squared} to \qtylist{\DOneMtTwoForty;\DOneMtTwoFifty;\DOneMtTwoSixty}{\milli\volt}
+at \qty{2}{\ampere\per\centi\metre\squared} and 40, 50 and \qty{60}{\celsius} (\cref{fig:F09}a,
+\cref{tab:we11-d1-values}).
+Its \qty{95}{\percent} uncertainty at \qty{2}{\ampere\per\centi\metre\squared},
+\qtyrange{\DOneMtTwoUMin}{\DOneMtTwoUMax}{\milli\volt}, stems mostly from the extrapolation of the Tafel line over one
+decade of current, which contributes at least \qty{\DOneMtLineSharePct}{\percent} of the variance.
+The remainder grew almost linearly up to about \qty{1}{\ampere\per\centi\metre\squared}, with an initial slope of
+\qtyrange{\DOneMtSlopeMin}{\DOneMtSlopeMax}{\milli\ohm\centi\metre\squared}, and more slowly above it.
+
+No limiting current appeared: at every temperature the fitted pole ended at its bound $1/\ic = 0$, which makes it
+the linear form with one parameter more (\cref{tab:we11-d1}).
+The saturating logarithm described the remainder best at 40 and \qty{50}{\celsius}, with Akaike weights of
+\num{\DOneMtWSatForty} and \num{\DOneMtWSatFifty} (\cref{fig:F09}c), whereas at \qty{60}{\celsius} the linear form was
+almost as well supported (\num{\DOneMtWLinSixty} against \num{\DOneMtWSatSixty}); the weights from the Bayesian
+criterion agreed (\cref{tab:we11-d1}).
+This preference depends on the kinetic extrapolation that defines the remainder.
+With Tafel lines fitted up to \qty{0.1}{\ampere\per\centi\metre\squared}, the remainder at
+\qty{2}{\ampere\per\centi\metre\squared} became \qtyrange{\DOneMtTwoLowMin}{\DOneMtTwoLowMax}{\milli\volt} and the
+saturating form was preferred at all three temperatures; with lines fitted up to
+\qty{0.3}{\ampere\per\centi\metre\squared}, it became \qtyrange{\DOneMtTwoHighMin}{\DOneMtTwoHighMax}{\milli\volt} and
+the linear form was preferred at \qty{60}{\celsius} (\cref{tab:we11-d1-values,fig:F09}c).
+For the default range, once the uncertainty of the Tafel line is included, the curvature $1/\ic$ of the saturating
+form does not differ significantly from zero at any temperature: a concave remainder and a slightly steeper Tafel
+line describe the same data.
+Interpolating the \ac{hfr} in current instead of averaging it changed the remainder at
+\qty{2}{\ampere\per\centi\metre\squared} by at most \qty{\DOneMtHfrInterpMax}{\milli\volt}.
+
+The fitted shape does not single out a mechanism of \cref{sec:theory-mt} either.
+The prefactors $\Rmt\ic$ of the saturating fits, \qtyrange{\DOneMtCsatMin}{\DOneMtCsatMax}{\milli\volt}, exceed the
+supersaturation prefactor $RT/zF$ of oxygen and hydrogen, \qtylist{\MtRTFourF;\MtRTTwoF}{\milli\volt} at
+\qty{60}{\celsius}, by about an order of magnitude, and the coverage prefactor $RT/\alpha F = b/\ln 10$,
+\qty{\MtCoverageSixty}{\milli\volt}, several times.
+A remainder that is linear at low current density is also what the ionic resistance of a catalyst layer produces,
+one third of which adds to the steady-state resistance without appearing in the \ac{hfr} (\cref{eq:rcl-third}); as
+the charge-transfer resistance falls with current density, the reaction moves towards the membrane and this
+contribution grows less than linearly (\cref{eq:transmission-line}).
+Transport in the anode catalyst layer, its ionic resistance and a cathodic overpotential that departs from the fitted
+line cannot be separated with polarization curves and \ac{hfr} alone.
+
+The reference-electrode data of D9 show where such a remainder resides (\cref{fig:F09}b, \cref{tab:we11-d9}).
+Analysed like D1, with a Tafel line between 0.01 and \qty{0.1}{\ampere\per\centi\metre\squared} (slopes of
+\qtyrange{\DNineMtBcellMin}{\DNineMtBcellMax}{\milli\volt\per\decade}), the cell retained a remainder of
+\qtyrange{\DNineMtCellTwoMin}{\DNineMtCellTwoMax}{\milli\volt} at \qty{2}{\ampere\per\centi\metre\squared} and
+\qtyrange{\DNineMtCellFourMin}{\DNineMtCellFourMax}{\milli\volt} at \qty{4}{\ampere\per\centi\metre\squared}, with
+prediction intervals of \qtyrange{\DNineMtCellFourUMin}{\DNineMtCellFourUMax}{\milli\volt}.
+Between 30 and \qty{70}{\celsius} the saturating logarithm again described it best (Akaike weights of at least
+\num{\DNineMtWsatLowMin}); at \qty{80}{\celsius} the pole received the largest weight, \num{\DNineMtWPoleEighty}, but
+with a characteristic current density of \qty{\DNineMtIcPoleEighty}{\ampere\per\centi\metre\squared}, which makes it
+practically linear in the measured range.
+The half-cells, however, show that the remainder is not a loss of the anode.
+Relative to its own Tafel line, the anode retained a negative remainder of
+\qtyrange{\DNineMtAnodeFourMin}{\DNineMtAnodeFourMax}{\milli\volt} at \qty{4}{\ampere\per\centi\metre\squared}, whereas
+the cathode side carried \qtyrange{\DNineMtCathFourMin}{\DNineMtCathFourMax}{\milli\volt}.
+A negative remainder cannot be a transport loss: either the Tafel line of the anode overestimates its overpotential
+at high current density, or the correction $i\RARE$ overstates the ohmic drop between the anode and the
+\ac{re}.
+In this cell the \ac{re} senses the ionic potential at the porous-transport-layer side of the anode catalyst layer,
+whose ionic resistance the authors assign to $\RCRE$ \cite{Buhre2024}.
+When the reaction concentrates near the membrane at high current density, the ionic potential drop across the anode
+catalyst layer therefore falls on the cathode side of the \ac{re}, and the anode half-cell voltage reflects the
+smaller local overpotential near the porous transport layer, which is consistent with both observations.
+Even half-cell data thus assign the remainder only within the frame set by the position of the \ac{re}.
+If the ohmic correction of the cathode half-cell holds, the cathode side also bounds the overpotential of the
+hydrogen evolution reaction: its \ac{hfr}-free loss at \qty{4}{\ampere\per\centi\metre\squared},
+\qtyrange{\DNineMtEtaCFourMin}{\DNineMtEtaCFourMax}{\milli\volt}, is smaller than the Butler--Volmer overpotential with
+the transfer coefficients assumed in the linear analysis, $\alphaa = \alphac = 0.5$,
+\qtyrange{\DNineMtHerBvFourMin}{\DNineMtHerBvFourMax}{\milli\volt}, which therefore overestimates the cathodic loss at
+high current density.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-09_mass_transport_remainder}
+  \caption{Remainder after the reversible voltage, the ohmic loss and the extrapolated Tafel line
+    (\cref{eq:remainder}; mass transport and unassigned losses).
+    (a) D1 stack \cite{Chen2026Zenodo}, Tafel lines below \qty{\DOneTafelImax}{\ampere\per\centi\metre\squared}, with the
+    shape class of lowest \ac{aicc} at each temperature; the band is the largest \qty{95}{\percent} prediction interval
+    of the three Tafel lines.
+    (b) D9 cell at \qty{80}{\celsius} \cite{Buhre2024}: remainders of the cell and of the anode after their own Tafel
+    lines between 0.01 and \qty{0.1}{\ampere\per\centi\metre\squared}, and their difference, the cathode side; the band
+    is the prediction interval of the cell's Tafel line.
+    (c) Akaike weights of the linear form, the pole and the saturating logarithm for D1 with three upper limits of the
+    Tafel fit and for the D9 cell.}
+  \label{fig:F09}
+\end{figure}
 
 \subsection{Voltage-loss decomposition of the PEM stack}
 \label{sec:results-decomposition}
@@ -272,7 +359,29 @@ independent description of the cathode.
 
 \subsection{Identifiability and uncertainty of the loss contributions}
 \label{sec:results-identifiability}
-\todo[inline]{M3 (ID-1 to ID-4).}
+
+\Cref{tab:id1} evaluates the structural results of \cref{sec:theory-model} at the measurement points of this study.
+Two Tafel terms are exactly dependent ($\gamma = \IdGammaTwoTafel$); half-cell data, which give each electrode its own
+curve, resolve them ($\gamma = \IdGammaTwoTafelSep$ for the anode term).
+A single Tafel term is determined, but with $\gamma = \IdGammaTafel$ for D1 at \qty{60}{\celsius}, whose fitted
+current densities lie \num{\DOneTafelDecadesSixty} decades above $\iO$; this is why the exchange current densities of
+\cref{sec:results-kinetics} are uncertain by half a decade while the slopes are not.
+An ohmic term together with a nearly linear transport term is almost dependent ($\gamma = \IdGammaOhmicMt$), and
+fixing $\RO$ at the measured \ac{hfr} reduces the index to $\gamma = \IdGammaOhmicMtSep$: the \ac{hfr} is what makes
+the remainder of \cref{sec:results-mt} interpretable.
+In the linear region of the hydrogen evolution reaction, the ohmic resistance and the three kinetic parameters are
+nearly dependent ($\gamma = \IdGammaHerLinear$), and the \ac{hfr} alone does not resolve the transfer coefficients
+($\gamma = \IdGammaHerLinearSep$), so the cathodic overpotential at high current density rests on an assumption, as
+the comparison with the cathode half-cell in \cref{sec:results-mt} shows.
+A supersaturation term whose characteristic current density lies below the measured range is practically
+indistinguishable from a change of the Tafel slope ($\gamma = \IdGammaTafelSs$), and the split of the \ac{hfr} into
+membrane and remainder over \qtyrange{40}{60}{\celsius} (\cref{sec:results-ohmic}) needs a known activation energy
+($\gamma = \IdGammaHfrSplit$ without it, $\gamma = \IdGammaHfrSplitSep$ with it).
+
+\input{tables/generated/T-04_identifiability}
+
+\todo[inline]{M3 (ID-2 to ID-4): in-silico recovery and coverage, polarization-only versus \ac{hfr}-constrained and
+  global fits, uncertainty budget.}
 
 \subsection{Energy consumption, efficiency and heat generation}
 \label{sec:results-energy}

@@ -4,8 +4,8 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-11, 14,
-  15, 17, 18.}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-14, 15, 17,
+  18.}
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
@@ -172,3 +172,44 @@ recovers the activation energy from noise-free synthetic data spanning
 \qtyrange{30}{80}{\celsius} (\file{tests/test_ohmic.py}).
 The ohmic drop $i\RHF$ stays below $V - \Erev$ at every measured point of D1
 (\file{tests/test_datasets.py}).
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-11: The remainder after the Tafel extrapolation and its functional form}
+\label{app:we11}
+
+\noindent\emph{Given.}
+The \ac{hfr}-free overpotentials of the D1 stack with the Tafel lines fitted below
+\qty{\DOneTafelImax}{\ampere\per\centi\metre\squared} (WE-06); the cell and half-cell voltages of the D9 cell up to
+\qty{4}{\ampere\per\centi\metre\squared} and the resistances of both half-cells \cite{Buhre2024} (\cref{app:datasets}).
+
+\noindent\emph{Method.}
+As in \cref{sec:methods-fit}: the remainder of \cref{eq:remainder} with the \qty{95}{\percent} prediction interval of
+the Tafel line; least-squares fits of the linear form, the pole and the saturating logarithm
+(\cref{eq:shape-classes}) to the points above the Tafel range; their comparison by \cref{eq:aicc-bic} and the Akaike
+weights; the same analysis for the D9 cell, and the split of its remainder between the anode and the cathode side.
+
+\noindent\emph{Calculation and result.}
+\Cref{tab:we11-d1,tab:we11-d1-values,tab:we11-d9} list the fits and the remainders, and \cref{sec:results-mt}
+discusses them.
+For D1 the remainder at \qty{2}{\ampere\per\centi\metre\squared} is
+\qtylist{\DOneMtTwoForty;\DOneMtTwoFifty;\DOneMtTwoSixty}{\milli\volt} at 40, 50 and \qty{60}{\celsius}, with
+prediction intervals of \qtyrange{\DOneMtTwoUMin}{\DOneMtTwoUMax}{\milli\volt}; with Tafel lines fitted up to
+\qty{0.1}{\ampere\per\centi\metre\squared} it is \qtyrange{\DOneMtTwoLowMin}{\DOneMtTwoLowMax}{\milli\volt}, and up to
+\qty{0.3}{\ampere\per\centi\metre\squared} \qtyrange{\DOneMtTwoHighMin}{\DOneMtTwoHighMax}{\milli\volt}.
+The pole ends at the linear form at every temperature, and for the default Tafel range the saturating logarithm has
+the largest Akaike weight at all three temperatures, decisively at 40 and \qty{50}{\celsius} only.
+For D9 the cell remainder at \qty{4}{\ampere\per\centi\metre\squared} is
+\qtyrange{\DNineMtCellFourMin}{\DNineMtCellFourMax}{\milli\volt}, the sum of an anode remainder of
+\qtyrange{\DNineMtAnodeFourMin}{\DNineMtAnodeFourMax}{\milli\volt} and a cathode side of
+\qtyrange{\DNineMtCathFourMin}{\DNineMtCathFourMax}{\milli\volt}.
+
+\noindent\emph{Check.}
+The hand calculations of \file{notebooks/04_mass_transport.ipynb} reproduce the package.
+On synthetic data the fits recover the parameters of each shape class exactly, and the propagated uncertainty of the
+Tafel line agrees with Monte Carlo refits (\file{tests/test_mass_transport.py}).
+The D9 overpotentials satisfy $\eta_{\mathrm{cell}} = \eta_{\mathrm{anode}} + \eta_{\mathrm{cathode}}$ to within
+\qty{\DNineIdentityMaxMV}{\milli\volt} at every current step, as $V = \UARE - \UCRE$ does (\cref{app:datasets}).
+
+\input{tables/generated/D-WE11_d1_forms}
+\input{tables/generated/D-WE11_d1_values}
+\input{tables/generated/D-WE11_d9}

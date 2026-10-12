@@ -136,11 +136,72 @@ layer \cite{deLevie1963,Makharia2005}.
 
 \subsection{Mass transport}
 \label{sec:theory-mt}
-\todo[inline]{M2, WS3: concentration overpotential, supersaturation, bubble coverage (DR-14).}
+
+An electrode reaction changes the composition at the electrode surface: reactants are consumed, and products, in
+water electrolysis the dissolved gases, accumulate.
+For transport across a stagnant diffusion layer of thickness $\delta$, Fick's first law and Faraday's law give the
+surface concentration $\cs$ of a species with $z$ electrons transferred per molecule as
+\begin{equation}
+  \frac{\cs}{\cb} = 1 - \frac{i}{\iL}\ \ \text{(reactant)} , \qquad
+  \frac{\cs}{\cb} = 1 + \frac{i}{\istar}\ \ \text{(product)} , \qquad
+  \iL = \istar = \frac{zFD\cb}{\delta} ,
+  \label{eq:main-diffusion-layer}
+\end{equation}
+where $\cb$ is the bulk concentration and $D$ the diffusion coefficient (\cref{app:dr14}).
+The change of the surface concentration shifts the equilibrium potential and the exchange current density.
+For Tafel kinetics and reaction orders $\mR$ and $\mP$ of the exchange current density in the reactant and in the
+product, the resulting concentration overpotentials are
+\begin{equation}
+  \etadep = \frac{RT}{F}\left(\frac{1}{z} + \frac{\mR}{\alpha}\right)\ln\frac{\iL}{\iL - i} ,
+  \qquad
+  \etass = \frac{RT}{F}\left(\frac{1}{z} - \frac{\mP}{\alpha}\right)\ln\left(1 + \frac{i}{\istar}\right) .
+  \label{eq:main-concentration}
+\end{equation}
+With $\mR = 1$ the first is the concentration overpotential of fuel-cell texts \cite{OHayre2016}; with $\mP = 0$
+the second is the overpotential caused by supersaturation with dissolved gas \cite{Vogt1990,Angulo2020}.
+For a single-step reaction, in contrast, the effect of the product on the exchange current density cancels its
+effect on the equilibrium potential (\cref{app:dr14}).
+Bubbles that cover the fraction $\thetab$ of the electrode raise the current density on the free area to
+$i/(1 - \thetab)$ \cite{Angulo2020} and the activation overpotential by $(RT/\alpha F)\ln[1/(1 - \thetab)]$.
+
+These mechanisms produce two curved shapes besides a straight line: a pole,
+$-\Rmt\ic\ln(1 - i/\ic)$, which diverges at a limiting current density $\ic$, and a saturating logarithm,
+$\Rmt\ic\ln(1 + i/\ic)$, where $\Rmt$ is the initial slope.
+Reactant depletion and a coverage that grows in proportion to the current density give the pole; supersaturation
+and a coverage that approaches unity give the saturating logarithm.
+Each shape thus arises from several mechanisms that differ only in the prefactor $\Rmt\ic$, which depends on
+reaction orders and transfer coefficients that are rarely known, and both shapes reduce to the linear form
+$\Rmt i$ when $\ic$ lies far above the current density.
+In \ac{pem} electrolyzers, whose anode is fed with water in large excess, losses at high current density have been
+attributed to the transport of oxygen and of water through the anode catalyst layer \cite{Bernt2016,Bernt2018}.
 
 \subsection{Cell-voltage model}
 \label{sec:theory-model}
-\todo[inline]{M3, WS4: integrated model and its structural identifiability (DR-17).}
+
+The terms of \cref{sec:theory-thermo,sec:theory-kinetics,sec:theory-ohmic,sec:theory-mt} add up to the cell
+voltage
+\begin{equation}
+  V = \Erev(T, p) + \etaan(i) + \etacat(i) + i\RO + \etamt(i) ,
+  \label{eq:main-model}
+\end{equation}
+with the activation overpotential of each electrode in Tafel or Butler--Volmer form.
+Which of its parameters a polarization curve determines is a question of structural identifiability: parameter
+sets that produce the same curve cannot be distinguished by any amount of noise-free data \cite{Bellman1970}.
+Locally, parameters are identifiable when their sensitivities $\partial V/\partial\theta_j$ are linearly
+independent functions of current density; at the measured current densities this is checked by the rank of the
+sensitivity matrix, and the collinearity index $\gamma$ measures how close it is to losing rank \cite{Brun2001}
+(\cref{app:dr17}).
+Besides the collapse of two Tafel terms into one (\cref{sec:theory-kinetics}), the form of \cref{eq:main-model}
+implies three further results.
+First, a single Tafel term is identifiable, but the uncertainty of $\log_{10}\iO$ grows in proportion to the number
+of decades between the measured current densities and $\iO$.
+Second, an electrode in its linear regime contributes $\Rct i$, and a transport term whose characteristic current
+density lies far above the measured range is nearly linear as well; both are confounded with $i\RO$, which a
+measured \ac{hfr} separates.
+Third, a transport term that saturates below the measured current densities behaves like a Tafel term and is
+confounded with the kinetics.
+\Cref{tab:id1} evaluates these cases for the datasets of this study.
+\todo[inline]{M3, WS4: Faradaic efficiency and crossover; identifiability of the global fits.}
 
 \subsection{Performance metrics}
 \label{sec:theory-metrics}

@@ -235,14 +235,26 @@ def hfr_free_overpotential(V, i, hfr, e_rev):
     return _out(np.asarray(V, dtype=float) - np.asarray(i, dtype=float) * hfr - e_rev)
 
 
-def d1_kinetic_overpotential(pol: pd.DataFrame, eis: pd.DataFrame) -> pd.DataFrame:
-    """HFR-free overpotential of every D1 point; the HFR is the mean of each temperature,
-    since it varies by at most 1.2 % with current (WE-10)."""
-    hfr = eis.groupby("condition")["HFR_ohm_cm2"].mean()
+def d1_kinetic_overpotential(pol: pd.DataFrame, eis: pd.DataFrame, hfr: str = "mean") -> pd.DataFrame:
+    """HFR-free overpotential of every D1 point.
+
+    ``hfr="mean"`` uses the mean HFR of each temperature, since it varies by at most 1.2 % with
+    current (WE-10); ``hfr="interpolated"`` interpolates it linearly in current between the
+    impedance points of each temperature and holds it constant beyond them (WE-11 sensitivity).
+    """
     out = pol[["condition", "T_set_C", "T_C", "i_A_cm2", "V_cell_V"]].copy()
     T = celsius_to_kelvin(pol["T_C"].to_numpy())
     out["E_rev_V"] = thermo.reversible_voltage_cell(T, pol["p_cat_bar"].to_numpy(), pol["p_an_bar"].to_numpy())
-    out["HFR_ohm_cm2"] = pol["condition"].map(hfr).to_numpy()
+    if hfr == "mean":
+        out["HFR_ohm_cm2"] = pol["condition"].map(eis.groupby("condition")["HFR_ohm_cm2"].mean()).to_numpy()
+    elif hfr == "interpolated":
+        out["HFR_ohm_cm2"] = np.nan
+        for cond, g in eis.groupby("condition"):
+            g = g.sort_values("i_A_cm2")
+            rows = out["condition"] == cond
+            out.loc[rows, "HFR_ohm_cm2"] = np.interp(out.loc[rows, "i_A_cm2"], g["i_A_cm2"], g["HFR_ohm_cm2"])
+    else:
+        raise ValueError(f"hfr must be 'mean' or 'interpolated', not {hfr!r}")
     out["eta_V"] = hfr_free_overpotential(out["V_cell_V"], out["i_A_cm2"], out["HFR_ohm_cm2"], out["E_rev_V"])
     return out
 

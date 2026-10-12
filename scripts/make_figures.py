@@ -11,6 +11,8 @@ Figure IDs follow report/figure_registry.md:
         activation energy, equivalent membrane thickness
 * F-07  (WE-06) Tafel analysis: D1 HFR-free overpotential, D9 anode vs full cell, Arrhenius
 * F-08  (WE-05) error of the Tafel, asinh and linear approximations against Butler-Volmer
+* F-09  (WE-11) remainder after the Tafel extrapolation: D1 with the best shape class, D9 split
+        into the half-cells, Akaike weights of the three shape classes
 
 Usage::
 
@@ -31,7 +33,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import datasets, kinetics, ohmic, thermo  # noqa: E402
+from elyzer import datasets, kinetics, mass_transport, ohmic, thermo  # noqa: E402
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -472,9 +474,102 @@ def fig_f08() -> None:
     plt.close(fig)
 
 
+FORM_COLOURS = {"linear": BLUE, "pole": ORANGE, "saturating": AQUA}
+
+
+def fig_f09() -> None:
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    fig = plt.figure(figsize=(pl.WIDTH_FULL, 4.9))
+    grid = fig.add_gridspec(2, 2, height_ratios=[1.25, 1], hspace=0.62, wspace=0.3)
+    a, b, c = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1]), fig.add_subplot(grid[1, :])
+    rows = []
+
+    # (a) D1: remainder after the Tafel line of WE-06, prediction band, best form per temperature
+    rems = mass_transport.d1_remainders(pol, eis)
+    i_band = np.geomspace(0.02, 2.05, 200)
+    band = np.max([rem.prediction_uncertainty(i_band) for rem in rems.values()], axis=0)
+    a.fill_between(i_band, -1e3 * band, 1e3 * band, color=pl.NEUTRAL, lw=0, zorder=0)
+    a.axhline(0, color=pl.AXIS, lw=0.6)
+    for k, (t_set, rem) in enumerate(rems.items()):
+        colour = pl.ORDINAL_BLUE[k]
+        best = mass_transport.best_form(mass_transport.compare_forms(rem))
+        i_fit = np.linspace(0.0, 2.05, 120)
+        a.plot(i_fit, 1e3 * best.value(i_fit), color=colour, lw=1.2)
+        a.plot(rem.i, 1e3 * rem.values, linestyle="none", color=colour, label=f"{t_set} °C, {best.form}", **pl.MARKER)
+        rows.append(pd.DataFrame({"panel": "a", "series": f"D1 {t_set} C", "i_A_cm2": rem.i,
+                                  "remainder_mV": 1e3 * rem.values,
+                                  "prediction_hw_mV": 1e3 * rem.prediction_uncertainty(rem.i)}))
+        rows.append(pd.DataFrame({"panel": "a_fit", "series": f"D1 {t_set} C {best.form}", "i_A_cm2": i_fit,
+                                  "remainder_mV": 1e3 * best.value(i_fit)}))
+    a.annotate("Tafel fit", (0.11, -4.5), ha="center", va="top", fontsize=6.5, color=pl.INK_2)
+    a.plot([0.026, 0.21], [-3.5, -3.5], color=pl.INK_2, lw=0.6)
+    a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="Remainder (mV)", xlim=(0, 2.1), ylim=(-15, 82))
+    handles, labels = a.get_legend_handles_labels()
+    handles.append(plt.Rectangle((0, 0), 1, 1, color=pl.NEUTRAL))
+    labels.append("95 % prediction band")
+    a.legend(handles, labels, loc="upper left", fontsize=6.5, title="Best form (AICc)", title_fontsize=6.5)
+    a.set_title("(a)  D1 stack", loc="left", fontsize=8)
+
+    # (b) D9 at 80 °C: cell, anode and cathode side after their own Tafel lines
+    over = mass_transport.d9_overpotentials(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    rems9 = mass_transport.d9_remainders(over)[80.0]
+    cell, anode = rems9["cell"], rems9["anode"]
+    band9 = cell.prediction_uncertainty(cell.i)
+    b.fill_between(cell.i, -1e3 * band9, 1e3 * band9, color=pl.NEUTRAL, lw=0, zorder=0)
+    b.axhline(0, color=pl.AXIS, lw=0.6)
+    series = {"Cell": cell.values, "Anode": anode.values, "Cathode side": mass_transport.cathode_share(rems9)}
+    for (name, values), colour in zip(series.items(), (BLUE, ORANGE, AQUA)):
+        b.plot(cell.i, 1e3 * values, color=colour, label=name)
+        _label(b, cell.i[-1], 1e3 * values[-1], name, xytext=(4, 0), va="center")
+        rows.append(pd.DataFrame({"panel": "b", "series": f"D9 80 C {name}", "i_A_cm2": cell.i,
+                                  "remainder_mV": 1e3 * values}))
+    b.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="Remainder (mV)", xlim=(0, 4.0), ylim=(-50, 110),
+          xticks=[0, 1, 2, 3, 4])
+    b.legend(loc="upper left", fontsize=6.5)
+    b.set_title("(b)  D9 at 80 °C: cell and half-cells", loc="left", fontsize=8)
+
+    # (c) Akaike weights of the three shape classes
+    groups = [("D1, Tafel fit\nto 0.1 A cm$^{-2}$", mass_transport.d1_remainders(pol, eis, 0.1)),
+              ("D1, Tafel fit\nto 0.21 (default)", rems),
+              ("D1, Tafel fit\nto 0.3 A cm$^{-2}$", mass_transport.d1_remainders(pol, eis, 0.3)),
+              ("D9 cell, Tafel fit\n0.01–0.1 A cm$^{-2}$",
+               {int(T): r["cell"] for T, r in mass_transport.d9_remainders(over).items()})]
+    x, ticks, ticklabels = 0.0, [], []
+    for name, group in groups:
+        start = x
+        for t, rem in group.items():
+            w = mass_transport.selection_table(mass_transport.compare_forms(rem)).set_index("form")["w_aicc"]
+            bottom = 0.0
+            for form in mass_transport.FORMS:
+                c.bar(x, w[form], width=0.62, bottom=bottom, color=FORM_COLOURS[form],
+                      edgecolor=pl.SURFACE, linewidth=0.8)
+                bottom += w[form]
+            rows.append(pd.DataFrame({"panel": "c", "series": f"{name}, {t} C", "form": list(mass_transport.FORMS),
+                                      "w_aicc": [w[f] for f in mass_transport.FORMS]}))
+            ticks.append(x)
+            ticklabels.append(f"{t}")
+            x += 1.0
+        c.text(0.5 * (start + x - 1.0), -0.2, name, ha="center", va="top", fontsize=7, color=pl.INK_2,
+               transform=c.get_xaxis_transform())
+        x += 0.8
+    c.set_xticks(ticks, ticklabels)
+    c.tick_params(axis="x", length=0)
+    c.set(ylabel=r"Akaike weight ($w_{\mathrm{AICc}}$)", ylim=(0, 1), xlim=(-0.7, x - 1.1), yticks=[0, 0.5, 1])
+    c.grid(axis="x", visible=False)
+    c.text(-0.75, -0.035, r"$T$ (°C)", ha="right", va="top", fontsize=7.5, color=pl.INK_2,
+           transform=c.get_xaxis_transform())
+    c.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=FORM_COLOURS[f]) for f in mass_transport.FORMS],
+             labels=["Linear", "Pole (limiting current)", "Saturating logarithm"], loc="upper center",
+             bbox_to_anchor=(0.5, 1.2), ncols=3, fontsize=7)
+    c.set_title("(c)  Support for the three shape classes", loc="left", fontsize=8, pad=16)
+    pl.save(fig, "F-09_mass_transport_remainder", OUT, pd.concat(rows, ignore_index=True))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09):
         make()
         print(f"done: {make.__name__}")
 

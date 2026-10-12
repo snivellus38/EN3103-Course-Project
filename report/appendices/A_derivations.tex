@@ -654,9 +654,194 @@ and \qty{30}{\celsius}, and $\sigma = \qty{\SigmaRefTwentyTwoEighty}{\siemens\pe
 at $\lambda = \LambdaLiquid$ and \qty{80}{\celsius}.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-14 to DR-19}
+\subsection{DR-14: Concentration overpotentials of depletion, supersaturation and bubble coverage}
 \label{app:dr14}
-\todo[inline]{M2: DR-14 concentration overpotential.
-  M3: DR-17 structural identifiability; DR-18 estimation and uncertainty propagation.
-  M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.
+
+The symbolic checks of DR-14 are in \file{tests/test_derivations_mass_transport.py}, and the numerical values are
+computed by \file{src/elyzer/mass_transport.py}.
+
+\noindent\emph{Transport across a diffusion layer.}
+Consider a species that is consumed or produced at the electrode surface ($x = 0$) and exchanged by diffusion across
+a stagnant layer of thickness $\delta$ with a well-mixed bulk of concentration $\cb$ ($x = \delta$), the Nernst
+diffusion layer \cite{Bard2001}.
+At steady state and without reaction in the layer, $\dd^2 c/\dd x^2 = 0$, so that the concentration varies linearly
+from its surface value $\cs$ to $\cb$, and the molar flux away from the electrode is $D(\cs - \cb)/\delta$.
+If $z$ electrons are transferred per molecule of the species, Faraday's law sets the magnitude of this flux to
+$i/(zF)$.
+A reactant flows towards the electrode and a product away from it, so that
+\begin{equation}
+  \frac{\cs}{\cb} = 1 - \frac{i}{\iL} , \qquad
+  \frac{\cs}{\cb} = 1 + \frac{i}{\istar} , \qquad
+  \iL = \istar = \frac{zFD\cb}{\delta} .
+  \label{eq:diffusion-layer}
+\end{equation}
+At the limiting current density $\iL$ the surface concentration of the reactant reaches zero; at $i = \istar$ that of
+the product is twice its bulk value.
+
+\noindent\emph{Concentration overpotential.}
+Let the electrode carry an oxidation in its Tafel regime (DR-09) with the transfer coefficient $\alpha$, and let its
+exchange current density depend on the surface concentration through a reaction order $m$,
+$\iO(\cs) = \iO\,(\cs/\cb)^{m}$, with $m = \mR$ for the reactant and $m = \mP$ for the product.
+The overpotential measured against the equilibrium potential at the bulk composition is the shift of the
+equilibrium potential plus the surface overpotential.
+By the Nernst equation, the equilibrium potential at the surface exceeds that at the bulk composition by
+$(RT/zF)\ln(\cb/\cs)$ when the reactant is depleted and by $(RT/zF)\ln(\cs/\cb)$ when the product accumulates.
+The surface overpotential follows from the Tafel equation with the local exchange current density,
+$(RT/\alpha F)\ln[i/\iO(\cs)]$.
+Adding the two, subtracting the Tafel line at the bulk composition, $(RT/\alpha F)\ln(i/\iO)$, and inserting
+\cref{eq:diffusion-layer} gives
+\begin{align}
+  \etadep &= \frac{RT}{F}\left(\frac{1}{z} + \frac{\mR}{\alpha}\right)\ln\frac{\iL}{\iL - i} ,
+  \label{eq:depletion}\\
+  \etass &= \frac{RT}{F}\left(\frac{1}{z} - \frac{\mP}{\alpha}\right)\ln\left(1 + \frac{i}{\istar}\right) .
+  \label{eq:supersaturation}
+\end{align}
+The magnitude of the overpotential of a reduction obeys the same expressions.
+With $\mR = 1$, \cref{eq:depletion} is the concentration overpotential $(RT/nF)(1 + 1/\alpha')\ln[\iL/(\iL - i)]$ of
+fuel-cell texts \cite{OHayre2016}, whose transfer coefficient $\alpha' = \alpha/n$ excludes the number of electrons.
+With $\mP = 0$, \cref{eq:supersaturation} is the overpotential caused by supersaturation of the electrolyte with the
+dissolved product gas, $(RT/zF)\ln(\cs/\cb)$, with $\cb$ the concentration in equilibrium with the gas phase
+\cite{Vogt1990,Angulo2020}.
+For a single-step, one-electron reaction, in contrast, $\iO \propto c_{\mathrm{Red}}^{\alphac}c_{\mathrm{Ox}}^{\alphaa}$
+(DR-08), so that $\mR = \alphac$, $\mP = \alphaa$ and $\alphaa + \alphac = 1$.
+Then $\etadep = (RT/\alphaa F)\ln[\iL/(\iL - i)]$, the Tafel limit of the current--overpotential equation with surface
+concentrations \cite{Bard2001}, and $\etass = 0$: the higher exchange current density compensates the shift of the
+equilibrium potential.
+For a multistep reaction the reaction orders follow from its mechanism, so the prefactors of
+\cref{eq:depletion,eq:supersaturation} are not known in advance.
+
+\noindent\emph{Bubble coverage.}
+Bubbles attached to the electrode block a fraction $\thetab$ of its active area, so that the free area carries the
+current density $i/(1 - \thetab)$ \cite{Angulo2020}.
+In the Tafel regime the overpotential then rises by
+\begin{equation}
+  \etabub = \frac{RT}{\alpha F}\ln\frac{1}{1 - \thetab} .
+  \label{eq:coverage}
+\end{equation}
+How the coverage depends on current density varies with the electrode and the flow conditions
+\cite{Vogt2005,Angulo2020}.
+Two limiting laws with a characteristic current density $i_\theta$ show the possible shapes: a coverage that grows in
+proportion to the gas production, $\thetab = i/i_\theta$, gives $\etabub = (RT/\alpha F)\ln[i_\theta/(i_\theta - i)]$,
+and a coverage that approaches unity, $\thetab = i/(i + i_\theta)$, gives $\etabub = (RT/\alpha F)\ln(1 + i/i_\theta)$.
+
+\noindent\emph{Shape classes.}
+\Cref{eq:depletion,eq:supersaturation,eq:coverage} thus produce two curved shapes,
+\begin{equation}
+  \eta = -\Rmt\ic\ln\left(1 - \frac{i}{\ic}\right)\ \ \text{(pole)} , \qquad
+  \eta = \Rmt\ic\ln\left(1 + \frac{i}{\ic}\right)\ \ \text{(saturating logarithm)} ,
+  \label{eq:shape-classes}
+\end{equation}
+with the characteristic current density $\ic$ ($\iL$, $\istar$ or $i_\theta$), the prefactor $\Rmt\ic$ and the initial
+slope $\Rmt = \dd\eta/\dd i$ at $i = 0$.
+Depletion and a proportional coverage give the pole; supersaturation and a saturating coverage give the saturating
+logarithm.
+The mechanisms differ only in the prefactor: $(RT/F)(1/z + \mR/\alpha)$, $RT/\alpha F$ or $(RT/F)(1/z - \mP/\alpha)$.
+Both shapes have the curvature $\pm\Rmt/\ic$ at $i = 0$ (upper sign: pole) and become the linear form $\Rmt i$ for
+$\ic \to \infty$; the saturating logarithm approaches $\Rmt\ic\ln(i/\ic)$ for $i \gg \ic$, a Tafel term with the slope
+$\ln(10)\Rmt\ic$ per decade.
+
+\noindent\emph{Assumptions.} Steady one-dimensional diffusion across a layer of constant thickness, without migration
+or homogeneous reaction; Tafel kinetics with constant reaction orders; for the coverage, an inactive blocked area
+and a uniformly active free area.
+
+\noindent\emph{Numerical check.} At the cell temperature of the D1 stack at \qty{60}{\celsius}, the supersaturation
+prefactor $RT/zF$ is \qty{\MtRTFourF}{\milli\volt} for oxygen ($z = 4$) and \qty{\MtRTTwoF}{\milli\volt} for hydrogen
+($z = 2$); as a Tafel-like term at $i \gg \istar$, oxygen supersaturation adds \qty{\MtSsSlopeSixty}{\milli\volt\per\decade}
+to the apparent Tafel slope.
+With the Tafel slope of D1 at \qty{60}{\celsius}, the coverage prefactor $RT/\alpha F = b/\ln 10$ is
+\qty{\MtCoverageSixty}{\milli\volt}, and the depletion prefactor of water ($z = 2$, $\mR = 1$) is
+\qty{\MtDepletionSixty}{\milli\volt}.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-15 and DR-16}
+\label{app:dr15}
+\todo[inline]{M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.}
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-17: Structural identifiability of the voltage model}
+\label{app:dr17}
+
+The symbolic checks of DR-17 are in \file{tests/test_derivations_identifiability.py}, and the numerical evaluation is
+in \file{src/elyzer/identifiability.py}.
+
+\noindent\emph{Definitions.}
+The parameters $\boldsymbol\theta$ of a model $V(i; \boldsymbol\theta)$ are structurally identifiable over a range of
+current densities if $V(i; \boldsymbol\theta) = V(i; \boldsymbol\theta')$ for every $i$ in the range implies
+$\boldsymbol\theta = \boldsymbol\theta'$ \cite{Bellman1970}; noise-free data then determine them.
+Locally, a small change $\delta\boldsymbol\theta$ leaves $V$ unchanged to first order when
+$\sum_j \delta\theta_j\,\partial V/\partial\theta_j = 0$ for every $i$, so the parameters are locally identifiable if
+and only if their sensitivity functions are linearly independent over the range.
+At $N$ measured current densities the relative sensitivities form the matrix
+$J_{kj} = \partial V(i_k)/\partial\ln\theta_j$, whose rank is the number of identifiable parameter combinations.
+With its columns scaled to unit length, $\tilde{\Jmat}$, the collinearity index \cite{Brun2001}
+\begin{equation}
+  \gamma = \left[\min\operatorname{eig}\left(\tilde{\Jmat}^{\mathsf T}\tilde{\Jmat}\right)\right]^{-1/2}
+  \label{eq:collinearity}
+\end{equation}
+measures how close the columns are to linear dependence.
+A unit relative change of one parameter alone changes the scaled output by the length of its column, unity; the most
+unfavourable combined change of unit length changes it by $1/\gamma$; $\gamma = \infty$ marks an exact dependence.
+For two columns whose cosine is $r$, the eigenvalues of $\tilde{\Jmat}^{\mathsf T}\tilde{\Jmat}$ are $1 \pm r$, so
+that $\gamma = (1 - |r|)^{-1/2}$.
+
+\noindent\emph{(a) Two Tafel terms.}
+An anodic and a cathodic Tafel term combine to
+\begin{equation}
+  b_{\mathrm a}\log_{10}\frac{i}{i_{0,\mathrm a}} + b_{\mathrm c}\log_{10}\frac{i}{i_{0,\mathrm c}}
+  = (b_{\mathrm a} + b_{\mathrm c})\log_{10} i
+  - (b_{\mathrm a}\log_{10} i_{0,\mathrm a} + b_{\mathrm c}\log_{10} i_{0,\mathrm c}) .
+  \label{eq:two-tafel}
+\end{equation}
+All four sensitivities are linear combinations of 1 and $\log_{10} i$, so the rank is two: any polarization curve
+determines only the sum of the slopes and one combined intercept, and half-cell data are needed for the split.
+
+\noindent\emph{(b) The exchange current density of a Tafel line.}
+A Tafel line $\eta = a + bx$, $x = \log_{10} i$, fitted by least squares to $n$ points has the covariance
+$s^2(\mathbf A^{\mathsf T}\mathbf A)^{-1}$ of $(a, b)$, with $\mathbf A$ the design matrix and $s^2$ the residual
+variance.
+The exchange current density is where the line reaches zero, $x_0 = \log_{10}\iO = -a/b$.
+The delta method with the gradient $(-1/b,\ a/b^2)$ of $x_0$ and $a = -bx_0$ gives
+\begin{equation}
+  \operatorname{Var}(\log_{10}\iO) = \frac{s^2}{b^2}\left[\frac{1}{n} + \frac{(x_0 - \bar x)^2}{S_{xx}}\right] ,
+  \label{eq:i0-variance}
+\end{equation}
+where $\bar x$ is the mean of the fitted $x$ and $S_{xx} = \sum_k (x_k - \bar x)^2$.
+The standard error of $\log_{10}\iO$ therefore grows in proportion to the number of decades $\bar x - x_0$ between the
+data and $\iO$, whereas that of $b$ does not depend on it.
+For the D1 stack at \qty{60}{\celsius}, the fitted current densities lie \num{\DOneTafelDecadesSixty} decades above
+$\iO$ (\cref{tab:we06-d1}).
+
+\noindent\emph{(c) Terms linear in current density.}
+An electrode near equilibrium contributes $\Rct i$ with $\Rct = RT/[(\alphaa + \alphac)F\iO]$
+(\cref{eq:linear-kinetics}).
+Its sensitivities to $\iO$, $\alphaa$ and $\alphac$ are all proportional to $i$, as is the sensitivity to $\RO$, so
+the curve determines only $\RO + \Rct$, and $\Rct$ only the product $(\alphaa + \alphac)\iO$.
+A transport term of \cref{eq:shape-classes} expands as $\Rmt i \pm \Rmt i^2/(2\ic) + \dotsb$: its sensitivity to
+$\Rmt$ approaches that to $\RO$ as $i/\ic \to 0$, and the two are separated only through the curvature, whose
+sensitivity, $\pm\Rmt i^2/2$ with respect to $1/\ic$, is small when $\ic$ lies far above the measured range.
+A measured \ac{hfr} fixes $\RO$ and removes the dependence.
+
+\noindent\emph{(d) A saturating term below the measured range.}
+For $i \gg \ic$, $\Rmt\ic\ln(1 + i/\ic) \to \Rmt\ic\ln i - \Rmt\ic\ln\ic$: the term becomes a Tafel term that adds
+$\ln(10)\Rmt\ic$ to the slope and shifts the intercept, and its parameters are confounded with the kinetic ones.
+A supersaturation overpotential whose $\istar$ lies below the measured current densities appears in this way as part
+of the apparent Tafel slope.
+
+\noindent\emph{(e) Mechanisms.}
+Each shape class of \cref{eq:shape-classes} arises from more than one mechanism (DR-14), and the mechanisms differ
+only in the prefactor, which contains reaction orders and transfer coefficients.
+The shape of a remainder therefore does not identify its mechanism unless these are known.
+
+\noindent\emph{(f) The temperature dependence of the \acs{hfr}.}
+Over \qtyrange{40}{60}{\celsius}, the factor $\exp[(\Easig/R)(1/T - 1/\qty{303}{\kelvin})]$ of \cref{eq:hfr-split} is
+nearly linear in $T$, so its sensitivity to $\Easig$ is nearly a combination of the sensitivities to $\Rmemref$ and
+$\Rx$; this is the near-dependence found in WE-10 (\cref{sec:results-ohmic}).
+
+\noindent\emph{Assumptions.} Noise-free data at the stated current densities; for the numerical evaluation
+(\cref{tab:id1}), a first-order analysis at the stated parameter values.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-18 and DR-19}
+\label{app:dr18}
+\todo[inline]{M3: DR-18 estimation and uncertainty propagation.
   M5: DR-19 electrochemical versus mechanical compression.}

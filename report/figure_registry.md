@@ -20,7 +20,7 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-06 | D1 HFR vs T: membrane/remainder split, remainder vs assumed activation energy, equivalent membrane thickness vs λ | `make_figures.py` → `F-06_hfr_temperature` | D1; WE-10 (D9 after digitization) | §4.2 | Core | draft |
 | F-07 | Tafel analysis: D1 HFR-free overpotential; D9 anode vs full cell at 80 °C; D9 Arrhenius plot of i0 | `make_figures.py` → `F-07_tafel_analysis` | D1, D9; WE-06 | §4.3 | Core | draft |
 | F-08 | Error map: Tafel, asinh and linear forms vs Butler–Volmer | `make_figures.py` → `F-08_kinetic_approximations` | WE-05 | App. F | Core | draft |
-| F-09 | Mass-transport residual with candidate fits and AIC weights | — | WE-11 | §4.4 | Core | candidate |
+| F-09 | Remainder after the Tafel extrapolation: D1 with the best shape class and prediction band; D9 at 80 °C split into cell, anode and cathode side; Akaike weights of the three shape classes | `make_figures.py` → `F-09_mass_transport_remainder` | D1, D9; WE-11 | §4.4 | Core | draft |
 | F-10 | Stacked voltage-loss breakdown vs i with uncertainty bands | — | WE-14 | §4.5 | Core (P1) | candidate |
 | F-11 | Loss shares at 0.5/1/2 A cm⁻² across 40/50/60 °C | — | WE-15 | §4.6 | Core | candidate |
 | F-12 | Correlation matrices and profile likelihoods | — | ID-1, ID-3 | §4.7 | Core (P1) | candidate |
@@ -45,7 +45,7 @@ equivalent).
 | T-02 | Characteristic voltages vs NIST-JANAF | `make_tables.py` → `T-02_reference_values.tex` | §4.1 | draft |
 | T-02b | Constants and reference states | `make_tables.py` → `T-constants.tex` | App. B | draft |
 | T-03 | Model equations, parameters and bounds | — | §2.6 / §3.3 | candidate |
-| T-04 | Identifiable parameter combinations (ID-1) | — | §4.7 | candidate |
+| T-04 | Identifiable parameter combinations with collinearity indices (ID-1) | `make_tables.py` → `T-04_identifiability.tex` | §4.7 | draft |
 | T-05 | Fitted parameters with 95 % intervals vs literature | — | §4.5 | candidate |
 | T-06 | Loss ledger at 0.5/1/2 A cm⁻² | — | §4.8 | candidate |
 | T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
@@ -55,3 +55,6 @@ equivalent).
 | D-WE06a | Tafel fits of the D1 HFR-free overpotential for three fitted ranges | `make_tables.py` → `D-WE06_d1_tafel.tex` | App. D | draft |
 | D-WE06b | D9 half-cell kinetics reanalysed vs published; full-cell fit | `make_tables.py` → `D-WE06_d9_kinetics.tex` | App. D | draft |
 | D-WE08 | Membrane ASR and ohmic loss of NR212, N115, N117 (λ = 22, 60/80 °C, 2 A cm⁻²) | `make_tables.py` → `D-WE08_membranes.tex` | App. D | draft |
+| D-WE11a | Shape classes fitted to the D1 remainder: parameters, RMS, AICc and BIC with weights | `make_tables.py` → `D-WE11_d1_forms.tex` | App. D | draft |
+| D-WE11b | D1 remainder at 0.5/1/2 A cm⁻² with prediction intervals; sensitivity to the Tafel range and the HFR treatment | `make_tables.py` → `D-WE11_d1_values.tex` | App. D | draft |
+| D-WE11c | D9 cell remainder, anode remainder and cathode side; HER bound at 4 A cm⁻² | `make_tables.py` → `D-WE11_d9.tex` | App. D | draft |

@@ -6,6 +6,8 @@
 * D-WE08_membranes.tex        membrane ASR and ohmic loss of Nafion grades (WE-08, Appendix D)
 * D-WE05_kinetic_approximations.tex  Butler-Volmer vs Tafel, asinh and linear forms (WE-05)
 * D-WE06_d1_tafel.tex, D-WE06_d9_kinetics.tex  Tafel analysis of D1 and D9 (WE-06)
+* D-WE11_d1_forms.tex, D-WE11_d1_values.tex, D-WE11_d9.tex  remainder analysis of D1 and D9 (WE-11)
+* T-04_identifiability.tex    identifiable parameter combinations (ID-1)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -21,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import datasets, kinetics, ohmic, thermo
+from elyzer import datasets, identifiability, kinetics, mass_transport, ohmic, thermo
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -287,6 +289,204 @@ def table_we06_d9() -> str:
 """
 
 
+FORM_NAMES = {"linear": "linear", "pole": "pole", "saturating": "saturating"}
+
+
+def _d1() -> tuple[pd.DataFrame, pd.DataFrame]:
+    return pd.read_csv(PROCESSED / "D1_polarization.csv"), pd.read_csv(PROCESSED / "D1_impedance.csv")
+
+
+def table_we11_d1_forms() -> str:
+    """WE-11: the three shape classes fitted to the D1 remainder."""
+    pol, eis = _d1()
+    rows = []
+    for t_set, rem in mass_transport.d1_remainders(pol, eis).items():
+        fits = mass_transport.compare_forms(rem)
+        table = mass_transport.selection_table(fits).set_index("form")
+        for form, fit in fits.items():
+            r = table.loc[form]
+            hw = fit.parameter_intervals()
+            s_cell = f"${1e3 * fit.s:.1f} \\pm {1e3 * hw['s']:.1f}$"
+            if "q" in fit.free:
+                q_cell, c_cell = f"${fit.q:.2f} \\pm {hw['q']:.2f}$", f"{1e3 * fit.prefactor:.0f}"
+            elif fit.at_bound:
+                q_cell, c_cell = "0 (bound)", "--"
+            else:
+                q_cell, c_cell = "--", "--"
+            label = f"{t_set:.0f}" if form == "linear" else ""
+            rows.append(f"{label} & {FORM_NAMES[form]} & {s_cell} & {q_cell} & {c_cell} & {1e3 * fit.rms:.2f} & "
+                        f"{r['d_aicc']:.1f} & {r['w_aicc']:.2f} & {r['d_bic']:.1f} & {r['w_bic']:.2f} \\\\")
+        rows.append(r"\addlinespace")
+    body = "\n".join(rows[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Shape classes fitted to the remainder of the D1 stack above
+    \qty{{{mass_transport.D1_TAFEL_MAX}}}{{\ampere\per\centi\metre\squared}} (WE-11, $n = {int(rem.above.sum())}$ points per
+    temperature): initial slope $\Rmt$ and curvature $1/\ic$ with \qty{{95}}{{\percent}} intervals that include the
+    uncertainty of the Tafel line, prefactor $\Rmt\ic$ of the logarithm, root-mean-square residual, and the
+    differences and weights of the small-sample Akaike and the Bayesian information criteria. A pole fit whose
+    curvature ends at its bound $1/\ic = 0$ is the linear form with one parameter more.}}
+  \label{{tab:we11-d1}}
+  \begin{{tabular}}{{rlrrrrrrrr}}
+    \toprule
+    $T$ (\unit{{\celsius}}) & Form & $\Rmt$ (\unit{{\milli\ohm\centi\metre\squared}}) & $1/\ic$ (\unit{{\centi\metre\squared\per\ampere}}) &
+      $\Rmt\ic$ (\unit{{\milli\volt}}) & RMS (\unit{{\milli\volt}}) & $\Delta_{{\mathrm{{AICc}}}}$ & $w_{{\mathrm{{AICc}}}}$ &
+      $\Delta_{{\mathrm{{BIC}}}}$ & $w_{{\mathrm{{BIC}}}}$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we11_d1_values() -> str:
+    """WE-11: the D1 remainder at three current densities and its sensitivity."""
+    pol, eis = _d1()
+    rems = mass_transport.d1_remainders(pol, eis)
+    alt = {key: mass_transport.d1_remainders(pol, eis, **kw) for key, kw in
+           (("low", {"i_max": 0.1}), ("high", {"i_max": 0.3}), ("interp", {"hfr": "interpolated"}))}
+    rows = []
+    for t_set, rem in rems.items():
+        cells = []
+        for i in (0.5, 1.0, rem.i[-1]):
+            cells.append(f"${1e3 * rem.value_at(i):.0f} \\pm {1e3 * rem.prediction_uncertainty(i):.0f}$")
+        sens = " & ".join(f"{1e3 * alt[k][t_set].values[-1]:.0f}" for k in ("low", "high", "interp"))
+        rows.append(f"{t_set:.0f} & " + " & ".join(cells) + f" & {sens} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \caption{{Remainder of the D1 stack (mass transport and unassigned losses, WE-11) at 0.5 and
+    \qty{{1}}{{\ampere\per\centi\metre\squared}} (interpolated) and at the highest measured current density, about
+    \qty{{2}}{{\ampere\per\centi\metre\squared}}, with the half-width of the \qty{{95}}{{\percent}} prediction interval of
+    the extrapolated Tafel line; and the value at the highest current density for Tafel lines fitted up to
+    0.1 and \qty{{0.3}}{{\ampere\per\centi\metre\squared}} instead of
+    \qty{{{mass_transport.D1_TAFEL_MAX}}}{{\ampere\per\centi\metre\squared}}, and with the \ac{{hfr}} interpolated in
+    current instead of averaged. All values in \unit{{\milli\volt}}.}}
+  \label{{tab:we11-d1-values}}
+  \begin{{tabular}}{{rrrrrrr}}
+    \toprule
+    & \multicolumn{{3}}{{c}}{{Default analysis}} & \multicolumn{{3}}{{c}}{{At \qty{{2}}{{\ampere\per\centi\metre\squared}}}} \\
+    \cmidrule(lr){{2-4}} \cmidrule(lr){{5-7}}
+    $T$ (\unit{{\celsius}}) & \qty{{0.5}}{{\ampere\per\centi\metre\squared}} & \qty{{1}}{{\ampere\per\centi\metre\squared}} &
+      \qty{{2}}{{\ampere\per\centi\metre\squared}} & Tafel $\le 0.1$ & Tafel $\le 0.3$ & \ac{{hfr}} interpolated \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we11_d9() -> str:
+    """WE-11: the D9 cell remainder and its split between the half-cells."""
+    over = mass_transport.d9_overpotentials(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    t9 = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9)).set_index("T_C")
+    rows = []
+    for T_C, rems in mass_transport.d9_remainders(over).items():
+        cell = rems["cell"]
+        w = mass_transport.selection_table(mass_transport.compare_forms(cell)).set_index("form")["w_aicc"]
+        eta_c = over.loc[over["T_C"] == T_C, "eta_cathode_V"].iloc[-1]
+        her = kinetics.overpotential_bv(4.0, t9.loc[T_C, "i0_her_A_cm2"], 0.5, 0.5, c.celsius_to_kelvin(T_C))
+        rows.append(
+            f"{T_C:.0f} & {1e3 * cell.line.b:.1f} & {w['linear']:.2f} & {w['pole']:.2f} & {w['saturating']:.2f} & "
+            f"{1e3 * cell.value_at(2.0):.0f} & ${1e3 * cell.values[-1]:.0f} \\pm {1e3 * cell.prediction_uncertainty(cell.i[-1]):.0f}$ & "
+            f"{num(1e3 * rems['anode'].values[-1], '.0f')} & {1e3 * mass_transport.cathode_share(rems)[-1]:.0f} & "
+            f"{1e3 * eta_c:.0f} & {1e3 * her:.0f} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{3.5pt}}
+  \caption{{Remainder of the D9 cell \cite{{Buhre2024}} after its own Tafel line over
+    \qtyrange{{0.01}}{{0.1}}{{\ampere\per\centi\metre\squared}} (slope $b$; WE-11): Akaike weights of the three shape
+    classes fitted above \qty{{0.1}}{{\ampere\per\centi\metre\squared}}; the remainder of the cell at 2 and
+    \qty{{4}}{{\ampere\per\centi\metre\squared}} (with the \qty{{95}}{{\percent}} prediction interval of the Tafel line), of the
+    anode after its own Tafel line, and of the cathode side (their difference) at \qty{{4}}{{\ampere\per\centi\metre\squared}};
+    the \ac{{hfr}}-free cathode loss $-\UCRE - i\RCRE$ at \qty{{4}}{{\ampere\per\centi\metre\squared}}, and the
+    hydrogen evolution overpotential that the Butler--Volmer equation with $\alphaa = \alphac = 0.5$ and the
+    exchange current density of WE-06 predicts there. Voltages in \unit{{\milli\volt}}.}}
+  \label{{tab:we11-d9}}
+  \begin{{tabular}}{{rrrrrrrrrrr}}
+    \toprule
+    & & \multicolumn{{3}}{{c}}{{$w_{{\mathrm{{AICc}}}}$}} & \multicolumn{{2}}{{c}}{{Cell}} & Anode & Cathode side &
+      \multicolumn{{2}}{{c}}{{Cathode half-cell, \qty{{4}}{{\ampere\per\centi\metre\squared}}}} \\
+    \cmidrule(lr){{3-5}} \cmidrule(lr){{6-7}} \cmidrule(lr){{10-11}}
+    $T$ (\unit{{\celsius}}) & $b$ (\unit{{\milli\volt\per\decade}}) & lin. & pole & sat. & \qty{{2}}{{\ampere\per\centi\metre\squared}} &
+      \qty{{4}}{{\ampere\per\centi\metre\squared}} & \qty{{4}}{{\ampere\per\centi\metre\squared}} & \qty{{4}}{{\ampere\per\centi\metre\squared}} &
+      \ac{{hfr}}-free & HER, B--V \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+ID1_TEXT = {
+    # case: (model terms, parameters, identifiable from V(i), separated by, points)
+    "two_tafel": ("Anode and cathode Tafel terms", r"$b_{\mathrm a}$, $i_{0,\mathrm a}$, $b_{\mathrm c}$, $i_{0,\mathrm c}$",
+                  r"$b_{\mathrm a} + b_{\mathrm c}$ and one intercept", r"half-cell data (\acs{re})", "D1, 19"),
+    "tafel": ("One Tafel term", r"$b$, $\iO$",
+              r"both; $\log_{10}\iO$ extrapolated over \num{\DOneTafelDecadesSixty} decades", "--", r"D1, $i \le 0.21$, 6"),
+    "ohmic_mt": ("Ohmic term and near-linear transport", r"$\RO$, $\Rmt$, $\ic$",
+                 r"$\RO + \Rmt$; $\Rmt$ and $\ic$ only through the curvature", r"\acs{hfr} ($\RO$)", r"D1, $i > 0.21$, 13"),
+    "her_linear": (r"Butler--Volmer electrode at $i \lesssim \iO$ and ohmic term", r"$\RO$, $\iO$, $\alphaa$, $\alphac$",
+                   r"$\RO + \Rct$", r"\acs{hfr} ($\RO$); $\alphaa$, $\alphac$ need $i \gtrsim \iO$", "D9 HER, 14"),
+    "tafel_supersaturation": (r"Tafel term and a saturating term at $i \gg \ic$ (supersaturation)", r"$b$, $\iO$, $\Rmt\ic$, $\ic$",
+                              r"$b + \ln(10)\Rmt\ic$ and one intercept", r"a change of $\ic$ (flow, pressure)", "D1, 19"),
+    "hfr_split": (r"\acs{hfr} split, \cref{eq:hfr-split}", r"$\Rmemref$, $\Rx$, $\Easig$",
+                  r"two combinations over \qtyrange{40}{60}{\celsius}", r"known $\Easig$", "D1 \\acs{hfr}, 16"),
+}
+
+
+def _gamma_tex(value: float) -> str:
+    if not np.isfinite(value):
+        return r"$\infty$"
+    if value >= 1e4:
+        mantissa, exponent = f"{value:.1e}".split("e")
+        return rf"\num{{{mantissa}e{int(exponent)}}}"
+    return f"{value:.0f}" if value >= 10 else f"{value:.1f}"
+
+
+def table_t04() -> str:
+    """ID-1: identifiable parameter combinations of the voltage model (DR-17)."""
+    pol, eis = _d1()
+    table = identifiability.id1_table(pol, eis, datasets.load_d9_kinetics(D9)).set_index("case")
+    rows = []
+    for case in identifiability.ID1_CASES:
+        terms, params, ident, sep, points = ID1_TEXT[case]
+        g, g_sep = table.loc[case, "gamma"], table.loc[case, "gamma_sep"]
+        rows.append(f"{terms} & {params} & {ident} & {sep} & {_gamma_tex(g)} & "
+                    f"{_gamma_tex(g_sep) if np.isfinite(g_sep) else '--'} & {points} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{3pt}}
+  \caption{{Identifiable parameter combinations of the terms of the cell-voltage model (ID-1,
+    \cref{{app:dr17}}): what a noise-free polarization curve (or, for the last row, \ac{{hfr}} values over temperature)
+    determines, the measurement that separates the rest, and the collinearity index $\gamma$ of the sensitivity
+    matrix without and with that measurement, evaluated at the measurement points named in the last column
+    ($i$ in \unit{{\ampere\per\centi\metre\squared}}) with parameter values from WE-06, WE-10 and WE-11 (D1 at
+    \qty{{60}}{{\celsius}}, D9 at \qty{{80}}{{\celsius}}; for the supersaturation case, an illustrative
+    $\ic = \qty{{\IdIstarMilli}}{{\milli\ampere\per\centi\metre\squared}}$ and the prefactor $\Rmt\ic = RT/4F$ of oxygen). $\gamma = \infty$ marks an exact dependence; a large $\gamma$ means that a combined parameter change
+    leaves the curve almost unchanged.}}
+  \label{{tab:id1}}
+  \begin{{tabularx}}{{\textwidth}}{{@{{}}>{{\raggedright\arraybackslash}}p{{2.6cm}} >{{\raggedright\arraybackslash}}p{{2.0cm}} >{{\raggedright\arraybackslash}}X
+      >{{\raggedright\arraybackslash}}p{{2.6cm}} r r >{{\raggedright\arraybackslash}}p{{1.5cm}}@{{}}}}
+    \toprule
+    Terms & Parameters & Identifiable from the curve & Separated by & $\gamma$ & $\gamma$, sep. & Points \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabularx}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -300,6 +500,10 @@ def main() -> None:
         "D-WE05_kinetic_approximations.tex": table_we05(),
         "D-WE06_d1_tafel.tex": table_we06_d1(),
         "D-WE06_d9_kinetics.tex": table_we06_d9(),
+        "D-WE11_d1_forms.tex": table_we11_d1_forms(),
+        "D-WE11_d1_values.tex": table_we11_d1_values(),
+        "D-WE11_d9.tex": table_we11_d9(),
+        "T-04_identifiability.tex": table_t04(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

@@ -113,10 +113,14 @@ def load_d9_polarization(digitized_dir: str | Path) -> pd.DataFrame:
     return df[COMMON_COLUMNS + extra]
 
 
-def load_d9_hfr(digitized_dir: str | Path) -> pd.DataFrame:
+def load_d9_hfr(digitized_dir: str | Path, with_4A: bool = False) -> pd.DataFrame:
     """HFR of the cell and of both half-cells (Fig. 7; every fourth current step), Ω cm².
 
-    Below 0.5 A/cm² the authors extrapolated the HFR because of noise in the spectra.
+    Below 0.5 A/cm² the authors extrapolated the HFR because of noise in the spectra. Fig. 7
+    ends at 3.6 A/cm²; with ``with_4A=True`` the half-cell resistances at 4 A/cm² (Fig. 10, the
+    same measurement) are appended, with the cell HFR as their sum, which is how the cell HFR of
+    Fig. 7 relates to the half-cell values (to within 4 µΩ cm²). The cell error bar is not
+    published at 4 A/cm² and is left empty.
     """
     a = _d9(digitized_dir, "fig7a_hfr_cell_cathode")
     b = _d9(digitized_dir, "fig7b_hfr_anode")
@@ -128,7 +132,17 @@ def load_d9_hfr(digitized_dir: str | Path) -> pd.DataFrame:
             "HFR_ohm_cm2": 1e-3 * cell["y"], "HFR_cathode_ohm_cm2": 1e-3 * cathode["y"],
             "HFR_anode_ohm_cm2": 1e-3 * anode["y"], "HFR_err_ohm_cm2": 1e-3 * cell["y_err"],
         }))
-    return pd.concat(frames, ignore_index=True)
+    if with_4A:
+        c4, a4 = _d9(digitized_dir, "fig10a_hfr_cathode_4A"), _d9(digitized_dir, "fig10b_hfr_anode_4A")
+        T4 = c4["x"].round().to_numpy()
+        if not np.array_equal(T4, a4["x"].round().to_numpy()):
+            raise ValueError("D9 Fig. 10: the two panels have different temperatures")
+        frames.append(pd.DataFrame({
+            "source_id": "D9", "T_C": T4, "i_A_cm2": 4.0,
+            "HFR_ohm_cm2": 1e-3 * (c4["y"] + a4["y"]).to_numpy(), "HFR_cathode_ohm_cm2": 1e-3 * c4["y"].to_numpy(),
+            "HFR_anode_ohm_cm2": 1e-3 * a4["y"].to_numpy(), "HFR_err_ohm_cm2": np.nan,
+        }))
+    return pd.concat(frames, ignore_index=True).sort_values(["T_C", "i_A_cm2"]).reset_index(drop=True)
 
 
 def load_d9_kinetics(digitized_dir: str | Path) -> pd.DataFrame:

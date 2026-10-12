@@ -1,4 +1,21 @@
 \section{Identifiability and uncertainty details}
 \label{app:identifiability}
-\todo[inline]{M3: settings of the in-silico study, full correlation matrices, profile
-  likelihoods, bootstrap distributions.}
+
+\subsection{Structural identifiability (ID-1)}
+\label{app:id1}
+
+The sensitivity matrices behind \cref{tab:id1} were computed by central differences in $\ln\theta_j$ with a step of
+$10^{-6}$ (\file{src/elyzer/identifiability.py}).
+After scaling the columns to unit length, singular values below $10^{-7}$ of the largest were counted as zero; such a
+matrix has a reduced rank and $\gamma = \infty$.
+The parameter values were taken from the fits of this study: for D1 at \qty{60}{\celsius}, the Tafel line of WE-06,
+the mean \ac{hfr} and the saturating form of WE-11; for D9 at \qty{80}{\celsius}, the anodic Tafel line and the
+cathodic exchange current density of WE-06 with $\alphaa = \alphac = 0.5$; for the split of the \ac{hfr}, the fit
+with the activation energy of \textcite{Springer1991} (WE-10).
+The cathodic Tafel slope of the first case corresponds to $\alphac = 0.5$, and the supersaturation case uses the
+prefactor $RT/4F$ of oxygen with an illustrative $\istar = \qty{\IdIstarMilli}{\milli\ampere\per\centi\metre\squared}$.
+Because the analysis is local, the indices hold for these values; exact dependences ($\gamma = \infty$) hold for any
+values.
+
+\todo[inline]{M3: settings of the in-silico study, full correlation matrices, profile likelihoods, bootstrap
+  distributions.}
