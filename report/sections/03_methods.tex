@@ -36,7 +36,36 @@ symbolic checks of every derivation step (\cref{app:derivations}).
 
 \subsection{Parameter estimation}
 \label{sec:methods-fit}
-\todo[inline]{M3, WS4: model, objective, weighting, bounds, algorithm.}
+
+\noindent\emph{Ohmic resistance.}
+The \ac{hfr} values of D1 (\num{\DOneNimpedance} points at nominal temperatures of 40, 50 and
+\qty{60}{\celsius}) were described by a membrane term that follows the temperature dependence
+of \cref{eq:main-springer} at constant water content and by a remainder $\Rx$ that does not
+depend on temperature,
+\begin{equation}
+  \RHF(T) = \Rmemref
+  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{T} - \frac{1}{\qty{303}{\kelvin}}\right)\right] + \Rx ,
+  \label{eq:hfr-split}
+\end{equation}
+where $\Rmemref$ is the membrane resistance at \qty{303}{\kelvin} and $\Rx$ collects the contact
+and electronic resistances.
+For a given $\Ea$ the model is linear in $\Rmemref$ and $\Rx$, which were estimated by
+ordinary least squares using the cell temperature of each point; \qty{95}{\percent} confidence
+intervals follow from the residual variance and the Student $t$ distribution.
+Because the activation energy of the membrane in the stack is not known, the fit was repeated
+with the activation energies of three published conductivity parameterizations
+\cite{Vetter2019} and with $\Ea$ as a third parameter.
+In the latter case the residual sum of squares $S$ was minimised over $\Ea$ with the two linear
+parameters eliminated, and the \qty{95}{\percent} profile-likelihood interval of $\Ea$ was
+taken as the set of values with
+$S(\Ea) \le S_{\min}\,[1 + F_{1,\,n-p}(0.95)/(n - p)]$, where $n$ is the number of
+observations and $p = 3$ \cite{Bates1988}.
+The sensitivity to the definition of the cell temperature was assessed by repeating the fit
+with the anode inlet and outlet temperatures.
+Equivalent membrane thicknesses follow from \cref{eq:slab-asr} as
+$\Leq = \Rmemref\,\sigma(\lambda, \qty{303}{\kelvin})$.
+
+\todo[inline]{M3, WS4: model, objective, weighting, bounds and algorithm of the cell-model fits.}
 
 \subsection{Identifiability and uncertainty methodology}
 \label{sec:methods-identifiability}

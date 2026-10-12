@@ -87,7 +87,7 @@ def apply_style() -> None:
 def save(fig, name: str, outdir: Path, data: pd.DataFrame | None = None) -> None:
     """Write ``name``.pdf, ``name``.png and (if given) ``name``.csv to ``outdir``."""
     outdir.mkdir(parents=True, exist_ok=True)
-    fig.savefig(outdir / f"{name}.pdf")
+    fig.savefig(outdir / f"{name}.pdf", metadata={"CreationDate": None})  # reproducible bytes
     fig.savefig(outdir / f"{name}.png", dpi=200)
     if data is not None:
         data.to_csv(outdir / f"{name}.csv", index=False, float_format="%.6g")

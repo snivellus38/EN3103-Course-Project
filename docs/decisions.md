@@ -5,6 +5,10 @@ the reason and who decided. Scope changes to plan.md are recorded here first.
 
 | Date | Decision | Reason | By |
 |---|---|---|---|
+| 2026-10-12 | Membrane conductivity from Springer et al. (1991) with λ = 22 (liquid-equilibrated) as the reference value and λ = 14 as the lower bound | standard correlation; liquid-fed cells; the correlation itself is fitted for λ ≤ 14, so the range is reported | WS2 (slice 2a) |
+| 2026-10-12 | The HFR split assumes Springer's activation energy (10.54 kJ/mol) and a temperature-independent remainder; 9.9 and 15 kJ/mol are reported as sensitivity, and the free-E_a fit with its profile-likelihood interval as the identifiability result | with E_a free the split is not identifiable over 40–60 °C (\|r\| ≥ 0.9996) | WS2 (slice 2a) |
+| 2026-10-12 | Nafion thicknesses: Chemours typical values at 23 °C, 50 % RH (NR212 50.8 µm from bulletin P-11; N115 127 µm and N117 183 µm from the product page); swelling not modelled | manufacturer data, verified on 2026-10-12 | WS2 (slice 2a) |
+| 2026-10-12 | WE-08 compares hydrogen crossover only relatively (∝ 1/L); absolute crossover waits for a verified permeability value (WE-19) | no permeability value could be verified from an accessible primary source | WS2 (slice 2a) |
 | 2026-10-12 | D1 `Rbf` is the polarization resistance R_LF − R_HF; this no longer needs the data authors | HFR + `Rbf` equals the local slope dV/di within 5 % at all 16 impedance points (`tests/test_datasets.py`) | data check |
 | 2026-10-12 | D1 membrane: the data authors' model value (127 µm, nominal Nafion 115) is used only as a comparison in WE-10; no catalyst loadings are assumed | the release states no specification; only values traceable to a citable source are used | team lead |
 | 2026-10-12 | The team lead cleared the four draft figures (F-02 – F-05) to proceed; the four-eyes sign-offs in `verification_log.md` remain open | review of the first slice | team lead |

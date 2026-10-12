@@ -17,7 +17,7 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-03 | Erev vs pressure, balanced vs differential, dry vs wet gases (80 °C) | `make_figures.py` → `F-03_pressure_wet_gas` | NIST, IAPWS; WE-03 | §4.1 | Core | draft |
 | F-04 | Operating-regime map (i, V) with D1 curves; thermoneutral crossings (dry and saturated gases) | `make_figures.py` → `F-04_D1_regimes_preview` | D1; preview of WE-17 | §4.1 | Core (P2) | draft (model-free preview) |
 | F-05 | Operating-regime map (T, V), PEM to SOEC | `make_figures.py` → `F-05_regime_map_T_V` | NIST, D1; WE-04 | §4.1 | Core (P2) | draft |
-| F-06 | Measured HFR vs T against membrane-conductivity prediction | — | D1, D9; WE-10 | §4.2 | Core | candidate |
+| F-06 | D1 HFR vs T: membrane/remainder split, remainder vs assumed activation energy, equivalent membrane thickness vs λ | `make_figures.py` → `F-06_hfr_temperature` | D1; WE-10 (D9 after digitization) | §4.2 | Core | draft |
 | F-07 | Tafel plots, HFR-free D1 and D9 half-cells | — | WE-06 | §4.3 | Core | candidate |
 | F-08 | Error map Butler–Volmer vs Tafel vs asinh | — | WE-05 | App. F | Core | candidate |
 | F-09 | Mass-transport residual with candidate fits and AIC weights | — | WE-11 | §4.4 | Core | candidate |
@@ -51,3 +51,4 @@ equivalent).
 | T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
 | T-08 | Benchmarks as equivalent cell voltages | — | §4.9 | candidate |
 | B-1 | Shomate coefficients | `make_tables.py` → `B-shomate_coefficients.tex` | App. B | draft |
+| D-WE08 | Membrane ASR and ohmic loss of NR212, N115, N117 (λ = 22, 60/80 °C, 2 A cm⁻²) | `make_tables.py` → `D-WE08_membranes.tex` | App. D | draft |

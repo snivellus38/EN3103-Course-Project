@@ -7,6 +7,8 @@ Figure IDs follow report/figure_registry.md:
 * F-04  (preview of WE-17) measured D1 curves against E_rev and E_tn;
         model-free thermoneutral current densities
 * F-05  Operating-regime map in the (T, V) plane
+* F-06  (WE-10) D1 HFR vs temperature: membrane/remainder split, identifiability of the
+        activation energy, equivalent membrane thickness
 
 Usage::
 
@@ -27,9 +29,9 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
+from elyzer import ohmic, thermo  # noqa: E402
 from elyzer import plotting as pl  # noqa: E402
-from elyzer import thermo  # noqa: E402
-from elyzer.constants import celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
+from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "report" / "figures" / "generated"
@@ -249,9 +251,94 @@ def fig_f05() -> None:
     plt.close(fig)
 
 
+def fig_f06() -> None:
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    T, hfr = celsius_to_kelvin(eis["T_C"].to_numpy()), eis["HFR_ohm_cm2"].to_numpy()
+    result = ohmic.analyse_hfr(T, hfr)
+    fit = result.springer
+    ea_lo, ea_hi = result.admissible()
+    kj = R_GAS / 1e3  # K -> kJ/mol
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 2.7), gridspec_kw={"wspace": 0.55})
+    rows = []
+
+    # (a) HFR against temperature with the split for the Springer activation energy
+    Tc = np.linspace(38.0, 62.0, 121)
+    Tk = celsius_to_kelvin(Tc)
+    nominal = 127.0
+    wet = ohmic.membrane_asr(nominal, ohmic.LAMBDA_LIQUID, Tk)
+    dry = ohmic.membrane_asr(nominal, ohmic.LAMBDA_VAPOUR, Tk)
+    mem, rest = fit.membrane_asr(Tk), fit.value("r_rest")
+    a.fill_between(Tc, wet, dry, color=AQUA, alpha=0.22, lw=0)
+    a.plot(Tc, np.full_like(Tc, rest), color=ORANGE)
+    a.plot(Tc, mem, color=BLUE)
+    a.plot(Tc, mem + rest, color=pl.INK, lw=1.0)
+    a.plot(eis["T_C"], hfr, linestyle="none", color=pl.INK, **pl.MARKER)
+    _label(a, 38.5, 0.226, "Measured HFR and fit", xytext=(0, 0))
+    _label(a, 38.5, float(fit.membrane_asr(celsius_to_kelvin(38.5))), "Membrane", xytext=(0, 6))
+    _label(a, 61.5, 0.103, f"{nominal:.0f} µm, λ = {ohmic.LAMBDA_VAPOUR:.0f}–{ohmic.LAMBDA_LIQUID:.0f}",
+           xytext=(0, 0), ha="right", va="center")
+    _label(a, 38.5, rest, r"Remainder $R_{\mathrm{x}}$", xytext=(0, 4))
+    a.set(xlabel="Cell temperature (°C)", ylabel=r"Resistance ($\Omega$ cm$^2$)", xlim=(38, 62),
+          ylim=(0, 0.25))
+    a.set_title("(a)  Split at $E_{\\mathrm{a}}$ = %.1f kJ/mol" % (ohmic.SPRINGER_EA_R * kj), loc="left",
+                fontsize=8)
+    rows.append(pd.DataFrame({"panel": "a", "T_C": Tc, "fit_ohm_cm2": mem + rest, "membrane_ohm_cm2": mem,
+                              "remainder_ohm_cm2": rest, "nominal127_lambda22_ohm_cm2": wet,
+                              "nominal127_lambda14_ohm_cm2": dry}))
+    rows.append(pd.DataFrame({"panel": "a", "T_C": eis["T_C"], "hfr_measured_ohm_cm2": hfr}))
+
+    # (b) remainder against the assumed activation energy; profile-likelihood interval
+    ea = np.linspace(6.0, 16.0, 201)
+    rx = np.array([ohmic.fit_hfr_temperature(T, hfr, ohmic.activation_temperature(e)).value("r_rest")
+                   for e in ea])
+    b.axvspan(6.0, ea_hi * kj, color=pl.NEUTRAL, lw=0)
+    b.axhline(0, color=pl.AXIS, lw=0.8)
+    b.plot(ea, rx, color=ORANGE, alpha=0.35, lw=1.2)
+    inside = (ea >= ea_lo * kj) & (ea <= ea_hi * kj)
+    b.plot(ea[inside], rx[inside], color=ORANGE, lw=2.0)
+    for name, value in ohmic.ACTIVATION_ENERGY_KJ.items():
+        r = ohmic.fit_hfr_temperature(T, hfr, ohmic.activation_temperature(value)).value("r_rest")
+        b.plot(value, r, linestyle="none", color=ORANGE, **pl.MARKER)
+        offset = {"Meier": (5, -9), "Springer": (-5, 2), "Weber": (-5, 3)}[name.split()[0]]
+        _label(b, value, r, name.split(" ")[0], xytext=offset, ha="left" if offset[0] > 0 else "right")
+    b.plot(result.free.ea_r * kj, result.free.value("r_rest"), linestyle="none", marker="o", markersize=4.5,
+           markerfacecolor=pl.SURFACE, markeredgecolor=pl.INK_2, markeredgewidth=0.9)
+    _label(b, result.free.ea_r * kj, result.free.value("r_rest"), "Least-squares\noptimum", xytext=(4, -10),
+           va="top")
+    b.text(6.3, 0.112, "95 % profile\ninterval of $E_{\\mathrm{a}}$", fontsize=6.5, color=pl.INK_2, va="top")
+    b.set(xlabel=r"Assumed $E_{\mathrm{a}}$ (kJ/mol)", ylabel=r"$R_{\mathrm{x}}$ ($\Omega$ cm$^2$)",
+          xlim=(6, 16), ylim=(-0.06, 0.12), xticks=[6, 8, 10, 12, 14, 16])
+    b.set_title("(b)  Remainder vs $E_{\\mathrm{a}}$", loc="left", fontsize=8)
+    rows.append(pd.DataFrame({"panel": "b", "Ea_kJ_mol": ea, "remainder_ohm_cm2": rx,
+                              "admissible": inside}))
+
+    # (c) equivalent membrane thickness against the assumed water content
+    lam = np.linspace(10.0, 24.0, 141)
+    r_mem = {key: ohmic.fit_hfr_temperature(T, hfr, e).value("r_mem_ref") for key, e in
+             (("lo", ea_lo), ("hi", ea_hi))}
+    thick = {key: ohmic.equivalent_thickness(r, lam, ohmic.SPRINGER_T_REF) for key, r in r_mem.items()}
+    central = ohmic.equivalent_thickness(fit.value("r_mem_ref"), lam, ohmic.SPRINGER_T_REF)
+    c.fill_between(lam, thick["hi"], thick["lo"], color=BLUE, alpha=0.16, lw=0)
+    c.plot(lam, central, color=BLUE)
+    for value, text, x, ha in ((nominal, "127 µm", 23.7, "right"),
+                               (ohmic.NAFION_THICKNESS_UM["N117"], "183 µm (N117)", 10.3, "left")):
+        c.axhline(value, color=pl.INK_2, lw=0.7)
+        _label(c, x, value, text, xytext=(0, 2.5), va="bottom", ha=ha)
+    for value, text in ((ohmic.LAMBDA_VAPOUR, "vapour,\n30 °C"), (ohmic.LAMBDA_LIQUID, "liquid")):
+        c.axvline(value, color=pl.AXIS, lw=0.8)
+        _label(c, value, 292, text, xytext=(2, 0), va="top", fontsize=6.5)
+    c.set(xlabel=r"Water content $\lambda$", ylabel=r"Equivalent thickness ($\mu$m)", xlim=(10, 24),
+          ylim=(60, 300))
+    c.set_title("(c)  Thickness vs hydration", loc="left", fontsize=8)
+    rows.append(pd.DataFrame({"panel": "c", "lambda": lam, "thickness_um": central,
+                              "thickness_low_um": thick["hi"], "thickness_high_um": thick["lo"]}))
+    pl.save(fig, "F-06_hfr_temperature", OUT, pd.concat(rows, ignore_index=True))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06):
         make()
         print(f"done: {make.__name__}")
 

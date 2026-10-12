@@ -4,5 +4,94 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01 exists): formal versions after the team's review
-  of the notebook. Further core items: WE-05, 06, 08, 10, 11, 14, 15, 17, 18.}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-05, 06,
+  11, 14, 15, 17, 18.}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-08: Ohmic loss of thin and thick membranes}
+\label{app:we08}
+
+\noindent\emph{Given.}
+Nafion NR212 (\qty{\ThickNRTwoOneTwo}{\micro\metre}), Nafion 115
+(\qty{\ThickNOneOneFive}{\micro\metre}) and Nafion 117 (\qty{\ThickNOneOneSeven}{\micro\metre})
+\cite{ChemoursP11,ChemoursSulfonic}, equilibrated with liquid water ($\lambda = \LambdaLiquid$),
+at 60 and \qty{80}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared}.
+
+\noindent\emph{Method.}
+The conductivity follows from \cref{eq:springer}, the membrane resistance from
+$\Rmem = L/\sigma$ (\cref{eq:slab-asr}) and the ohmic overpotential from
+$\etaohm = i\Rmem$ (\cref{eq:asr-sum}).
+At equal permeability and hydrogen partial pressure, the diffusive hydrogen flux through a
+membrane is inversely proportional to its thickness (Fick's law).
+
+\noindent\emph{Calculation.}
+At \qty{80}{\celsius}, $\sigma = \qty{\SigmaRefTwentyTwoEighty}{\siemens\per\centi\metre}$, so
+Nafion 117 has $\Rmem = \qty{\AsrNOneOneSevenEighty}{\ohm\centi\metre\squared}$ and NR212
+\qty{\AsrNRTwoOneTwoEighty}{\ohm\centi\metre\squared}; \cref{tab:we08} lists all three
+membranes at both temperatures.
+
+\noindent\emph{Result.}
+At \qty{2}{\ampere\per\centi\metre\squared}, replacing Nafion 117 by NR212 lowers the ohmic
+overpotential by \qty{\EtaOhmSavingSixty}{\milli\volt} at \qty{60}{\celsius} and by
+\qty{\EtaOhmSavingEighty}{\milli\volt} at \qty{80}{\celsius}, and the ohmic heat
+$i\,\etaohm$ falls in the same proportion.
+In exchange, the hydrogen crossover through NR212 is \num{\CrossoverRatio} times that through
+Nafion 117, which lowers the Faradaic efficiency, most strongly at low current density
+\cite{Schalenbach2013}.
+
+\noindent\emph{Check.}
+With $\lambda = \LambdaVapour$ instead of \LambdaLiquid{}, every resistance rises by the
+factor \num{\DryWetAsrRatio}, the ratio of the two conductivities, and the ranking of the
+membranes is unchanged.
+The resistances of the thicker membranes are of the same order as the measured \ac{hfr} of the
+D1 stack (\cref{sec:results-ohmic}).
+
+\input{tables/generated/D-WE08_membranes}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-10: Membrane and non-membrane parts of the measured HFR}
+\label{app:we10}
+
+\noindent\emph{Given.}
+The \num{\DOneNimpedance} \ac{hfr} values of the D1 stack per cell at nominal temperatures of
+40, 50 and \qty{60}{\celsius} (\cref{app:datasets}), the Springer correlation
+(\cref{eq:springer}) and the membrane thickness of \qty{127}{\micro\metre} assumed in the data
+authors' model \cite{Chen2026Zenodo}.
+
+\noindent\emph{Method.}
+(i) Upper bound: the whole \ac{hfr} is attributed to the membrane,
+$\Leq = \RHF\,\sigma(\lambda, T)$.
+(ii) Split of the \ac{hfr} into a membrane term and a remainder by \cref{eq:hfr-split}, with
+$\Ea$ fixed and with $\Ea$ estimated, and the profile-likelihood interval of $\Ea$
+(\cref{sec:methods-fit}).
+(iii) Conversion of the membrane term into an equivalent thickness,
+$\Leq = \Rmemref\,\sigma(\lambda, \qty{303}{\kelvin})$, or, for a given thickness, into the
+water content that reproduces it.
+
+\noindent\emph{Calculation and result.}
+(i) The upper bound is \qtyrange{\LallMinTwentyTwo}{\LallMaxTwentyTwo}{\micro\metre} at
+$\lambda = \LambdaLiquid$ and \qtyrange{\LallMinFourteen}{\LallMaxFourteen}{\micro\metre} at
+$\lambda = \LambdaVapour$, and it rises with temperature.
+(ii) With $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$,
+$\Rmemref = \qty{\SplitRmem +- \SplitRmemU}{\ohm\centi\metre\squared}$ and
+$\Rx = \qty{\SplitRx +- \SplitRxU}{\ohm\centi\metre\squared}$ (\qty{95}{\percent}, $n - p =
+\SplitDof$), with a root-mean-square residual of \qty{\SplitRms}{\milli\ohm\centi\metre\squared}.
+With $\Ea$ estimated, the parameters are correlated with $|r| \ge \num{\FreeCorrMin}$, the
+profile-likelihood interval of $\Ea$ is \qtyrange{\ProfileEaLow}{\ProfileEaHigh}{\kilo\joule\per\mole},
+and $\Rx \ge 0$ holds for $\Ea \ge \qty{\EaZeroRest}{\kilo\joule\per\mole}$, where
+$\Rx \le \qty{\AdmissibleRxMax}{\ohm\centi\metre\squared}$.
+(iii) For $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$, $\Leq = \qty{\LeqFourteen}{\micro\metre}$
+at $\lambda = \LambdaVapour$ and \qty{\LeqTwentyTwo}{\micro\metre} at $\lambda = \LambdaLiquid$
+(\qtyrange{\LeqMinFourteen}{\LeqMaxFourteen}{\micro\metre} and
+\qtyrange{\LeqMinTwentyTwo}{\LeqMaxTwentyTwo}{\micro\metre} over the admissible range of $\Ea$).
+A membrane of \qty{127}{\micro\metre} reproduces the membrane term at
+$\lambda = \numrange{\LambdaForNominalMin}{\LambdaForNominalMax}$, Nafion 117 at
+$\lambda = \numrange{\LambdaForNOneOneSevenMin}{\LambdaForNOneOneSevenMax}$.
+\Cref{sec:results-ohmic} discusses the consequences.
+
+\noindent\emph{Check.}
+The split recovers known parameters exactly from synthetic data, and with $\Ea$ estimated it
+recovers the activation energy from noise-free synthetic data spanning
+\qtyrange{30}{80}{\celsius} (\file{tests/test_ohmic.py}).
+The ohmic drop $i\RHF$ stays below $V - \Erev$ at every measured point of D1
+(\file{tests/test_datasets.py}).

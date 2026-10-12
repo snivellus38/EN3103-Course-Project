@@ -3,6 +3,7 @@
 * T-02_reference_values.tex   characteristic voltages vs NIST-JANAF reference values
 * T-constants.tex             constants and reference states
 * B-shomate_coefficients.tex  Shomate coefficients used by elyzer.thermo (Appendix B)
+* D-WE08_membranes.tex        membrane ASR and ohmic loss of Nafion grades (WE-08, Appendix D)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -17,7 +18,7 @@ from pathlib import Path
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import thermo
+from elyzer import ohmic, thermo
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -133,6 +134,39 @@ def table_shomate(df: pd.DataFrame) -> str:
 """
 
 
+def table_membranes() -> str:
+    """WE-08: liquid-equilibrated Nafion (λ = 22) at 2 A/cm²."""
+    i = 2.0
+    ref = ohmic.NAFION_THICKNESS_UM["N117"]
+    rows = []
+    for name in ("NR212", "N115", "N117"):
+        L = ohmic.NAFION_THICKNESS_UM[name]
+        asr = [ohmic.membrane_asr(L, ohmic.LAMBDA_LIQUID, c.celsius_to_kelvin(t)) for t in (60.0, 80.0)]
+        eta = [1e3 * ohmic.ohmic_overpotential(i, r) for r in asr]
+        rows.append(f"{name} & {L:g} & {asr[0]:.4f} & {asr[1]:.4f} & {eta[0]:.0f} & {eta[1]:.0f} & "
+                    f"{ref / L:.2f} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \caption{{Membrane resistance and ohmic overpotential at \qty{{2}}{{\ampere\per\centi\metre\squared}} of
+    liquid-equilibrated Nafion ($\lambda = {ohmic.LAMBDA_LIQUID:.0f}$) from the Springer correlation
+    \cite{{Springer1991}} (WE-08). Thicknesses are typical values at \qty{{23}}{{\celsius}} and
+    \qty{{50}}{{\percent}} relative humidity \cite{{ChemoursSulfonic,ChemoursP11}}. The relative hydrogen crossover
+    assumes Fickian permeation at equal permeability and hydrogen partial pressure, so that it scales as $1/L$.}}
+  \label{{tab:we08}}
+  \begin{{tabular}}{{lrrrrrr}}
+    \toprule
+    & & \multicolumn{{2}}{{c}}{{$\Rmem$ (\unit{{\ohm\centi\metre\squared}})}} & \multicolumn{{2}}{{c}}{{$\etaohm$ (\unit{{\milli\volt}})}} & \\
+    \cmidrule(lr){{3-4}} \cmidrule(lr){{5-6}}
+    Membrane & $L$ (\unit{{\micro\metre}}) & \qty{{60}}{{\celsius}} & \qty{{80}}{{\celsius}} & \qty{{60}}{{\celsius}} & \qty{{80}}{{\celsius}} & Crossover (N117 = 1) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -142,6 +176,7 @@ def main() -> None:
         "T-02_reference_values.tex": table_reference_values(),
         "T-constants.tex": table_constants(),
         "B-shomate_coefficients.tex": table_shomate(shomate),
+        "D-WE08_membranes.tex": table_membranes(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

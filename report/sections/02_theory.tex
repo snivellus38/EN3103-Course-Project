@@ -65,7 +65,42 @@ thermoneutral voltage to $\Etnsat$ (\cref{app:dr06}).
 
 \subsection{Ohmic losses}
 \label{sec:theory-ohmic}
-\todo[inline]{M2, WS2: area-specific resistance, membrane conductivity, \ac{hfr} (DR-12, DR-13).}
+
+The ohmic overpotential is the potential drop of the current across the ionically and
+electronically conducting layers of the cell and their interfaces.
+For layers in series that carry a uniform current density (\cref{app:dr12}),
+\begin{equation}
+  \etaohm = i\,\RO ,
+  \qquad
+  \RO = \sum_k \frac{L_k}{\sigma_k} + \sum_j R_{\mathrm{c},j} ,
+  \label{eq:main-ohmic}
+\end{equation}
+where $L_k$ and $\sigma_k$ are the thickness and conductivity of layer $k$ and $R_{\mathrm{c},j}$
+are contact resistances, all per unit area.
+In a \ac{pem} cell the membrane usually contributes the largest single term.
+Its conductivity is commonly described by the correlation of \textcite{Springer1991},
+\begin{equation}
+  \sigma = (0.005139\,\lambda - 0.00326)
+  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
+  \unit{\siemens\per\centi\metre} ,
+  \label{eq:main-springer}
+\end{equation}
+with $\lambda$ the water content of the membrane and $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$.
+The correlation was fitted to vapour-equilibrated membranes ($\lambda \le \LambdaVapour$); for a
+membrane in liquid water ($\lambda \approx \LambdaLiquid$) it is an extrapolation, and published
+conductivity data scatter considerably \cite{Vetter2019} (\cref{app:dr13}).
+Porous layers conduct less than their bulk material: for a conducting phase of volume fraction
+$\varepsilon$, the relation of \textcite{Bruggeman1935} gives $\sigeff = \sigma\varepsilon^{3/2}$.
+
+The ohmic resistance is measured as the \ac{hfr}, the high-frequency limit of the cell
+impedance.
+At high frequency the double-layer capacitances short-circuit the charge-transfer processes, so
+that $\RHF = \RO$, whereas the low-frequency limit adds the polarization resistance, and at
+steady state $\dd V/\dd i = \RO + \Rpol$ (\cref{app:dr12}).
+The slope of a polarization curve therefore always exceeds the ohmic resistance.
+The \ac{hfr} also excludes the ionic resistance $\RCL$ of the catalyst layers, a third of which
+adds to the steady-state resistance when the reaction is distributed uniformly across the
+layer \cite{deLevie1963,Makharia2005}.
 
 \subsection{Mass transport}
 \label{sec:theory-mt}

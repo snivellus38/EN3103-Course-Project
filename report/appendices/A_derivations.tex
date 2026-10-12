@@ -3,9 +3,9 @@
 
 This appendix contains the complete derivations referred to in \cref{sec:theory}.
 Each derivation states its starting principles and assumptions; the algebraic steps were
-verified symbolically (\file{tests/test_derivations_thermo.py}), and all numerical values
-are computed by the package \texttt{elyzer} (\file{src/elyzer/thermo.py}) from the data
-listed in \cref{app:thermodata}.
+verified symbolically (\file{tests/test_derivations_thermo.py} for DR-01 to DR-07), and all
+numerical values are computed by the package \texttt{elyzer} (\file{src/elyzer/thermo.py})
+from the data listed in \cref{app:thermodata}.
 
 The overall reaction is
 \begin{equation}
@@ -275,12 +275,227 @@ It is obtained either by linear interpolation between the two bracketing measure
 (model-free) or from the fitted voltage model.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-08 to DR-19}
+\subsection{DR-12: Area-specific resistance and the high-frequency resistance}
+\label{app:dr12}
+
+The symbolic checks of DR-12 and DR-13 are in \file{tests/test_derivations_ohmic.py}, and
+the numerical values are computed by \file{src/elyzer/ohmic.py}.
+
+\noindent\emph{Resistance of a layer stack.}
+In a homogeneous layer of thickness $L$ and conductivity $\sigma$ that carries a uniform
+current density $i$ normal to its faces, Ohm's law reads $i = -\sigma\,\dd\Phi/\dd x$, where
+$\Phi$ is the electric potential.
+Integration across the layer gives the potential drop $\Phi(0) - \Phi(L) = iL/\sigma$, so the
+area-specific resistance of the layer is
+\begin{equation}
+  R = \frac{L}{\sigma} .
+  \label{eq:slab-asr}
+\end{equation}
+Layers in series carry the same current density, so their potential drops add.
+With $R_{\mathrm{c},j}$ the contact resistances of the interfaces, the ohmic resistance and
+the ohmic overpotential of a cell are
+\begin{equation}
+  \RO = \sum_k \frac{L_k}{\sigma_k} + \sum_j R_{\mathrm{c},j} ,
+  \qquad
+  \etaohm = i\,\RO .
+  \label{eq:asr-sum}
+\end{equation}
+With $L$ in \unit{\centi\metre} and $\sigma$ in \unit{\siemens\per\centi\metre}, $R$ is in
+\unit{\ohm\centi\metre\squared}.
+
+\noindent\emph{Impedance of an electrode and its high-frequency limit.}
+A small sinusoidal current of angular frequency $\omega$ superimposed on the steady current
+produces a voltage response described by the complex area-specific impedance $Z(\omega)$,
+with $\jj^2 = -1$.
+An electrode is represented by its charge-transfer resistance $\Rct = \partial\eta/\partial i$
+in parallel with its double-layer capacitance $\Cdl$, and the ohmic resistance is in series
+(the Randles circuit \cite{Lasia2014}).
+The admittances of the two parallel branches add to $1/\Rct + \jj\omega\Cdl$, so that
+\begin{equation}
+  Z(\omega) = \RO + \frac{\Rct}{1 + \jj\omega\Rct\Cdl} .
+  \label{eq:randles}
+\end{equation}
+Separating the real and imaginary parts gives
+\begin{equation}
+  Z' = \RO + \frac{\Rct}{1 + (\omega\Rct\Cdl)^2} ,
+  \qquad
+  -Z'' = \frac{\omega\Rct^2\Cdl}{1 + (\omega\Rct\Cdl)^2} ,
+\end{equation}
+and eliminating $\omega$ gives $(Z' - \RO - \Rct/2)^2 + Z''^2 = (\Rct/2)^2$.
+The impedance therefore traces a semicircle of diameter $\Rct$, with its apex at
+$\omega = 1/(\Rct\Cdl)$, between the two intercepts with the real axis:
+\begin{equation}
+  \lim_{\omega\to\infty} Z = \RO \equiv \RHF ,
+  \qquad
+  \lim_{\omega\to 0} Z = \RO + \Rct .
+  \label{eq:randles-limits}
+\end{equation}
+At high frequency the capacitance short-circuits the charge-transfer branch, and the measured
+\ac{hfr} equals the ohmic resistance.
+For two electrodes in series, each with its own $\Rct$ and $\Cdl$, the high-frequency limit is
+still $\RO$ and the low-frequency limit is $\RO + \Rpol$, with $\Rpol$ the sum of the
+charge-transfer resistances.
+At steady state, the low-frequency limit of the impedance equals the slope of the
+polarization curve, $\dd V/\dd i = \RO + \Rpol$.
+The slope of a polarization curve therefore exceeds the ohmic resistance by the polarization
+resistance, which falls with current but does not vanish.
+For the D1 stack, the sum of the measured \ac{hfr} and polarization resistance matches the
+local slope of the polarization curve at every impedance point (\cref{app:datasets}).
+
+\noindent\emph{Ionic resistance of a catalyst layer.}
+In a porous catalyst layer, the protons travel through the ionomer, which has a resistance
+$\RCL$ across the whole layer, and are converted along the way at the interface with the
+electron-conducting phase.
+Let $\xi$ be the position across the layer, scaled by its thickness, running from the
+membrane ($\xi = 0$) to the porous transport layer ($\xi = 1$).
+Let $z$ be the interfacial impedance of the whole layer per unit area; for the electrode of
+\cref{eq:randles}, $z = \Rct/(1 + \jj\omega\Rct\Cdl)$.
+The electron-conducting phase is taken as equipotential.
+With $i_{\mathrm{p}}(\xi)$ the ionic current density and $u(\xi)$ the local potential
+difference between the ionic and the electronic phase, Ohm's law in the ionomer and the local
+rate of conversion read
+\begin{equation}
+  \frac{\dd u}{\dd \xi} = -\RCL\, i_{\mathrm{p}} ,
+  \qquad
+  \frac{\dd i_{\mathrm{p}}}{\dd \xi} = -\frac{u}{z} .
+\end{equation}
+Eliminating $i_{\mathrm{p}}$ gives $\dd^2 u/\dd\xi^2 = \nu^2 u$ with $\nu^2 = \RCL/z$.
+The whole current enters as ionic current at the membrane, $\dd u/\dd\xi = -\RCL\, i$ at
+$\xi = 0$, and no ionic current leaves into the porous transport layer, $\dd u/\dd\xi = 0$ at
+$\xi = 1$.
+The solution is $u = \RCL\, i\cosh[\nu(1 - \xi)]/(\nu\sinh\nu)$, and the impedance of the
+layer, $Z_{\mathrm{CL}} = u(0)/i$, is the transmission-line result of
+\textcite{deLevie1963},
+\begin{equation}
+  Z_{\mathrm{CL}} = \sqrt{\RCL\, z}\;\coth\sqrt{\RCL/z} .
+  \label{eq:transmission-line}
+\end{equation}
+As $\omega \to \infty$, $z \to 0$ and $Z_{\mathrm{CL}} \to 0$: the ionic resistance of the
+catalyst layer does not appear in the \ac{hfr}.
+In the low-frequency limit $z \to \Rct$, and for $\RCL \ll \Rct$ the expansion
+$\coth y = 1/y + y/3 + O(y^3)$ gives
+\begin{equation}
+  Z_{\mathrm{CL}} = \Rct + \frac{\RCL}{3} + O\!\left(\frac{\RCL^2}{\Rct}\right) .
+  \label{eq:rcl-third}
+\end{equation}
+A third of the ionic resistance of the layer thus adds to the steady-state resistance; the
+same result is used to measure $\RCL$ in \ac{pem} catalyst layers \cite{Makharia2005}.
+
+\noindent\emph{Assumptions.} One-dimensional, uniform current in each layer; linear (ohmic)
+conduction; small-signal response for the impedance; for the catalyst layer, uniform
+properties and an equipotential electronic phase.
+
+\noindent\emph{Numerical check.} A Nafion 117 membrane (\qty{\ThickNOneOneSeven}{\micro\metre})
+with $\sigma = \qty{\SigmaRefTwentyTwoEighty}{\siemens\per\centi\metre}$
+($\lambda = \LambdaLiquid$, \qty{80}{\celsius}; \cref{app:dr13}) has
+$\Rmem = \qty{\AsrNOneOneSevenEighty}{\ohm\centi\metre\squared}$ and an ohmic overpotential of
+\qty{\EtaOhmNOneOneSevenEighty}{\milli\volt} at \qty{2}{\ampere\per\centi\metre\squared}.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-13: Effective conductivity of porous and bubbly media; the Springer correlation}
+\label{app:dr13}
+
+\noindent\emph{One sphere in a uniform field.}
+Consider a sphere of radius $a$ and conductivity $\sigma_{\mathrm i}$ in a matrix of
+conductivity $\sigma_{\mathrm m}$, in a uniform far field $\Phi \to -E_0 r\cos\theta$.
+The axisymmetric solutions of Laplace's equation that remain finite at the centre and approach
+the far field are
+\begin{equation}
+  \Phi_{\mathrm{in}} = -C\,r\cos\theta ,
+  \qquad
+  \Phi_{\mathrm{out}} = -E_0\left(r + \frac{B}{r^2}\right)\cos\theta ,
+\end{equation}
+where $B/r^2$ is the dipole field of the sphere.
+Continuity of the potential and of the normal current density,
+$\sigma_{\mathrm i}\,\partial\Phi_{\mathrm{in}}/\partial r = \sigma_{\mathrm m}\,\partial\Phi_{\mathrm{out}}/\partial r$,
+at $r = a$ gives
+\begin{equation}
+  B = a^3\,\frac{\sigma_{\mathrm m} - \sigma_{\mathrm i}}{\sigma_{\mathrm i} + 2\sigma_{\mathrm m}} ,
+  \label{eq:dipole}
+\end{equation}
+which reduces to $B = a^3/2$ for an insulating inclusion ($\sigma_{\mathrm i} = 0$).
+
+\noindent\emph{Maxwell's result.}
+Let $N$ insulating spheres occupy the volume fraction $\phi = Na^3/R^3$ of a large sphere of
+radius $R$, sparsely enough for their fields not to interact.
+Far away, their combined dipole strength $Na^3/2$ must equal that of a homogeneous sphere of
+radius $R$ with the effective conductivity $\sigeff$, which by \cref{eq:dipole} is
+$R^3(\sigma - \sigeff)/(\sigeff + 2\sigma)$.
+Equating the two and solving for $\sigeff$ gives Maxwell's result,
+\begin{equation}
+  \frac{\sigeff}{\sigma} = \frac{2(1 - \phi)}{2 + \phi} = 1 - \frac{3}{2}\,\phi + O(\phi^2) .
+  \label{eq:maxwell}
+\end{equation}
+
+\noindent\emph{Bruggeman's relation.}
+Because interactions between the inclusions are neglected, \cref{eq:maxwell} holds only for
+dilute inclusions.
+\textcite{Bruggeman1935} removed this restriction by adding the inclusions in infinitesimal
+steps, each of which is dilute in the composite formed by the previous ones.
+Replacing a fraction $\delta$ of a composite of inclusion fraction $\phi$ by new inclusions
+raises the fraction by $\dd\phi = \delta(1 - \phi)$ and, by \cref{eq:maxwell}, changes the
+conductivity by $\dd\sigeff = -\tfrac{3}{2}\,\sigeff\,\delta$.
+Hence
+\begin{equation}
+  \frac{\dd\sigeff}{\sigeff} = -\frac{3}{2}\,\frac{\dd\phi}{1 - \phi}
+  \qquad\Longrightarrow\qquad
+  \sigeff = \sigma\,(1 - \phi)^{3/2} = \sigma\,\varepsilon^{3/2} ,
+  \label{eq:bruggeman}
+\end{equation}
+with $\varepsilon = 1 - \phi$ the volume fraction of the conducting phase.
+The ratio $\NM = \sigma/\sigeff$ is the MacMullin number, often written as
+$\NM = \tau/\varepsilon$ with a tortuosity factor $\tau$ \cite{MacMullin1956};
+\cref{eq:bruggeman} corresponds to $\NM = \varepsilon^{-3/2}$ and $\tau = \varepsilon^{-1/2}$.
+For a catalyst layer with an ionomer volume fraction of 0.3, the effective proton conductivity
+is \num{\BruggemanThirty} times that of the bulk ionomer, which sets $\RCL$ in
+\cref{eq:rcl-third}.
+For an alkaline electrolyte with a gas volume fraction of 0.3, the conductivity falls to
+\num{\BruggemanSeventy} times its bubble-free value (Maxwell: \num{\MaxwellThirty}).
+
+\noindent\emph{The Springer correlation.}
+The proton conductivity of Nafion depends on its water content $\lambda$, the number of water
+molecules per sulfonic acid group, and on temperature.
+\textcite{Springer1991} fitted conductivity data of Nafion 117 equilibrated with water vapour
+at \qty{30}{\celsius} by a linear function of $\lambda$ and added an Arrhenius factor for the
+temperature,
+\begin{equation}
+  \sigma(\lambda, T) = (0.005139\,\lambda - 0.00326)
+  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
+  \unit{\siemens\per\centi\metre} ,
+  \qquad
+  \frac{\Ea}{R} = \qty{1268}{\kelvin} ,
+  \label{eq:springer}
+\end{equation}
+so that $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$ and
+$\partial\ln\sigma/\partial(1/T) = -\Ea/R$ at constant $\lambda$; values of $\lambda$ below 1
+are replaced by 1.
+Three limits of the correlation matter for this study.
+First, it was fitted to vapour-equilibrated membranes, whose water content at unit vapour
+activity is $\lambda = \LambdaVapour$, whereas a membrane immersed in liquid water, as in a
+liquid-fed electrolyzer, holds about $\lambda = \LambdaLiquid$ \cite{Springer1991,Vetter2019};
+for such a membrane \cref{eq:springer} is an extrapolation.
+Second, published parameterizations of the conductivity of Nafion scatter considerably;
+three of them use constant activation energies of \qtylist{\EaLitMin;\SpringerEa;\EaLitMax}{\kilo\joule\per\mole}
+\cite{Vetter2019}, the range used for the sensitivity analysis in this study.
+Third, the correlation describes the bulk membrane only: swelling, anisotropy and interfacial
+resistances are not represented, and nominal thicknesses refer to \qty{23}{\celsius} and
+\qty{50}{\percent} relative humidity \cite{ChemoursP11}.
+
+\noindent\emph{Assumptions.} Spherical, randomly dispersed and non-interacting inclusions for
+\cref{eq:maxwell}; isotropic composites; for \cref{eq:springer}, the range of the underlying
+data.
+
+\noindent\emph{Numerical check.} \Cref{eq:springer} gives
+$\sigma = \qty{\SigmaRefFourteenThirty}{\siemens\per\centi\metre}$ at $\lambda = \LambdaVapour$
+and \qty{30}{\celsius}, and $\sigma = \qty{\SigmaRefTwentyTwoEighty}{\siemens\per\centi\metre}$
+at $\lambda = \LambdaLiquid$ and \qty{80}{\celsius}.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-08 to DR-11 and DR-14 to DR-19}
 \label{app:dr08}
 \todo[inline]{M2: DR-08 Butler--Volmer; DR-09 Tafel, linear and asinh limits; DR-10 Tafel
-  slopes from microkinetics \cite{Shinagawa2015}; DR-11 Arrhenius dependence; DR-12 ohmic
-  \ac{asr} and \ac{hfr}; DR-13 effective conductivity and the Springer correlation
-  \cite{Springer1991}; DR-14 concentration overpotential.
+  slopes from microkinetics \cite{Shinagawa2015}; DR-11 Arrhenius dependence; DR-14
+  concentration overpotential.
   M3: DR-17 structural identifiability; DR-18 estimation and uncertainty propagation.
   M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.
   M5: DR-19 electrochemical versus mechanical compression.}
