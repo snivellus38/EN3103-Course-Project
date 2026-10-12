@@ -104,17 +104,32 @@ made public.
 | D5 | Rox et al. 2026, bubbles under pressure (alkaline), HZDR RODARE, doi:10.14278/rodare.4547 | CC BY 4.0 | 8.6 GB (Summary.csv small) | deferred (WE-13) |
 | D6 | IEEE PHM 2014 Data Challenge (FCLAB), PEM fuel-cell stacks, Loughborough mirror | to check | ~9 MB | deferred (fuel-cell mirror) |
 
-## Digitized (to be produced)
+## Digitized
 
+### D9: Reference-electrode PEM cell, 30–80 °C (core: ground truth for the anode/cathode split)
+- **Citation:** L. V. Bühre et al., J. Electrochem. Soc. 171 (2024) 054518,
+  doi:[10.1149/1945-7111/ad4b5d](https://doi.org/10.1149/1945-7111/ad4b5d). Licence CC BY 4.0.
+- **Access:** no data deposit exists. The published PDF (from the Leibniz Universität Hannover
+  repository, retrieved 2026-10-12) is in `data/raw/D9/` with its checksum; its figures are vector
+  graphics, from which `python -I scripts/digitize_d9.py data/raw/D9/Buhre2024_repository.pdf`
+  extracts the plotted values into `data/digitized/D9/`.
+- **Content:** cell, anode-to-reference and cathode-to-reference voltages from 0.006 to
+  4 A cm⁻² at 30–80 °C (Fig. 6); cell and half-cell HFR (Figs. 7 and 10); the authors' OER and
+  HER kinetic overpotentials below 0.1 A cm⁻² (Figs. 11 and 12) and exchange current densities
+  (Figs. 13 and 14).
+- **Method, validation and conditions:** `data/digitized/D9/LOG.md`. The digitized voltages
+  satisfy U_cell = U_A-RE − U_C-RE to within 0.07 mV at all 318 current steps.
+
+### Still to digitize
 | ID | Source | Licence of source | Purpose |
 |---|---|---|---|
-| D9 | Bühre et al., J. Electrochem. Soc. 171 (2024) 054518: full-cell and half-cell curves and HFR, 30–80 °C | article CC BY 4.0 | core: ground truth for the anode/cathode split (ID-3) |
 | D7 | Zuo et al. preprint (1/3/5 bar curves, onset voltages); Bernt & Gasteiger 2016 / Bernt et al. 2018; NREL report 85254; Ulleberg 2003 | cite each | secondary, validation |
 
 **Digitization protocol** (plan.md §7.4):
-- Use WebPlotDigitizer.
-- Two members digitize each figure independently; their difference sets the digitization
-  uncertainty.
-- Record the figure, axis calibration points and estimated ±mV / ±mA cm⁻² in
-  `data/digitized/LOG.md`.
+- Vector figures (like those of D9): extract the plotted coordinates from the PDF by script,
+  with two independent estimates per point and a physical consistency check (see D9).
+- Raster figures: use WebPlotDigitizer; two members digitize each figure independently, and
+  their difference sets the digitization uncertainty.
+- Record the figure, axis calibration and estimated ±mV / ±mA cm⁻² in a `LOG.md` next to the
+  digitized files.
 - Never reproduce the published figure itself.

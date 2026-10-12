@@ -4,6 +4,8 @@
 * T-constants.tex             constants and reference states
 * B-shomate_coefficients.tex  Shomate coefficients used by elyzer.thermo (Appendix B)
 * D-WE08_membranes.tex        membrane ASR and ohmic loss of Nafion grades (WE-08, Appendix D)
+* D-WE05_kinetic_approximations.tex  Butler-Volmer vs Tafel, asinh and linear forms (WE-05)
+* D-WE06_d1_tafel.tex, D-WE06_d9_kinetics.tex  Tafel analysis of D1 and D9 (WE-06)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -15,10 +17,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import ohmic, thermo
+from elyzer import datasets, kinetics, ohmic, thermo
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -167,6 +170,123 @@ def table_membranes() -> str:
 """
 
 
+D9 = ROOT / "data" / "digitized" / "D9"
+PROCESSED = ROOT / "data" / "processed"
+TAFEL_I_MAX = 0.21  # A/cm², as in scripts/make_figures.py
+
+
+def sci_tex(x: float, digits: int = 2) -> str:
+    return rf"\num{{{x:.{digits - 1}e}}}"
+
+
+def table_we05() -> str:
+    """Overpotential at 80 °C from the exact Butler-Volmer equation and three approximations."""
+    T = 353.15
+    t = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9))
+    r80 = t[t["T_C"] == 80.0].iloc[0]
+    cases = {
+        "OER": (float(r80["i0_oer_A_cm2"]), float(kinetics.transfer_coefficient(r80["b_oer_V_dec"], T)), 0.5),
+        "HER": (float(r80["i0_her_A_cm2"]), 0.5, 0.5),
+    }
+    rows = []
+    for name, (i0, aa, ac) in cases.items():
+        for i in (0.1, 1.0, 2.0):
+            bv = 1e3 * kinetics.overpotential_bv(i, i0, aa, ac, T)
+            tafel = 1e3 * kinetics.overpotential_tafel(i, i0, kinetics.tafel_slope(aa, T))
+            asinh = 1e3 * kinetics.overpotential_asinh(i, i0, aa if name == "OER" else 0.5, T)
+            lin = 1e3 * kinetics.overpotential_linear(i, i0, aa + ac, T)
+            tafel_s = num(tafel, ".1f") if i > i0 else "--"
+            lin_s = num(lin, ".1f") if lin < 1e3 else "--"
+            rows.append(f"{name} & {i:g} & {bv:.1f} & {tafel_s} & {asinh:.1f} & {lin_s} \\\\")
+    body = "\n".join(rows)
+    oer = cases["OER"]
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \caption{{Activation overpotential at \qty{{80}}{{\celsius}} from the Butler--Volmer equation and its
+    approximations (WE-05), with the D9 kinetic parameters reanalysed in WE-06: OER with
+    $\iO = {sci_tex(oer[0])}$~\unit{{\ampere\per\centi\metre\squared}} and $\alphaa = {oer[1]:.2f}$
+    ($\alphac = 0.5$ assumed), HER with $\iO = \qty{{{cases['HER'][0]:.3f}}}{{\ampere\per\centi\metre\squared}}$
+    and $\alphaa = \alphac = 0.5$. HER values are magnitudes of the cathodic overpotential. A dash marks a form
+    that does not apply (Tafel below $\iO$; linear far from equilibrium).}}
+  \label{{tab:we05}}
+  \begin{{tabular}}{{lrrrrr}}
+    \toprule
+    Reaction & $i$ (\unit{{\ampere\per\centi\metre\squared}}) & Butler--Volmer (\unit{{\milli\volt}}) &
+      Tafel (\unit{{\milli\volt}}) & asinh (\unit{{\milli\volt}}) & Linear (\unit{{\milli\volt}}) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we06_d1() -> str:
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    pts = kinetics.d1_kinetic_overpotential(pol, eis)
+    rows = []
+    for i_max in (0.1, TAFEL_I_MAX, 0.3):
+        table = kinetics.tafel_table(pts, "T_set_C", i_max)
+        for r in table.itertuples():
+            rows.append(f"{r.T_set_C:.0f} & {i_max:.2f} & {r.n} & ${1e3 * r.b_V_dec:.1f} \\pm {1e3 * r.b_hw_V_dec:.1f}$ & "
+                        f"{sci_tex(r.i0_A_cm2)} & {r.log10_i0_hw:.2f} & {1e3 * r.rms_V:.2f} \\\\")
+        rows.append(r"\addlinespace")
+    body = "\n".join(rows[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \caption{{Tafel fits of the HFR-free overpotential of the D1 stack (WE-06) for three upper limits of
+    the fitted current-density range; intervals are \qty{{95}}{{\percent}} confidence intervals, that of
+    $\iO$ in decades.}}
+  \label{{tab:we06-d1}}
+  \begin{{tabular}}{{rrrrrrr}}
+    \toprule
+    $T$ (\unit{{\celsius}}) & $i_{{\max}}$ (\unit{{\ampere\per\centi\metre\squared}}) & $n$ & $b$ (\unit{{\milli\volt\per\decade}}) &
+      $\iO$ (\unit{{\ampere\per\centi\metre\squared}}) & $\pm\log_{{10}}\iO$ & RMS (\unit{{\milli\volt}}) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we06_d9() -> str:
+    t = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9))
+    pub = datasets.load_d9_exchange_current(D9)
+    lines = pd.read_csv(D9 / "D9_fig11_tafel_lines.csv").set_index("T_C")
+    rows = []
+    for r in t.itertuples():
+        p_oer = float(pub[(pub["electrode"] == "anode") & (pub["T_C"] == r.T_C)]["i0_A_cm2"].iloc[0])
+        p_her = float(pub[(pub["electrode"] == "cathode") & (pub["T_C"] == r.T_C)]["i0_A_cm2"].iloc[0])
+        rows.append(f"{r.T_C:.0f} & ${1e3 * r.b_oer_V_dec:.1f} \\pm {1e3 * r.b_oer_hw:.1f}$ & "
+                    f"{1e3 * lines.loc[r.T_C, 'b_V_dec']:.1f} & {sci_tex(r.i0_oer_A_cm2)} & {sci_tex(p_oer)} & "
+                    f"{r.i0_her_A_cm2:.3f} & {p_her:.3f} & {1e3 * r.b_cell_V_dec:.1f} & {sci_tex(r.i0_cell_A_cm2)} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Reanalysis of the D9 half-cell kinetics (WE-06): Tafel fits of the OER over
+    \qtyrange{{0.01}}{{0.1}}{{\ampere\per\centi\metre\squared}} (\qty{{95}}{{\percent}} intervals), linear fits of the
+    HER with $\alphaa + \alphac = 1$, and a Tafel fit of their sum, the full-cell kinetic overpotential.
+    Published values are the Tafel lines and exchange current densities of \textcite{{Buhre2024}}, read from the
+    article; $\iO$ in \unit{{\ampere\per\centi\metre\squared}}.}}
+  \label{{tab:we06-d9}}
+  \begin{{tabular}}{{rrrrrrrrr}}
+    \toprule
+    & \multicolumn{{4}}{{c}}{{OER (anode)}} & \multicolumn{{2}}{{c}}{{HER (cathode)}} & \multicolumn{{2}}{{c}}{{Full cell}} \\
+    \cmidrule(lr){{2-5}} \cmidrule(lr){{6-7}} \cmidrule(lr){{8-9}}
+    $T$ (\unit{{\celsius}}) & $b$ (\unit{{\milli\volt\per\decade}}) & published & $\iO$ & published & $\iO$ & published &
+      $b$ (\unit{{\milli\volt\per\decade}}) & $\iO$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -177,6 +297,9 @@ def main() -> None:
         "T-constants.tex": table_constants(),
         "B-shomate_coefficients.tex": table_shomate(shomate),
         "D-WE08_membranes.tex": table_membranes(),
+        "D-WE05_kinetic_approximations.tex": table_we05(),
+        "D-WE06_d1_tafel.tex": table_we06_d1(),
+        "D-WE06_d9_kinetics.tex": table_we06_d9(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

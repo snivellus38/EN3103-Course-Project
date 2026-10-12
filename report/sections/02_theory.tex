@@ -60,8 +60,40 @@ thermoneutral voltage to $\Etnsat$ (\cref{app:dr06}).
 
 \subsection{Electrode kinetics}
 \label{sec:theory-kinetics}
-\todo[inline]{M2, WS2: Butler--Volmer, Tafel and linear limits, exchange current density,
-  Arrhenius dependence (DR-08 to DR-11).}
+
+The activation overpotential of each electrode follows from the Butler--Volmer equation
+(\cref{app:dr08}),
+\begin{equation}
+  i = \iO\left[\exp\!\left(\frac{\alphaa F\eta}{RT}\right)
+  - \exp\!\left(-\frac{\alphac F\eta}{RT}\right)\right] ,
+  \label{eq:main-bv}
+\end{equation}
+where $\iO$ is the exchange current density and $\alphaa$ and $\alphac$ are the anodic and
+cathodic transfer coefficients, which include the number of electrons transferred
+\cite{Guidelli2014}.
+Far from equilibrium the back reaction is negligible and the Tafel equation
+$\eta = b\log_{10}(i/\iO)$ holds, with the Tafel slope $b = \ln(10)RT/(\alphaa F)$; close to
+equilibrium the overpotential is linear in current, $\eta = \Rct i$ with
+$\Rct = RT/[(\alphaa + \alphac)F\iO]$; and for $\alphaa = \alphac$ the asinh form
+$\eta = (RT/\alpha F)\operatorname{asinh}(i/2\iO)$ is exact (\cref{app:dr09}).
+Which form applies depends on $i/\iO$.
+In the cell of \textcite{Buhre2024} at \qty{80}{\celsius}, the oxygen evolution reaction on
+iridium has $\iO = \qty{\DNineIoerPubEighty}{\ampere\per\centi\metre\squared}$ and therefore
+operates far in the Tafel regime, whereas the hydrogen evolution reaction on platinum has
+$\iO = \qty{\DNineIherEighty}{\ampere\per\centi\metre\squared}$ and passes from the linear to
+the Tafel regime over the current densities of an electrolyzer (\cref{tab:we05}).
+Mechanisms of several steps produce apparent transfer coefficients of $n + \beta$, or $n$ when
+the rate-determining step is chemical, after $n$ quasi-equilibrated electron transfers
+(\cref{app:dr10}) \cite{Shinagawa2015}.
+The exchange current density depends on temperature through an apparent activation energy,
+$\iO \propto \exp(-\Ea/RT)$ (\cref{app:dr11}).
+
+A polarization curve contains the sum of both electrode overpotentials.
+When both are in the Tafel regime, $b_{\mathrm a}\log_{10}(i/i_{0,\mathrm a}) +
+b_{\mathrm c}\log_{10}(i/i_{0,\mathrm c})$ is again a single Tafel term, so that only the sum
+of the slopes and one combined intercept can be inferred; when one electrode is in the linear
+regime, its contribution is linear in current like the ohmic loss.
+Separating the two electrodes therefore requires half-cell measurements with a \ac{re}.
 
 \subsection{Ohmic losses}
 \label{sec:theory-ohmic}
@@ -81,11 +113,11 @@ In a \ac{pem} cell the membrane usually contributes the largest single term.
 Its conductivity is commonly described by the correlation of \textcite{Springer1991},
 \begin{equation}
   \sigma = (0.005139\,\lambda - 0.00326)
-  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
+  \exp\!\left[\frac{\Easig}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
   \unit{\siemens\per\centi\metre} ,
   \label{eq:main-springer}
 \end{equation}
-with $\lambda$ the water content of the membrane and $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$.
+with $\lambda$ the water content of the membrane and $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$.
 The correlation was fitted to vapour-equilibrated membranes ($\lambda \le \LambdaVapour$); for a
 membrane in liquid water ($\lambda \approx \LambdaLiquid$) it is an extrapolation, and published
 conductivity data scatter considerably \cite{Vetter2019} (\cref{app:dr13}).

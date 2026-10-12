@@ -71,6 +71,95 @@ def load_d1_polarization(raw_dir: str | Path) -> pd.DataFrame:
     return df[COMMON_COLUMNS + extra]
 
 
+# --------------------------------------------------------------------------
+# D9: reference-electrode PEM cell of Bühre et al. (2024), doi:10.1149/1945-7111/ad4b5d,
+# digitized from the vector figures of the article (data/digitized/D9/LOG.md). Single cell,
+# 4 cm², ambient pressure; temperatures are cell inlet temperatures; error bars are standard
+# deviations of duplicated measurements. Half-cell voltages are referred to the anode-side
+# reference electrode, so that V_cell = U_anode - U_cathode.
+# --------------------------------------------------------------------------
+
+
+def _d9(digitized_dir, name: str) -> pd.DataFrame:
+    return pd.read_csv(Path(digitized_dir) / f"D9_{name}.csv")
+
+
+def _d9_series(df: pd.DataFrame, series: str, T: int) -> pd.DataFrame:
+    return df[(df["series"] == series) & (df["T_C"] == T)].sort_values("x").reset_index(drop=True)
+
+
+def load_d9_polarization(digitized_dir: str | Path) -> pd.DataFrame:
+    """Cell and half-cell voltages (Fig. 6 of the article), one row per current step.
+
+    The three curves share the current steps; the current is the mean of the three digitized
+    abscissae (they agree to within 0.0007 A/cm²).
+    """
+    a = _d9(digitized_dir, "fig6a_cell_anode_voltage")
+    b = _d9(digitized_dir, "fig6b_cathode_voltage")
+    frames = []
+    for T in sorted(a["T_C"].unique()):
+        cell, anode, cathode = _d9_series(a, "cell", T), _d9_series(a, "anode", T), _d9_series(b, "cathode", T)
+        if not len(cell) == len(anode) == len(cathode):
+            raise ValueError(f"D9 {T} °C: curves of different length")
+        frames.append(pd.DataFrame({
+            "source_id": "D9", "condition": f"D9_{T}C_1bar", "T_C": float(T),
+            "i_A_cm2": (cell["x"] + anode["x"] + cathode["x"]) / 3,
+            "V_cell_V": cell["y"], "p_cat_bar": 1.0, "p_an_bar": 1.0, "HFR_ohm_cm2": np.nan,
+            "U_anode_V": anode["y"], "U_cathode_V": cathode["y"],
+            "V_cell_err_V": cell["y_err"], "U_anode_err_V": anode["y_err"], "U_cathode_err_V": cathode["y_err"],
+        }))
+    df = pd.concat(frames, ignore_index=True)
+    extra = [c for c in df.columns if c not in COMMON_COLUMNS]
+    return df[COMMON_COLUMNS + extra]
+
+
+def load_d9_hfr(digitized_dir: str | Path) -> pd.DataFrame:
+    """HFR of the cell and of both half-cells (Fig. 7; every fourth current step), Ω cm².
+
+    Below 0.5 A/cm² the authors extrapolated the HFR because of noise in the spectra.
+    """
+    a = _d9(digitized_dir, "fig7a_hfr_cell_cathode")
+    b = _d9(digitized_dir, "fig7b_hfr_anode")
+    frames = []
+    for T in sorted(a["T_C"].unique()):
+        cell, cathode, anode = _d9_series(a, "cell", T), _d9_series(a, "cathode", T), _d9_series(b, "anode", T)
+        frames.append(pd.DataFrame({
+            "source_id": "D9", "T_C": float(T), "i_A_cm2": (cell["x"] + cathode["x"] + anode["x"]) / 3,
+            "HFR_ohm_cm2": 1e-3 * cell["y"], "HFR_cathode_ohm_cm2": 1e-3 * cathode["y"],
+            "HFR_anode_ohm_cm2": 1e-3 * anode["y"], "HFR_err_ohm_cm2": 1e-3 * cell["y_err"],
+        }))
+    return pd.concat(frames, ignore_index=True)
+
+
+def load_d9_kinetics(digitized_dir: str | Path) -> pd.DataFrame:
+    """The authors' kinetic overpotentials below 0.1 A/cm²: OER (Fig. 11) and HER (Fig. 12).
+
+    They are half-cell voltages corrected for the Nernst potential, the half-cell HFR and a shift
+    of the reference potential; mass transport is neglected in this range.
+    """
+    frames = []
+    for name, electrode in (("fig11_oer_overpotential", "anode"), ("fig12_her_overpotential", "cathode")):
+        df = _d9(digitized_dir, name)
+        frames.append(pd.DataFrame({
+            "source_id": "D9", "electrode": electrode,
+            "T_C": df["series"].str.replace(" C", "", regex=False).astype(float),
+            "i_A_cm2": df["x"], "eta_V": df["y"], "eta_err_V": df["y_err"],
+        }))
+    return pd.concat(frames, ignore_index=True).sort_values(["electrode", "T_C", "i_A_cm2"]).reset_index(drop=True)
+
+
+def load_d9_exchange_current(digitized_dir: str | Path) -> pd.DataFrame:
+    """Exchange current densities reported by the authors (Figs. 13 and 14), A/cm²."""
+    frames = []
+    for name, electrode in (("fig13_i0_oer", "anode"), ("fig14_i0_her", "cathode")):
+        df = _d9(digitized_dir, name)
+        T_K = 1.0 / df["x"]
+        frames.append(pd.DataFrame({"source_id": "D9", "electrode": electrode, "T_K": T_K,
+                                    "T_C": (T_K - 273.15).round(1), "i0_A_cm2": df["y"],
+                                    "i0_err_A_cm2": df["y_err"]}))
+    return pd.concat(frames, ignore_index=True).sort_values(["electrode", "T_K"]).reset_index(drop=True)
+
+
 def load_d1_impedance(raw_dir: str | Path) -> pd.DataFrame:
     """Resistances from the D1 impedance measurements, per cell.
 

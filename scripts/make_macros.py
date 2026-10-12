@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import ohmic, thermo
+from elyzer import datasets, kinetics, ohmic, thermo
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,8 +195,141 @@ def ohmic_values() -> dict[str, str]:
     return out
 
 
+D9 = ROOT / "data" / "digitized" / "D9"
+TAFEL_I_MAX = 0.21  # A/cm², upper end of the D1 Tafel fits (scripts/make_figures.py)
+
+
+def sci(x: float, digits: int = 2) -> str:
+    """Number for siunitx in e-notation, e.g. 5.7e-8."""
+    return f"{x:.{digits - 1}e}".replace("e-0", "e-").replace("e+0", "e")
+
+
+def kinetics_values() -> dict[str, str]:
+    """DR-08 to DR-11, WE-05 and WE-06."""
+    T80 = 353.15
+    out = {
+        "TafelSlopeHalfTwentyFive": f"{1e3 * kinetics.tafel_slope(0.5, 298.15):.0f}",
+        "TafelSlopeOneHalfTwentyFive": f"{1e3 * kinetics.mechanism_tafel_slope(1, 298.15):.0f}",
+        "TafelSlopeTwoTwentyFive": f"{1e3 * kinetics.mechanism_tafel_slope(2, 298.15, chemical=True):.0f}",
+        "TafelSlopeHalfEighty": f"{1e3 * kinetics.tafel_slope(0.5, T80):.0f}",
+        "RTFEighty": f"{1e3 * kinetics.thermal_voltage(T80):.2f}",
+        "RTSixtyKJ": f"{R_GAS * 333.15 / 1e3:.1f}",
+        "TafelSlopeRiseThirtyEightyPct": f"{100 * (T80 / 303.15 - 1):.1f}",
+    }
+    # D9 reanalysis
+    kin = datasets.load_d9_kinetics(D9)
+    pub = datasets.load_d9_exchange_current(D9)
+    lines = pd.read_csv(D9 / "D9_fig11_tafel_lines.csv")
+    t = kinetics.d9_half_cell_kinetics(kin)
+    oer_pub = pub[pub["electrode"] == "anode"].sort_values("T_K")
+    her_pub = pub[pub["electrode"] == "cathode"].sort_values("T_K")
+    r80 = t[t["T_C"] == 80.0].iloc[0]
+    out.update({
+        "DNineBoerMin": f"{1e3 * t['b_oer_V_dec'].min():.1f}",
+        "DNineBoerMax": f"{1e3 * t['b_oer_V_dec'].max():.1f}",
+        "DNineBoerEighty": f"{1e3 * r80['b_oer_V_dec']:.1f}",
+        "DNineBoerEightyU": f"{1e3 * r80['b_oer_hw']:.1f}",
+        "DNineBlineMin": f"{1e3 * lines['b_V_dec'].min():.1f}",
+        "DNineBlineMax": f"{1e3 * lines['b_V_dec'].max():.1f}",
+        "DNineBdiffPctMax": f"{100 * np.max(t['b_oer_V_dec'].to_numpy() / lines.sort_values('T_C')['b_V_dec'].to_numpy() - 1):.1f}",
+        "DNineIoerEighty": sci(r80["i0_oer_A_cm2"]),
+        "DNineIoerPubEighty": sci(float(oer_pub["i0_A_cm2"].iloc[-1])),
+        "DNineIoerPubThirty": sci(float(oer_pub["i0_A_cm2"].iloc[0])),
+        "DNineIoerRatioMin": f"{(t['i0_oer_A_cm2'] / oer_pub['i0_A_cm2'].to_numpy()).min():.2f}",
+        "DNineIoerRatioMax": f"{(t['i0_oer_A_cm2'] / oer_pub['i0_A_cm2'].to_numpy()).max():.2f}",
+        "DNineIherEighty": f"{r80['i0_her_A_cm2']:.3f}",
+        "DNineIherThirty": f"{t['i0_her_A_cm2'].iloc[0]:.3f}",
+        "DNineIherReproPct": f"{100 * np.max(np.abs(t['i0_her_A_cm2'].to_numpy() / her_pub['i0_A_cm2'].to_numpy() - 1)):.2f}",
+        "DNineAlphaThirty": f"{kinetics.transfer_coefficient(t['b_oer_V_dec'].iloc[0], 303.15):.2f}",
+        "DNineAlphaEighty": f"{kinetics.transfer_coefficient(r80['b_oer_V_dec'], T80):.2f}",
+        "DNineBcellEighty": f"{1e3 * r80['b_cell_V_dec']:.1f}",
+        "DNineIcellEighty": sci(r80["i0_cell_A_cm2"]),
+        "DNineSplitDbMin": f"{1e3 * (t['b_cell_V_dec'] - t['b_oer_V_dec']).min():.1f}",
+        "DNineSplitDbMax": f"{1e3 * (t['b_cell_V_dec'] - t['b_oer_V_dec']).max():.1f}",
+        "DNineSplitRatioMin": f"{(t['i0_cell_A_cm2'] / t['i0_oer_A_cm2']).min():.0f}",
+        "DNineSplitRatioMax": f"{(t['i0_cell_A_cm2'] / t['i0_oer_A_cm2']).max():.0f}",
+        "DNineHerTenthMin": f"{1e3 * t['eta_her_at_max_V'].min():.1f}",
+        "DNineHerTenthMax": f"{1e3 * t['eta_her_at_max_V'].max():.1f}",
+    })
+    fits = {
+        "EaOer": kinetics.fit_arrhenius(oer_pub["T_K"], oer_pub["i0_A_cm2"], oer_pub["i0_err_A_cm2"]),
+        "EaOerRe": kinetics.fit_arrhenius(t["T_K"], t["i0_oer_A_cm2"]),
+        "EaHer": kinetics.fit_arrhenius(her_pub["T_K"], her_pub["i0_A_cm2"]),
+        "EaHerW": kinetics.fit_arrhenius(her_pub["T_K"], her_pub["i0_A_cm2"], her_pub["i0_err_A_cm2"]),
+    }
+    for key, fit in fits.items():
+        out[f"DNine{key}"] = f"{fit.ea / 1e3:.1f}"
+        out[f"DNine{key}U"] = f"{fit.ea_hw / 1e3:.1f}"
+    out["DNineIinfOer"] = f"{1e3 * fits['EaOer'].i0_infinite_T:.1f}"
+    out["DNineIinfHerW"] = f"{fits['EaHerW'].i0_infinite_T:.1f}"
+
+    # D1: HFR-free overpotential and Tafel fits
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    pts = kinetics.d1_kinetic_overpotential(pol, eis)
+    main = kinetics.tafel_table(pts, "T_set_C", TAFEL_I_MAX).set_index("T_set_C")
+    out["DOneTafelImax"] = f"{TAFEL_I_MAX:.2f}"
+    out["DOneTafelN"] = f"{int(main['n'].iloc[0])}"
+    out["DOneTafelRmsMax"] = f"{1e3 * main['rms_V'].max():.1f}"
+    for t_set, word in WORDS.items():
+        r = main.loc[t_set]
+        out[f"DOneB{word}"] = f"{1e3 * r['b_V_dec']:.0f}"
+        out[f"DOneB{word}U"] = f"{1e3 * r['b_hw_V_dec']:.0f}"
+        out[f"DOneIo{word}"] = sci(r["i0_A_cm2"])
+        out[f"DOneIo{word}U"] = f"{r['log10_i0_hw']:.1f}"
+        g = pts[pts["T_set_C"] == t_set].sort_values("i_A_cm2")
+        out[f"DOneEtaTenth{word}"] = f"{1e3 * np.interp(0.1, g['i_A_cm2'], g['eta_V']):.0f}"
+        # what the Tafel line misses at the highest current density
+        top = g.iloc[-1]
+        tafel_top = kinetics.overpotential_tafel(top["i_A_cm2"], r["i0_A_cm2"], r["b_V_dec"])
+        out[f"DOneTafelExcess{word}"] = f"{1e3 * (top['eta_V'] - tafel_top):.0f}"
+    for i_max, word in ((0.1, "Low"), (0.3, "High")):
+        r = kinetics.tafel_table(pts, "T_set_C", i_max).set_index("T_set_C").loc[60]
+        out[f"DOneBSixty{word}"] = f"{1e3 * r['b_V_dec']:.0f}"
+        out[f"DOneIoSixty{word}"] = sci(r["i0_A_cm2"])
+        out[f"DOneTafelN{word}"] = f"{int(r['n'])}"
+
+    # WE-05: approximations at 80 °C with the D9 parameters
+    for name, (i0, aa, ac) in we05_parameters(t).items():
+        for i, iw in ((0.1, "Tenth"), (1.0, "One"), (2.0, "Two")):
+            exact = kinetics.overpotential_bv(i, i0, aa, ac, T80)
+            tafel = kinetics.overpotential_tafel(i, i0, kinetics.tafel_slope(aa, T80))
+            out[f"WEFive{name}Bv{iw}"] = f"{1e3 * exact:.1f}"
+            out[f"WEFive{name}Tafel{iw}"] = f"{1e3 * tafel:.1f}"
+            if name == "Her":
+                out[f"WEFiveHerLin{iw}"] = f"{1e3 * kinetics.overpotential_linear(i, i0, aa + ac, T80):.1f}"
+    out["WEFiveOerAlphaA"] = f"{we05_parameters(t)['Oer'][1]:.2f}"
+    return out
+
+
+def we05_parameters(t: pd.DataFrame) -> dict[str, tuple[float, float, float]]:
+    """(i0, alpha_a, alpha_c) at 80 °C: the D9 OER from its Tafel fit (alpha_c = 0.5 assumed; it
+    does not matter at these current densities) and the D9 HER with alpha_a = alpha_c = 0.5."""
+    r80 = t[t["T_C"] == 80.0].iloc[0]
+    return {"Oer": (float(r80["i0_oer_A_cm2"]), float(kinetics.transfer_coefficient(r80["b_oer_V_dec"], 353.15)), 0.5),
+            "Her": (float(r80["i0_her_A_cm2"]), 0.5, 0.5)}
+
+
+def d9_values() -> dict[str, str]:
+    """Validation of the D9 extraction (data/digitized/D9/LOG.md)."""
+    pol = datasets.load_d9_polarization(D9)
+    residual = pol["V_cell_V"] - (pol["U_anode_V"] - pol["U_cathode_V"])
+    anode_4A = pd.read_csv(D9 / "D9_fig10b_hfr_anode_4A.csv")
+    t = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9))
+    i0_oer = float(t.loc[t["T_C"] == 80.0, "i0_oer_A_cm2"].iloc[0])
+    return {
+        "DNineImin": f"{pol['i_A_cm2'].min():.3f}",
+        "DNineImax": f"{pol['i_A_cm2'].max():.0f}",
+        "DNineOerLogLow": f"{np.log10(pol['i_A_cm2'].min() / i0_oer):.1f}",
+        "DNineOerLogHigh": f"{np.log10(pol['i_A_cm2'].max() / i0_oer):.1f}",
+        "DNineSteps": f"{len(pol)}",
+        "DNineIdentityMaxMV": f"{1e3 * residual.abs().max():.2f}",
+        "DNineHfrAnodeMean": f"{anode_4A['y'].mean():.2f}",
+    }
+
+
 def main() -> None:
-    values = {**thermo_values(), **d1_values(), **ohmic_values()}
+    values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

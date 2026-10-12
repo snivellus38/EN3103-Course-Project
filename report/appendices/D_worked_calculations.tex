@@ -4,8 +4,85 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-05, 06,
-  11, 14, 15, 17, 18.}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-11, 14,
+  15, 17, 18.}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
+\label{app:we05}
+
+\noindent\emph{Given.}
+At \qty{80}{\celsius}, the kinetic parameters of the D9 cell from WE-06: for the oxygen evolution
+reaction $\iO = \num{\DNineIoerEighty}$~\unit{\ampere\per\centi\metre\squared} and
+$b = \qty{\DNineBoerEighty}{\milli\volt\per\decade}$, so that $\alphaa = \num{\WEFiveOerAlphaA}$
+($\alphac = 0.5$ assumed); for the hydrogen evolution reaction
+$\iO = \qty{\DNineIherEighty}{\ampere\per\centi\metre\squared}$ with $\alphaa = \alphac = 0.5$, the
+authors' assumption.
+Current densities of 0.1, 1 and \qty{2}{\ampere\per\centi\metre\squared}.
+
+\noindent\emph{Method.}
+The exact overpotential solves \cref{eq:butler-volmer} (by bisection, since the current rises
+monotonically with $\eta$); it is compared with the Tafel (\cref{eq:tafel}), asinh
+(\cref{eq:asinh}) and linear (\cref{eq:linear-kinetics}) forms.
+
+\noindent\emph{Calculation and result.}
+\Cref{tab:we05} lists the four forms.
+For the oxygen evolution reaction $i/\iO$ exceeds $10^{6}$, the back reaction is negligible, and
+the Tafel and asinh forms equal the exact result (\qtylist{\WEFiveOerBvTenth;\WEFiveOerBvOne;\WEFiveOerBvTwo}{\milli\volt});
+the linear form does not apply.
+For the hydrogen evolution reaction the Tafel form does not apply below $\iO$ and is
+\qty{\WEFiveHerTafelOne}{\milli\volt} instead of \qty{\WEFiveHerBvOne}{\milli\volt} at
+\qty{1}{\ampere\per\centi\metre\squared}; the linear form is exact at
+\qty{0.1}{\ampere\per\centi\metre\squared} (\qty{\WEFiveHerLinTenth}{\milli\volt}) but gives
+\qty{\WEFiveHerLinTwo}{\milli\volt} instead of \qty{\WEFiveHerBvTwo}{\milli\volt} at
+\qty{2}{\ampere\per\centi\metre\squared}.
+The asinh form is exact for the assumed equal transfer coefficients.
+
+\noindent\emph{Check.}
+\Cref{fig:F08} shows where each approximation stays within \qty{1}{\milli\volt} of the exact
+result.
+The cathodic values above \qty{0.1}{\ampere\per\centi\metre\squared} are extrapolations: the
+linear region of the data determines only $(\alphaa + \alphac)\iO$, that is $\Rct$, so the
+transfer coefficients, and with them the cathodic overpotential at high current density, are
+not identifiable from it.
+
+\input{tables/generated/D-WE05_kinetic_approximations}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-06: Tafel parameters from HFR-free data; anode and cathode}
+\label{app:we06}
+
+\noindent\emph{Given.}
+The D1 polarization curves with the mean \ac{hfr} of each temperature; the kinetic
+overpotentials of the anode and cathode of the D9 cell below
+\qty{0.1}{\ampere\per\centi\metre\squared} and the published exchange current densities
+\cite{Buhre2024} (\cref{app:datasets}).
+
+\noindent\emph{Method.}
+As in \cref{sec:methods-fit}: Tafel fits of the HFR-free D1 overpotential for three fitted ranges;
+for D9, Tafel fits of the anode, linear fits of the cathode and a Tafel fit of their sum;
+Arrhenius fits of the exchange current densities.
+
+\noindent\emph{Calculation and result.}
+\Cref{tab:we06-d1,tab:we06-d9} list the fits; \cref{sec:results-kinetics} discusses them.
+For D1 at \qty{60}{\celsius} the slope is \qty{\DOneBSixty +- \DOneBSixtyU}{\milli\volt\per\decade}
+for the default range and $\iO = \num{\DOneIoSixty}$~\unit{\ampere\per\centi\metre\squared}
+within $\pm$\num{\DOneIoSixtyU} decades.
+For D9 the anode slope is constant at
+\qtyrange{\DNineBoerMin}{\DNineBoerMax}{\milli\volt\per\decade}, and the full-cell fit is
+\qtyrange{\DNineSplitDbMin}{\DNineSplitDbMax}{\milli\volt\per\decade} steeper with an
+exchange current density \numrange{\DNineSplitRatioMin}{\DNineSplitRatioMax} times larger.
+
+\noindent\emph{Check.}
+The linear fits reproduce the published cathode exchange current densities to within
+\qty{\DNineIherReproPct}{\percent}, and the Arrhenius fits the published activation energies
+(\qty{\DNineEaOer +- \DNineEaOerU}{\kilo\joule\per\mole} with
+$\iO(T \to \infty) = \qty{\DNineIinfOer}{\milli\ampere\per\centi\metre\squared}$, and
+\qty{\DNineEaHer +- \DNineEaHerU}{\kilo\joule\per\mole}).
+On synthetic data the fits recover known parameters exactly (\file{tests/test_kinetics.py}).
+
+\input{tables/generated/D-WE06_d1_tafel}
+\input{tables/generated/D-WE06_d9_kinetics}
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-08: Ohmic loss of thin and thick membranes}
@@ -62,7 +139,7 @@ authors' model \cite{Chen2026Zenodo}.
 (i) Upper bound: the whole \ac{hfr} is attributed to the membrane,
 $\Leq = \RHF\,\sigma(\lambda, T)$.
 (ii) Split of the \ac{hfr} into a membrane term and a remainder by \cref{eq:hfr-split}, with
-$\Ea$ fixed and with $\Ea$ estimated, and the profile-likelihood interval of $\Ea$
+$\Easig$ fixed and with $\Easig$ estimated, and the profile-likelihood interval of $\Easig$
 (\cref{sec:methods-fit}).
 (iii) Conversion of the membrane term into an equivalent thickness,
 $\Leq = \Rmemref\,\sigma(\lambda, \qty{303}{\kelvin})$, or, for a given thickness, into the
@@ -72,25 +149,25 @@ water content that reproduces it.
 (i) The upper bound is \qtyrange{\LallMinTwentyTwo}{\LallMaxTwentyTwo}{\micro\metre} at
 $\lambda = \LambdaLiquid$ and \qtyrange{\LallMinFourteen}{\LallMaxFourteen}{\micro\metre} at
 $\lambda = \LambdaVapour$, and it rises with temperature.
-(ii) With $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$,
+(ii) With $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$,
 $\Rmemref = \qty{\SplitRmem +- \SplitRmemU}{\ohm\centi\metre\squared}$ and
 $\Rx = \qty{\SplitRx +- \SplitRxU}{\ohm\centi\metre\squared}$ (\qty{95}{\percent}, $n - p =
 \SplitDof$), with a root-mean-square residual of \qty{\SplitRms}{\milli\ohm\centi\metre\squared}.
-With $\Ea$ estimated, the parameters are correlated with $|r| \ge \num{\FreeCorrMin}$, the
-profile-likelihood interval of $\Ea$ is \qtyrange{\ProfileEaLow}{\ProfileEaHigh}{\kilo\joule\per\mole},
-and $\Rx \ge 0$ holds for $\Ea \ge \qty{\EaZeroRest}{\kilo\joule\per\mole}$, where
+With $\Easig$ estimated, the parameters are correlated with $|r| \ge \num{\FreeCorrMin}$, the
+profile-likelihood interval of $\Easig$ is \qtyrange{\ProfileEaLow}{\ProfileEaHigh}{\kilo\joule\per\mole},
+and $\Rx \ge 0$ holds for $\Easig \ge \qty{\EaZeroRest}{\kilo\joule\per\mole}$, where
 $\Rx \le \qty{\AdmissibleRxMax}{\ohm\centi\metre\squared}$.
-(iii) For $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$, $\Leq = \qty{\LeqFourteen}{\micro\metre}$
+(iii) For $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$, $\Leq = \qty{\LeqFourteen}{\micro\metre}$
 at $\lambda = \LambdaVapour$ and \qty{\LeqTwentyTwo}{\micro\metre} at $\lambda = \LambdaLiquid$
 (\qtyrange{\LeqMinFourteen}{\LeqMaxFourteen}{\micro\metre} and
-\qtyrange{\LeqMinTwentyTwo}{\LeqMaxTwentyTwo}{\micro\metre} over the admissible range of $\Ea$).
+\qtyrange{\LeqMinTwentyTwo}{\LeqMaxTwentyTwo}{\micro\metre} over the admissible range of $\Easig$).
 A membrane of \qty{127}{\micro\metre} reproduces the membrane term at
 $\lambda = \numrange{\LambdaForNominalMin}{\LambdaForNominalMax}$, Nafion 117 at
 $\lambda = \numrange{\LambdaForNOneOneSevenMin}{\LambdaForNOneOneSevenMax}$.
 \Cref{sec:results-ohmic} discusses the consequences.
 
 \noindent\emph{Check.}
-The split recovers known parameters exactly from synthetic data, and with $\Ea$ estimated it
+The split recovers known parameters exactly from synthetic data, and with $\Easig$ estimated it
 recovers the activation energy from noise-free synthetic data spanning
 \qtyrange{30}{80}{\celsius} (\file{tests/test_ohmic.py}).
 The ohmic drop $i\RHF$ stays below $V - \Erev$ at every measured point of D1

@@ -19,8 +19,16 @@ currents per temperature.
 Stack quantities were converted to cell quantities by dividing the stack voltage by the
 number of cells and the current by the active area; the cell temperature was taken as the
 mean of the anode inlet and outlet temperatures.
-\todo[inline]{M0--M3: add D2 \cite{Nguyen2026Data}, D9 \cite{Buhre2024} (digitized),
-  D3 \cite{Prits2025Data}; provenance table T-01.}
+
+The second core dataset (D9) comprises the reference-electrode measurements of
+\textcite{Buhre2024} on a \qty{4}{\centi\metre\squared} \ac{pem} cell with Nafion N115 at
+ambient pressure and cell inlet temperatures of 30 to \qty{80}{\celsius}: cell and half-cell
+voltages and \acp{hfr} up to \qty{4}{\ampere\per\centi\metre\squared}, and the authors' kinetic
+overpotentials of both electrodes below \qty{0.1}{\ampere\per\centi\metre\squared}.
+No data deposit exists; the values were extracted from the vector graphics of the published
+article, with two independent estimates of every point (\cref{app:datasets}).
+\todo[inline]{M3--M5: add D2 \cite{Nguyen2026Data} and D3 \cite{Prits2025Data}; provenance
+  table T-01.}
 
 \subsection{Thermochemical property evaluation}
 \label{sec:methods-thermo}
@@ -44,26 +52,46 @@ of \cref{eq:main-springer} at constant water content and by a remainder $\Rx$ th
 depend on temperature,
 \begin{equation}
   \RHF(T) = \Rmemref
-  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{T} - \frac{1}{\qty{303}{\kelvin}}\right)\right] + \Rx ,
+  \exp\!\left[\frac{\Easig}{R}\left(\frac{1}{T} - \frac{1}{\qty{303}{\kelvin}}\right)\right] + \Rx ,
   \label{eq:hfr-split}
 \end{equation}
 where $\Rmemref$ is the membrane resistance at \qty{303}{\kelvin} and $\Rx$ collects the contact
 and electronic resistances.
-For a given $\Ea$ the model is linear in $\Rmemref$ and $\Rx$, which were estimated by
+For a given $\Easig$ the model is linear in $\Rmemref$ and $\Rx$, which were estimated by
 ordinary least squares using the cell temperature of each point; \qty{95}{\percent} confidence
 intervals follow from the residual variance and the Student $t$ distribution.
 Because the activation energy of the membrane in the stack is not known, the fit was repeated
 with the activation energies of three published conductivity parameterizations
-\cite{Vetter2019} and with $\Ea$ as a third parameter.
-In the latter case the residual sum of squares $S$ was minimised over $\Ea$ with the two linear
-parameters eliminated, and the \qty{95}{\percent} profile-likelihood interval of $\Ea$ was
+\cite{Vetter2019} and with $\Easig$ as a third parameter.
+In the latter case the residual sum of squares $S$ was minimised over $\Easig$ with the two linear
+parameters eliminated, and the \qty{95}{\percent} profile-likelihood interval of $\Easig$ was
 taken as the set of values with
-$S(\Ea) \le S_{\min}\,[1 + F_{1,\,n-p}(0.95)/(n - p)]$, where $n$ is the number of
+$S(\Easig) \le S_{\min}\,[1 + F_{1,\,n-p}(0.95)/(n - p)]$, where $n$ is the number of
 observations and $p = 3$ \cite{Bates1988}.
 The sensitivity to the definition of the cell temperature was assessed by repeating the fit
 with the anode inlet and outlet temperatures.
 Equivalent membrane thicknesses follow from \cref{eq:slab-asr} as
 $\Leq = \Rmemref\,\sigma(\lambda, \qty{303}{\kelvin})$.
+
+\noindent\emph{Kinetic parameters.}
+For D1, the HFR-free overpotential $V - i\RHF - \Erev$ was computed for every point, with the
+mean \ac{hfr} of each temperature and the reversible voltage for water-saturated product gases at
+the cell temperature (\cref{eq:main-nernst}).
+It contains the activation overpotentials of both electrodes and any catalyst-layer and
+transport losses.
+A Tafel line was fitted by ordinary least squares to the \num{\DOneTafelN} points below
+\qty{\DOneTafelImax}{\ampere\per\centi\metre\squared} at each temperature, and fits up to 0.1
+and \qty{0.3}{\ampere\per\centi\metre\squared} tested the sensitivity to the fitted range.
+Intervals of $b$ follow from the Student $t$ distribution and that of $\log_{10}\iO = -a/b$, with
+$a$ the intercept, from the delta method.
+For D9, the kinetic overpotentials of both electrodes published by \textcite{Buhre2024} were
+refitted as in the original analysis: a Tafel line for the oxygen evolution reaction between
+0.01 and \qty{0.1}{\ampere\per\centi\metre\squared}, and a straight line with
+$\alphaa + \alphac = 1$ for the hydrogen evolution reaction (\cref{eq:linear-kinetics}).
+To test what a full-cell analysis infers, the sum of both overpotentials at the same current
+densities was fitted with a single Tafel line.
+Activation energies were obtained from \cref{eq:arrhenius} by nonlinear least squares on $\iO$,
+unweighted or weighted with the published error bars.
 
 \todo[inline]{M3, WS4: model, objective, weighting, bounds and algorithm of the cell-model fits.}
 

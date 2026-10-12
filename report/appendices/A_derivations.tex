@@ -275,6 +275,169 @@ It is obtained either by linear interpolation between the two bracketing measure
 (model-free) or from the fitted voltage model.
 
 % ---------------------------------------------------------------------------------------
+\subsection{DR-08: The Butler--Volmer equation}
+\label{app:dr08}
+
+The symbolic checks of DR-08 to DR-11 are in \file{tests/test_derivations_kinetics.py}, and
+the numerical values are computed by \file{src/elyzer/kinetics.py}.
+
+Consider a single-step, one-electron reaction
+$\mathrm{Red} \rightleftharpoons \mathrm{Ox} + \mathrm{e^-}$ at an electrode of potential $E$,
+with surface concentrations $c_{\mathrm{Red}}$ and $c_{\mathrm{Ox}}$ equal to their bulk values.
+In transition-state theory the rate constant of each direction is proportional to
+$\exp(-\Delta G^{\ddagger}/RT)$, where $\Delta G^{\ddagger}$ is the activation free energy.
+A change of the electrode potential by $E - E^{\circ\prime}$ shifts the free energy of the
+electron by $-F(E - E^{\circ\prime})$, and a fraction $\beta$ of this shift, the symmetry
+factor, enters the barrier of the reduction:
+\begin{equation}
+  \Delta G^{\ddagger}_{\mathrm{c}} = \Delta G^{\ddagger}_{0} + \beta F(E - E^{\circ\prime}) ,
+  \qquad
+  \Delta G^{\ddagger}_{\mathrm{a}} = \Delta G^{\ddagger}_{0} - (1 - \beta)F(E - E^{\circ\prime}) .
+\end{equation}
+The rate constants of oxidation and reduction are therefore
+$k_{\mathrm{a}} = k^{\circ}\exp[(1 - \beta)F(E - E^{\circ\prime})/RT]$ and
+$k_{\mathrm{c}} = k^{\circ}\exp[-\beta F(E - E^{\circ\prime})/RT]$, and the net anodic current
+density is
+\begin{equation}
+  i = F\,(k_{\mathrm{a}}\,c_{\mathrm{Red}} - k_{\mathrm{c}}\,c_{\mathrm{Ox}}) .
+  \label{eq:net-rate}
+\end{equation}
+At zero net current the electrode is at the Nernst potential
+$E_{\mathrm{eq}} = E^{\circ\prime} + (RT/F)\ln(c_{\mathrm{Ox}}/c_{\mathrm{Red}})$, at which both
+partial current densities equal the exchange current density
+\begin{equation}
+  \iO = F k^{\circ}\, c_{\mathrm{Ox}}^{\,1 - \beta}\, c_{\mathrm{Red}}^{\,\beta} .
+\end{equation}
+Writing $E = E_{\mathrm{eq}} + \eta$ in \cref{eq:net-rate} gives the Butler--Volmer equation
+\begin{equation}
+  i = \iO\left[\exp\!\left(\frac{\alphaa F\eta}{RT}\right)
+  - \exp\!\left(-\frac{\alphac F\eta}{RT}\right)\right] ,
+  \label{eq:butler-volmer}
+\end{equation}
+with $\alphaa = 1 - \beta$ and $\alphac = \beta$ for a single-step one-electron reaction.
+For multistep reactions \cref{eq:butler-volmer} is used with apparent transfer coefficients,
+defined after the IUPAC recommendation as $\alpha = (RT/F)\,\partial\ln|i|/\partial\eta$ on each
+branch, so that they include the number of electrons transferred \cite{Guidelli2014}; their
+values follow from the mechanism (DR-10).
+Because \cref{eq:butler-volmer} is written per unit geometric area, $\iO$ also contains the
+electrochemically active area of the electrode.
+
+\noindent\emph{Assumptions.} One rate-determining step; no limitation by mass transport; a
+symmetry factor independent of potential.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-09: Tafel, linear and asinh forms}
+\label{app:dr09}
+
+\noindent\emph{Tafel form.} When $\alphaa F\eta/RT \gg 1$, the cathodic term of
+\cref{eq:butler-volmer} is negligible and
+\begin{equation}
+  \eta = \frac{RT}{\alphaa F}\ln\frac{i}{\iO} = b\log_{10}\frac{i}{\iO} ,
+  \qquad
+  b = \frac{\ln(10)\,RT}{\alphaa F} ,
+  \label{eq:tafel}
+\end{equation}
+where $b$ is the Tafel slope.
+At \qty{80}{\celsius}, $RT/F = \qty{\RTFEighty}{\milli\volt}$, and $\alphaa = 0.5$ gives
+$b = \qty{\TafelSlopeHalfEighty}{\milli\volt\per\decade}$.
+The cathodic branch has the same form with $\alphac$.
+
+\noindent\emph{Linear form.} For $|\eta| \ll RT/F$, both exponentials are expanded to first
+order:
+\begin{equation}
+  i = \iO\,\frac{(\alphaa + \alphac)F}{RT}\,\eta
+  \qquad\Longrightarrow\qquad
+  \eta = \Rct\, i ,
+  \qquad
+  \Rct = \frac{RT}{(\alphaa + \alphac)F\iO} ,
+  \label{eq:linear-kinetics}
+\end{equation}
+with $\Rct$ the charge-transfer resistance at equilibrium, the $\Rct$ of \cref{eq:randles} at
+$\eta = 0$.
+
+\noindent\emph{asinh form.} For $\alphaa = \alphac = \alpha$, \cref{eq:butler-volmer} reads
+$i = 2\iO\sinh(\alpha F\eta/RT)$, which inverts exactly to
+\begin{equation}
+  \eta = \frac{RT}{\alpha F}\,\operatorname{asinh}\frac{i}{2\iO} .
+  \label{eq:asinh}
+\end{equation}
+It reduces to \cref{eq:tafel} for $i \gg \iO$ and to \cref{eq:linear-kinetics} for
+$i \ll \iO$; for $\alphaa \ne \alphac$ it is an approximation.
+\Cref{fig:F08} maps the error of the three forms against the exact solution of
+\cref{eq:butler-volmer}.
+
+\noindent\emph{Numerical check.} For the hydrogen evolution reaction of D9 at \qty{80}{\celsius}
+($\iO = \qty{\DNineIherEighty}{\ampere\per\centi\metre\squared}$, $\alphaa = \alphac = 0.5$),
+\cref{eq:butler-volmer} gives \qty{\WEFiveHerBvTwo}{\milli\volt} at
+\qty{2}{\ampere\per\centi\metre\squared}, the Tafel form \qty{\WEFiveHerTafelTwo}{\milli\volt}
+and the linear form \qty{\WEFiveHerLinTwo}{\milli\volt} (\cref{tab:we05}).
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-10: Tafel slopes of multistep mechanisms}
+\label{app:dr10}
+
+Consider the oxidation $\mathrm{S} \rightleftharpoons \mathrm{A} + \mathrm{e^-}$,
+$\mathrm{A} \rightarrow \mathrm{P} + \mathrm{e^-}$, in which the second step is
+rate-determining and the first is in quasi-equilibrium.
+With a Langmuir isotherm, the coverage $\theta$ of the intermediate A satisfies
+\begin{equation}
+  \frac{\theta}{1 - \theta} = K_1 \exp\!\left(\frac{FE}{RT}\right) ,
+\end{equation}
+and the rate of the second step is $r = k_2\,\theta\exp(\beta FE/RT)$.
+At low coverage $\theta \approx K_1\exp(FE/RT)$, so that $r \propto \exp[(1 + \beta)FE/RT]$ and
+the apparent transfer coefficient is $1 + \beta$.
+In general, a rate-determining electron transfer that follows $n$ quasi-equilibrated electron
+transfers gives $\alpha = n + \beta$, and a rate-determining chemical step that follows $n$
+electron transfers gives $\alpha = n$:
+\begin{equation}
+  b = \frac{\ln(10)\,RT}{(n + \beta)F}
+  \qquad\text{or}\qquad
+  b = \frac{\ln(10)\,RT}{nF} .
+  \label{eq:mechanism-slope}
+\end{equation}
+At \qty{25}{\celsius} and $\beta = 0.5$ these are the classical slopes of
+\qty{\TafelSlopeHalfTwentyFive}{\milli\volt\per\decade} (first step rate-determining),
+\qty{\TafelSlopeOneHalfTwentyFive}{\milli\volt\per\decade} (second step) and
+\qty{\TafelSlopeTwoTwentyFive}{\milli\volt\per\decade} (chemical step after two electron
+transfers) \cite{Shinagawa2015}.
+For the hydrogen evolution reaction they correspond to the Volmer, Heyrovsky and Tafel steps as
+rate-determining; for the oxygen evolution reaction to the successive proton-coupled electron
+transfers through adsorbed intermediates.
+At high coverage ($\theta \to 1$) the coverage no longer rises with potential and the slope
+returns to $\ln(10)RT/(\beta F)$; a measured Tafel slope therefore identifies a mechanism only
+together with its coverage regime.
+
+\noindent\emph{Assumptions.} Langmuir adsorption without lateral interactions; a single
+rate-determining step; $\beta$ independent of potential.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-11: Temperature dependence of the kinetic parameters}
+\label{app:dr11}
+
+In transition-state theory $k^{\circ}$ contains the factor $k_{\mathrm B}T/h$ and
+$\exp(-\Delta H^{\ddagger}_0/RT)$, so that the exchange current density of DR-08 satisfies
+\begin{equation}
+  \frac{\partial\ln\iO}{\partial(1/T)} = -\frac{\Delta H^{\ddagger}_0 + RT}{R}
+\end{equation}
+at constant concentrations.
+Over a limited range of temperature the term $RT$
+(\qty{\RTSixtyKJ}{\kilo\joule\per\mole} at \qty{60}{\celsius}) is absorbed into an apparent
+activation energy $\Ea$, and
+\begin{equation}
+  \iO(T) = \iO(T_{\mathrm{ref}})
+  \exp\!\left[-\frac{\Ea}{R}\left(\frac{1}{T} - \frac{1}{T_{\mathrm{ref}}}\right)\right] .
+  \label{eq:arrhenius}
+\end{equation}
+If the transfer coefficient does not depend on temperature, the Tafel slope of \cref{eq:tafel}
+grows in proportion to $T$, by \qty{\TafelSlopeRiseThirtyEightyPct}{\percent} between 30 and
+\qty{80}{\celsius}; a Tafel slope that stays constant instead implies $\alpha \propto T$.
+For a full-cell analysis the apparent activation energy of the combined kinetic term mixes those
+of both electrodes.
+
+\noindent\emph{Assumptions.} Concentrations and active area independent of temperature; for
+\cref{eq:arrhenius}, an activation energy independent of temperature over the fitted range.
+
+% ---------------------------------------------------------------------------------------
 \subsection{DR-12: Area-specific resistance and the high-frequency resistance}
 \label{app:dr12}
 
@@ -460,14 +623,14 @@ at \qty{30}{\celsius} by a linear function of $\lambda$ and added an Arrhenius f
 temperature,
 \begin{equation}
   \sigma(\lambda, T) = (0.005139\,\lambda - 0.00326)
-  \exp\!\left[\frac{\Ea}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
+  \exp\!\left[\frac{\Easig}{R}\left(\frac{1}{\qty{303}{\kelvin}} - \frac{1}{T}\right)\right]
   \unit{\siemens\per\centi\metre} ,
   \qquad
-  \frac{\Ea}{R} = \qty{1268}{\kelvin} ,
+  \frac{\Easig}{R} = \qty{1268}{\kelvin} ,
   \label{eq:springer}
 \end{equation}
-so that $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$ and
-$\partial\ln\sigma/\partial(1/T) = -\Ea/R$ at constant $\lambda$; values of $\lambda$ below 1
+so that $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$ and
+$\partial\ln\sigma/\partial(1/T) = -\Easig/R$ at constant $\lambda$; values of $\lambda$ below 1
 are replaced by 1.
 Three limits of the correlation matter for this study.
 First, it was fitted to vapour-equilibrated membranes, whose water content at unit vapour
@@ -491,11 +654,9 @@ and \qty{30}{\celsius}, and $\sigma = \qty{\SigmaRefTwentyTwoEighty}{\siemens\pe
 at $\lambda = \LambdaLiquid$ and \qty{80}{\celsius}.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-08 to DR-11 and DR-14 to DR-19}
-\label{app:dr08}
-\todo[inline]{M2: DR-08 Butler--Volmer; DR-09 Tafel, linear and asinh limits; DR-10 Tafel
-  slopes from microkinetics \cite{Shinagawa2015}; DR-11 Arrhenius dependence; DR-14
-  concentration overpotential.
+\subsection{DR-14 to DR-19}
+\label{app:dr14}
+\todo[inline]{M2: DR-14 concentration overpotential.
   M3: DR-17 structural identifiability; DR-18 estimation and uncertainty propagation.
   M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.
   M5: DR-19 electrochemical versus mechanical compression.}

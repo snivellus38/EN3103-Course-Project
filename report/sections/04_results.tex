@@ -126,14 +126,14 @@ and \qty{\EaLitMax}{\kilo\joule\per\mole}, the remainder became
 \qty{\SplitRxEaLow}{\ohm\centi\metre\squared} and \qty{\SplitRxEaHigh}{\ohm\centi\metre\squared},
 whereas using the anode inlet or outlet temperature instead of their mean gave
 \qty{\SplitRxTInlet}{\ohm\centi\metre\squared} and \qty{\SplitRxTOutlet}{\ohm\centi\metre\squared}.
-When $\Ea$ was estimated as well, the three parameters were almost perfectly correlated
+When $\Easig$ was estimated as well, the three parameters were almost perfectly correlated
 ($|r| \ge \num{\FreeCorrMin}$).
-The best fit, $\Ea = \qty{\FreeEa +- \FreeEaSE}{\kilo\joule\per\mole}$ (standard error),
+The best fit, $\Easig = \qty{\FreeEa +- \FreeEaSE}{\kilo\joule\per\mole}$ (standard error),
 implied a negative and therefore unphysical remainder,
 $\Rx = \qty{\FreeRx +- \FreeRxSE}{\ohm\centi\metre\squared}$, and the \qty{95}{\percent}
-profile-likelihood interval of $\Ea$ extended from \qty{\ProfileEaLow}{\kilo\joule\per\mole}
+profile-likelihood interval of $\Easig$ extended from \qty{\ProfileEaLow}{\kilo\joule\per\mole}
 to \qty{\ProfileEaHigh}{\kilo\joule\per\mole} (\cref{fig:F06}b).
-Requiring $\Rx \ge 0$ narrows $\Ea$ to \qtyrange{\EaZeroRest}{\ProfileEaHigh}{\kilo\joule\per\mole}
+Requiring $\Rx \ge 0$ narrows $\Easig$ to \qtyrange{\EaZeroRest}{\ProfileEaHigh}{\kilo\joule\per\mole}
 and the remainder to \qtyrange{0}{\AdmissibleRxMax}{\ohm\centi\metre\squared}.
 Over \qtyrange{40}{60}{\celsius} the \ac{hfr} alone therefore does not separate the membrane
 from the other resistances unless the activation energy of the membrane conductivity is known
@@ -144,7 +144,7 @@ For the activation energy of \textcite{Springer1991} it corresponds to a membran
 \qty{\LeqFourteen}{\micro\metre} at $\lambda = \LambdaVapour$ or \qty{\LeqTwentyTwo}{\micro\metre}
 at $\lambda = \LambdaLiquid$; conversely, a membrane of the nominal \qty{127}{\micro\metre} would
 hold only $\lambda = \num{\LambdaForNominal}$, and a Nafion 117 membrane $\lambda = \num{\LambdaForNOneOneSeven}$.
-Over the admissible range of $\Ea$, the data are equally consistent with
+Over the admissible range of $\Easig$, the data are equally consistent with
 \qty{127}{\micro\metre} at $\lambda = \numrange{\LambdaForNominalMin}{\LambdaForNominalMax}$
 and with \qty{\ThickNOneOneSeven}{\micro\metre} at
 $\lambda = \numrange{\LambdaForNOneOneSevenMin}{\LambdaForNOneOneSevenMax}$.
@@ -160,20 +160,20 @@ of Nafion grades of different thickness.
   \includegraphics[width=\textwidth]{F-06_hfr_temperature}
   \caption{Ohmic resistance of the D1 stack \cite{Chen2026Zenodo}.
     (a) Measured \ac{hfr} per cell against the cell temperature, with its split according to
-    \cref{eq:hfr-split} for $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$ into a membrane term
+    \cref{eq:hfr-split} for $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$ into a membrane term
     and a temperature-independent remainder $\Rx$; the band is the prediction of
     \cref{eq:main-springer} for a \qty{127}{\micro\metre} membrane with $\lambda$ between
     \LambdaVapour{} and \LambdaLiquid{}.
     (b) Remainder $\Rx$ for an assumed activation energy.
-    The grey band is the \qty{95}{\percent} profile-likelihood interval of $\Ea$ (its lower end,
+    The grey band is the \qty{95}{\percent} profile-likelihood interval of $\Easig$ (its lower end,
     \qty{\ProfileEaLow}{\kilo\joule\per\mole}, lies outside the axis), and the solid segment is
     the part with $\Rx \ge 0$.
     Markers give the activation energies of the parameterizations of Meier and Eigenberger,
     Springer et al.\ and Weber and Newman \cite{Vetter2019}; the open circle is the
     unconstrained least-squares optimum.
     (c) Equivalent membrane thickness implied by the membrane term as a function of the assumed
-    water content, for $\Ea = \qty{\SpringerEa}{\kilo\joule\per\mole}$ (line) and over the
-    admissible range of $\Ea$ (band).
+    water content, for $\Easig = \qty{\SpringerEa}{\kilo\joule\per\mole}$ (line) and over the
+    admissible range of $\Easig$ (band).
     Horizontal lines mark the thickness assumed in the data authors' model and that of Nafion
     117.}
   \label{fig:F06}
@@ -181,7 +181,82 @@ of Nafion grades of different thickness.
 
 \subsection{Activation kinetics}
 \label{sec:results-kinetics}
-\todo[inline]{M2 (WE-05, WE-06).}
+
+\Cref{fig:F07}a shows the HFR-free overpotential of the D1 stack.
+Below \qty{\DOneTafelImax}{\ampere\per\centi\metre\squared} it follows Tafel lines with slopes
+of \qty{\DOneBForty +- \DOneBFortyU}{\milli\volt\per\decade},
+\qty{\DOneBFifty +- \DOneBFiftyU}{\milli\volt\per\decade} and
+\qty{\DOneBSixty +- \DOneBSixtyU}{\milli\volt\per\decade} at 40, 50 and \qty{60}{\celsius}
+(\qty{95}{\percent} confidence; root-mean-square residual at most
+\qty{\DOneTafelRmsMax}{\milli\volt}; \cref{tab:we06-d1}).
+The apparent exchange current densities, \num{\DOneIoForty}, \num{\DOneIoFifty} and
+\num{\DOneIoSixty}~\unit{\ampere\per\centi\metre\squared}, are uncertain by about half a decade
+and depend strongly on the fitted range: at \qty{60}{\celsius}, the \num{\DOneTafelNLow} points
+up to \qty{0.1}{\ampere\per\centi\metre\squared} give \qty{\DOneBSixtyLow}{\milli\volt\per\decade}
+and \num{\DOneIoSixtyLow}~\unit{\ampere\per\centi\metre\squared}, and the \num{\DOneTafelNHigh}
+points up to \qty{0.3}{\ampere\per\centi\metre\squared} give
+\qty{\DOneBSixtyHigh}{\milli\volt\per\decade} and \num{\DOneIoSixtyHigh}~\unit{\ampere\per\centi\metre\squared}.
+The slope grows with the upper end of the range because the overpotential rises faster than
+logarithmically; at the highest current density the measured value exceeds the extrapolated
+Tafel line by \qtylist{\DOneTafelExcessForty;\DOneTafelExcessFifty;\DOneTafelExcessSixty}{\milli\volt}
+at 40, 50 and \qty{60}{\celsius}, a remainder examined in \cref{sec:results-mt}.
+
+The D9 reference-electrode data separate the two electrodes (\cref{fig:F07}b,
+\cref{tab:we06-d9}).
+Refitted as in the original analysis, the anode follows Tafel lines with slopes of
+\qtyrange{\DNineBoerMin}{\DNineBoerMax}{\milli\volt\per\decade} at all temperatures, so that the
+apparent transfer coefficient rises from \num{\DNineAlphaThirty} at \qty{30}{\celsius} to
+\num{\DNineAlphaEighty} at \qty{80}{\celsius} (\cref{app:dr11}).
+The refitted exchange current densities are \numrange{\DNineIoerRatioMin}{\DNineIoerRatioMax}
+times the published ones, although the published Tafel lines are only slightly flatter
+(\qtyrange{\DNineBlineMin}{\DNineBlineMax}{\milli\volt\per\decade}): extrapolated over six
+decades of current, a difference of at most \qty{\DNineBdiffPctMax}{\percent} in slope changes
+$\iO$ by this factor.
+The cathode exchange current densities from the linear fits reproduce the published values to
+within \qty{\DNineIherReproPct}{\percent}, from \qty{\DNineIherThirty}{\ampere\per\centi\metre\squared}
+at \qty{30}{\celsius} to \qty{\DNineIherEighty}{\ampere\per\centi\metre\squared} at
+\qty{80}{\celsius}.
+The Arrhenius fits (\cref{fig:F07}c) reproduce the published activation energies,
+\qty{\DNineEaOer +- \DNineEaOerU}{\kilo\joule\per\mole} for the oxygen evolution reaction
+(weighted with the published error bars, with $\iO(T \to \infty) =
+\qty{\DNineIinfOer}{\milli\ampere\per\centi\metre\squared}$) and
+\qty{\DNineEaHer +- \DNineEaHerU}{\kilo\joule\per\mole} for the hydrogen evolution reaction
+(unweighted).
+The anodic activation energy is the less certain of the two: without weights it becomes
+\qty{\DNineEaOerRe +- \DNineEaOerReU}{\kilo\joule\per\mole}.
+
+The same data show what an analysis of the full cell infers.
+Fitting the sum of the anode and cathode overpotentials with a single Tafel line, as an analysis
+that attributes the whole kinetic overpotential to the anode does, gives slopes
+\qtyrange{\DNineSplitDbMin}{\DNineSplitDbMax}{\milli\volt\per\decade} steeper than those of the
+anode alone (\qty{\DNineBcellEighty}{\milli\volt\per\decade} at \qty{80}{\celsius}) and exchange
+current densities \numrange{\DNineSplitRatioMin}{\DNineSplitRatioMax} times larger, although the
+cathode contributes only \qtyrange{\DNineHerTenthMin}{\DNineHerTenthMax}{\milli\volt} at
+\qty{0.1}{\ampere\per\centi\metre\squared}.
+The low-current slope of the D1 stack, \qty{\DOneBSixtyLow}{\milli\volt\per\decade} at
+\qty{60}{\celsius}, is consistent with such a mixture of an anodic slope like that of D9 and a
+cathodic term linear in current.
+Tafel parameters obtained from full-cell data are therefore apparent properties of the cell,
+not of the oxygen evolution reaction; separating the electrodes requires half-cell data or an
+independent description of the cathode.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-07_tafel_analysis}
+  \caption{Activation kinetics.
+    (a) HFR-free overpotential $V - i\RHF - \Erev$ of the D1 stack \cite{Chen2026Zenodo} with
+    Tafel lines fitted below \qty{\DOneTafelImax}{\ampere\per\centi\metre\squared} (filled
+    markers; bands are \qty{95}{\percent} confidence intervals of the line, dashed lines its
+    extrapolation).
+    (b) Kinetic overpotential of the anode (oxygen evolution) of the D9 cell at
+    \qty{80}{\celsius} and of the whole cell, the sum of the anode and cathode overpotentials,
+    each with its Tafel line and slope; data of \textcite{Buhre2024}.
+    (c) Exchange current densities of the D9 cell relative to the fitted value at
+    \qty{80}{\celsius}, with Arrhenius fits (oxygen evolution weighted, hydrogen evolution
+    unweighted) and \qty{95}{\percent} intervals of the activation energy; error bars as
+    published.}
+  \label{fig:F07}
+\end{figure}
 
 \subsection{Mass transport}
 \label{sec:results-mt}

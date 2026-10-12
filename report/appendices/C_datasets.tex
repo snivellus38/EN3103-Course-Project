@@ -22,7 +22,32 @@ is used here only for comparison.
 \todo[inline]{Quote the DC--AC agreement from results\_macros.tex (WE-24a). Unconfirmed: whether
   D1 belongs to the test campaign of Zuo et al.~\cite{Zuo2025}.}
 
+\subsection{D9: reference-electrode cell}
+The cell of \textcite{Buhre2024} has an active area of \qty{4}{\centi\metre\squared}, a
+commercial catalyst-coated Nafion N115 membrane with \qty{2}{\milli\gram\per\centi\metre\squared}
+iridium at the anode and \qty{1}{\milli\gram\per\centi\metre\squared} platinum on carbon at the
+cathode, and a salt-bridge Ag/AgCl \ac{re} connected to the anode catalyst layer.
+It was operated at ambient pressure with galvanostatic steps from 0.006 to
+\qty{4}{\ampere\per\centi\metre\squared}, at cell inlet temperatures of 30 to
+\qty{80}{\celsius}; the error bars are standard deviations of duplicated measurements.
+The authors extrapolated the \ac{hfr} below \qty{0.5}{\ampere\per\centi\metre\squared} and
+corrected the half-cell voltages for a shift of the reference potential.
+
+No data deposit exists, but the figures of the article are vector graphics in which the plotted
+coordinates are stored.
+They were extracted by script (\file{scripts/digitize_d9.py}): every axis was calibrated twice,
+from its tick marks on opposite sides, and every point was read twice, from its error bar and
+from its marker or plotted line.
+The extracted half-cell and cell voltages satisfy $V = \UARE - \UCRE$, in which the reference
+potential cancels, to within \qty{\DNineIdentityMaxMV}{\milli\volt} at all \num{\DNineSteps}
+current steps, and the mean anode-side \ac{hfr} at \qty{4}{\ampere\per\centi\metre\squared},
+\qty{\DNineHfrAnodeMean}{\milli\ohm\centi\metre\squared}, reproduces the published
+\qty{14.1}{\milli\ohm\centi\metre\squared}.
+The digitization uncertainty is therefore below \qty{0.1}{\milli\volt} for voltages and
+\qty{0.2}{\milli\ohm\centi\metre\squared} for resistances, far below the measurement error bars;
+the details are logged in \file{data/digitized/D9/LOG.md}.
+
 \subsection{Other datasets}
-\todo[inline]{M0--M5: D2 \cite{Nguyen2026Data}, D3 \cite{Prits2025Data},
-  D4 \cite{Brinker2024Data}, D4b \cite{Brinker2026Data}, D5 \cite{Rox2026Data};
-  D9 \cite{Buhre2024} and D7 digitization protocol and uncertainty.}
+\todo[inline]{M3--M5: D2 \cite{Nguyen2026Data}, D3 \cite{Prits2025Data},
+  D4 \cite{Brinker2024Data}, D4b \cite{Brinker2026Data}, D5 \cite{Rox2026Data}; D7
+  digitization protocol and uncertainty.}

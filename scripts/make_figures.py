@@ -9,6 +9,8 @@ Figure IDs follow report/figure_registry.md:
 * F-05  Operating-regime map in the (T, V) plane
 * F-06  (WE-10) D1 HFR vs temperature: membrane/remainder split, identifiability of the
         activation energy, equivalent membrane thickness
+* F-07  (WE-06) Tafel analysis: D1 HFR-free overpotential, D9 anode vs full cell, Arrhenius
+* F-08  (WE-05) error of the Tafel, asinh and linear approximations against Butler-Volmer
 
 Usage::
 
@@ -29,7 +31,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import ohmic, thermo  # noqa: E402
+from elyzer import datasets, kinetics, ohmic, thermo  # noqa: E402
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -280,7 +282,7 @@ def fig_f06() -> None:
     _label(a, 38.5, rest, r"Remainder $R_{\mathrm{x}}$", xytext=(0, 4))
     a.set(xlabel="Cell temperature (°C)", ylabel=r"Resistance ($\Omega$ cm$^2$)", xlim=(38, 62),
           ylim=(0, 0.25))
-    a.set_title("(a)  Split at $E_{\\mathrm{a}}$ = %.1f kJ/mol" % (ohmic.SPRINGER_EA_R * kj), loc="left",
+    a.set_title("(a)  Split at $E_{\\mathrm{a},\\sigma}$ = %.1f kJ/mol" % (ohmic.SPRINGER_EA_R * kj), loc="left",
                 fontsize=8)
     rows.append(pd.DataFrame({"panel": "a", "T_C": Tc, "fit_ohm_cm2": mem + rest, "membrane_ohm_cm2": mem,
                               "remainder_ohm_cm2": rest, "nominal127_lambda22_ohm_cm2": wet,
@@ -305,10 +307,10 @@ def fig_f06() -> None:
            markerfacecolor=pl.SURFACE, markeredgecolor=pl.INK_2, markeredgewidth=0.9)
     _label(b, result.free.ea_r * kj, result.free.value("r_rest"), "Least-squares\noptimum", xytext=(4, -10),
            va="top")
-    b.text(6.3, 0.112, "95 % profile\ninterval of $E_{\\mathrm{a}}$", fontsize=6.5, color=pl.INK_2, va="top")
-    b.set(xlabel=r"Assumed $E_{\mathrm{a}}$ (kJ/mol)", ylabel=r"$R_{\mathrm{x}}$ ($\Omega$ cm$^2$)",
+    b.text(6.3, 0.112, "95 % profile\ninterval of $E_{\\mathrm{a},\\sigma}$", fontsize=6.5, color=pl.INK_2, va="top")
+    b.set(xlabel=r"Assumed $E_{\mathrm{a},\sigma}$ (kJ/mol)", ylabel=r"$R_{\mathrm{x}}$ ($\Omega$ cm$^2$)",
           xlim=(6, 16), ylim=(-0.06, 0.12), xticks=[6, 8, 10, 12, 14, 16])
-    b.set_title("(b)  Remainder vs $E_{\\mathrm{a}}$", loc="left", fontsize=8)
+    b.set_title("(b)  Remainder vs $E_{\\mathrm{a},\\sigma}$", loc="left", fontsize=8)
     rows.append(pd.DataFrame({"panel": "b", "Ea_kJ_mol": ea, "remainder_ohm_cm2": rx,
                               "admissible": inside}))
 
@@ -336,9 +338,143 @@ def fig_f06() -> None:
     plt.close(fig)
 
 
+D9 = ROOT / "data" / "digitized" / "D9"
+TAFEL_I_MAX = 0.21  # A/cm², upper end of the D1 Tafel fits (six points)
+
+
+def _tafel_band(ax, i, eta, color, i_plot, fit_max):
+    """Tafel line with its 95 % confidence band inside the fit range and an extrapolation."""
+    line = kinetics.fit_line(np.log10(i), eta)
+    x = np.log10(i_plot)
+    y = line.a + line.b * x
+    X = np.column_stack([np.ones_like(x), x])
+    hw = line.t95() * np.sqrt(np.einsum("ij,jk,ik->i", X, line.cov, X))
+    inside = i_plot <= fit_max * 1.0001
+    ax.fill_between(i_plot[inside], (y - hw)[inside], (y + hw)[inside], color=color, alpha=0.18, lw=0)
+    ax.plot(i_plot[inside], y[inside], color=color, lw=1.2)
+    ax.plot(i_plot[~inside], y[~inside], color=color, lw=1.0, linestyle=(0, (3, 2)))
+    return line, y, hw
+
+
+def fig_f07() -> None:
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    pts = kinetics.d1_kinetic_overpotential(pol, eis)
+    kin = datasets.load_d9_kinetics(D9)
+    pub = datasets.load_d9_exchange_current(D9)
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 2.7), gridspec_kw={"wspace": 0.5})
+    rows = []
+
+    # (a) D1: HFR-free overpotential with Tafel fits up to TAFEL_I_MAX
+    i_plot = np.geomspace(0.02, 2.2, 200)
+    for k, (t_set, g) in enumerate(pts.groupby("T_set_C")):
+        g = g.sort_values("i_A_cm2")
+        colour = pl.ORDINAL_BLUE[k]
+        fit_pts = g[g["i_A_cm2"] <= TAFEL_I_MAX]
+        line, y, hw = _tafel_band(a, fit_pts["i_A_cm2"], fit_pts["eta_V"], colour, i_plot, TAFEL_I_MAX)
+        inside = g["i_A_cm2"] <= TAFEL_I_MAX
+        a.plot(g.loc[inside, "i_A_cm2"], g.loc[inside, "eta_V"], linestyle="none", color=colour,
+               label=f"{t_set:.0f} °C", **pl.MARKER)
+        a.plot(g.loc[~inside, "i_A_cm2"], g.loc[~inside, "eta_V"], linestyle="none", marker="o",
+               markersize=4.0, markerfacecolor=pl.SURFACE, markeredgecolor=colour, markeredgewidth=0.9)
+        rows.append(pd.DataFrame({"panel": "a", "T_set_C": t_set, "i_A_cm2": g["i_A_cm2"], "eta_V": g["eta_V"],
+                                  "in_fit": inside}))
+        rows.append(pd.DataFrame({"panel": "a_fit", "T_set_C": t_set, "i_A_cm2": i_plot, "eta_V": y,
+                                  "band_hw_V": hw}))
+    a.set_xscale("log")
+    a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="HFR-free overpotential (V)",
+          xlim=(0.02, 2.2), ylim=(0.23, 0.43))
+    a.legend(title="D1, fit ≤ 0.21 A cm$^{-2}$", loc="upper left", title_fontsize=7)
+    a.set_title("(a)  D1 full cell", loc="left", fontsize=8)
+
+    # (b) D9 at 80 °C: anode alone vs full cell (anode + cathode)
+    T80 = kin[kin["T_C"] == 80.0]
+    oer = T80[T80["electrode"] == "anode"].sort_values("i_A_cm2")
+    her = T80[T80["electrode"] == "cathode"].sort_values("i_A_cm2")
+    cell = oer["eta_V"].to_numpy() - np.interp(oer["i_A_cm2"], her["i_A_cm2"], her["eta_V"])
+    i_plot = np.geomspace(0.008, 0.12, 100)
+    for label, eta, colour in (("Cell", cell, ORANGE), ("Anode", oer["eta_V"].to_numpy(), BLUE)):
+        line, y, hw = _tafel_band(b, oer["i_A_cm2"].to_numpy(), eta, colour, i_plot, 0.12)
+        b.plot(oer["i_A_cm2"], eta, linestyle="none", color=colour, label=f"{label}: {1e3 * line.b:.1f} mV/dec",
+               **pl.MARKER)
+        rows.append(pd.DataFrame({"panel": "b", "series": label, "i_A_cm2": oer["i_A_cm2"], "eta_V": eta}))
+    b.set_xscale("log")
+    b.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="Kinetic overpotential (V)", xlim=(0.008, 0.12),
+          ylim=(0.21, 0.30))
+    b.legend(loc="upper left", fontsize=6.5, handletextpad=0.3)
+    b.set_title("(b)  D9 at 80 °C", loc="left", fontsize=8)
+
+    # (c) D9 exchange current densities: Arrhenius fits, normalised at 80 °C
+    for electrode, colour, name, weighted in (("anode", BLUE, "OER", True), ("cathode", AQUA, "HER", False)):
+        p = pub[pub["electrode"] == electrode].sort_values("T_K")
+        fit = kinetics.fit_arrhenius(p["T_K"], p["i0_A_cm2"], p["i0_err_A_cm2"] if weighted else None)
+        ref = fit.i0(353.15)
+        x = 1e3 / p["T_K"]
+        c.errorbar(x, p["i0_A_cm2"] / ref, yerr=p["i0_err_A_cm2"] / ref, linestyle="none", color=colour,
+                   elinewidth=0.8, capsize=0, **pl.MARKER)
+        Tl = np.linspace(300.0, 356.0, 50)
+        c.plot(1e3 / Tl, fit.i0(Tl) / ref, color=colour, lw=1.2,
+               label=f"{name}: {fit.ea / 1e3:.1f} ± {fit.ea_hw / 1e3:.1f} kJ/mol")
+        rows.append(pd.DataFrame({"panel": "c", "series": name, "T_K": p["T_K"], "i0_A_cm2": p["i0_A_cm2"],
+                                  "i0_rel": p["i0_A_cm2"] / ref}))
+    c.set_yscale("log")
+    c.yaxis.set_major_locator(FixedLocator([0.2, 0.3, 0.5, 1.0]))
+    c.yaxis.set_major_formatter(ScalarFormatter())
+    c.yaxis.set_minor_locator(FixedLocator([]))
+    c.set(xlabel=r"$1000/T$ (K$^{-1}$)", ylabel=r"$i_0/i_0$(80 °C)", xlim=(2.80, 3.33), ylim=(0.12, 1.3))
+    c.legend(loc="lower left", fontsize=6.5, handlelength=1.2)
+    c.set_title("(c)  D9 exchange currents", loc="left", fontsize=8)
+    pl.save(fig, "F-07_tafel_analysis", OUT, pd.concat(rows, ignore_index=True))
+    plt.close(fig)
+
+
+def fig_f08() -> None:
+    T = 353.15
+    x = np.linspace(-2.0, 8.0, 301)  # log10(i/i0)
+    share = np.linspace(0.1, 0.9, 161)  # alpha_a/(alpha_a + alpha_c), with alpha_a + alpha_c = 1
+    X, S = np.meshgrid(x, share)
+    i = 10.0**X
+    exact = kinetics.overpotential_bv(i, 1.0, S, 1.0 - S, T)
+    approx = {
+        "(a)  Tafel": kinetics.overpotential_tafel(i, 1.0, kinetics.tafel_slope(S, T)),
+        r"(b)  asinh, $\alpha$ = 0.5": kinetics.overpotential_asinh(i, 1.0, 0.5, T),
+        "(c)  Linear": kinetics.overpotential_linear(i, 1.0, 1.0, T),
+    }
+    levels = [0.0, 1.0, 10.0, 100.0, 1e300]
+    colours = [pl.NEUTRAL, *pl.ORDINAL_BLUE]
+    from matplotlib import patheffects
+
+    halo = [patheffects.withStroke(linewidth=3.5, foreground=pl.SURFACE)]
+    # D9 HER at 80 °C over its current range, with the authors' alpha_a = alpha_c = 0.5
+    t = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9))
+    i0_her = float(t.loc[t["T_C"] == 80.0, "i0_her_A_cm2"].iloc[0])
+    pol9 = datasets.load_d9_polarization(D9)
+    her_range = np.log10(np.array([pol9["i_A_cm2"].min(), pol9["i_A_cm2"].max()]) / i0_her)
+    fig, axes = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 2.4), sharey=True, gridspec_kw={"wspace": 0.12})
+    rows = []
+    for ax, (title, eta) in zip(axes, approx.items()):
+        err = 1e3 * np.abs(eta - exact)
+        ax.contourf(X, S, err, levels=levels, colors=colours)
+        ax.contour(X, S, err, levels=[1.0, 10.0], colors=[pl.INK_2], linewidths=0.5)
+        ax.plot(her_range, [0.5, 0.5], color=pl.INK, lw=1.8, solid_capstyle="butt", path_effects=halo)
+        ax.text(her_range.mean(), 0.53, "HER, D9", ha="center", va="bottom", fontsize=6.5, color=pl.INK,
+                path_effects=halo)
+        ax.set(xlabel=r"$\log_{10}(i/i_0)$", xlim=(-2, 8), ylim=(0.1, 0.9), xticks=[-2, 0, 2, 4, 6, 8])
+        ax.grid(False)
+        ax.set_title(title, loc="left", fontsize=8)
+        rows.append(pd.DataFrame({"approximation": title[5:], "log10_i_over_i0": X.ravel(),
+                                  "alpha_a_share": S.ravel(), "error_mV": err.ravel()})[::25])
+    axes[0].set_ylabel(r"$\alpha_\mathrm{a}/(\alpha_\mathrm{a} + \alpha_\mathrm{c})$")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c_) for c_ in colours]
+    fig.legend(handles, ["< 1 mV", "1–10 mV", "10–100 mV", "> 100 mV"], loc="upper center", ncols=4,
+               bbox_to_anchor=(0.5, -0.02), title="Error against Butler–Volmer at 80 °C", title_fontsize=7.5)
+    pl.save(fig, "F-08_kinetic_approximations", OUT, pd.concat(rows, ignore_index=True))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08):
         make()
         print(f"done: {make.__name__}")
 
