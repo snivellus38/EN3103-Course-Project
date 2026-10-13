@@ -14,6 +14,8 @@ Figure IDs follow report/figure_registry.md:
 * F-09  (WE-11) remainder after the Tafel extrapolation: D1 with the best shape class, D9 split
         into the half-cells, Akaike weights of the three shape classes
 * F-12  (Module E, ID-3) profile likelihoods and correlation matrices of the fitting protocols (D1)
+* F-13  (ID-2) in-silico study: coverage and RMSE of four quantities per protocol and design
+        (reads report/results/ID2_summary.csv, written by scripts/run_insilico.py)
 * F-14  (ID-3) ohmic resistance inferred from polarization curves vs the measured HFR (D1)
 
 Usage::
@@ -697,9 +699,74 @@ def fig_f14() -> None:
     plt.close(fig)
 
 
+RESULTS = ROOT / "report" / "results"
+ID2_ROWS = (("1a", "1a"), ("1b", "1b"), ("2a", "2a"), ("2b", "2b"), ("3a", "3a"), ("3c", "3c"), ("H", "H"))
+ID2_GROUPS = (("Curve only", 0, 1), ("+ HFR", 2, 3), ("+ 3 temperatures", 4, 5), ("+ half-cells", 6, 6))
+ID2_CASES = (("i1", "bench", "1"), ("i2", "bench", "2"), ("i4", "bench", "4"), ("n10", "bench", "10"),
+             ("n38", "bench", "38"), ("i2", "voltage", "2"), ("i4", "voltage", "4"))
+ID2_CASE_GROUPS = (("Range\n(A cm$^{-2}$)", 0, 2), ("Points", 3, 4), ("Voltage\nnoise only", 5, 6))
+COVERAGE_BINS = (0.5, 0.8, 0.9)  # class edges of the coverage map
+
+
+def fig_f13() -> None:
+    """ID-2: coverage of the 95 % intervals (colour class) and root-mean-square error (text) of four
+    quantities for every protocol and design of Part B."""
+    s = pd.read_csv(RESULTS / "ID2_summary.csv")
+    b = s[s["part"] == "B"].set_index(["design", "noise", "row", "quantity"])
+    colours = [pl.NEUTRAL, *pl.ORDINAL_BLUE]
+    panels = (("R_ohm", r"(a)  Ohmic resistance (m$\Omega$ cm$^2$)"),
+              ("eta_anode", "(b)  Anode overpotential (mV)"),
+              ("eta_act", "(c)  Total activation overpotential (mV)"),
+              ("eta_mt", "(d)  Transport overpotential (mV)"))
+    fig, axes = plt.subplots(2, 2, figsize=(pl.WIDTH_FULL, 5.4), gridspec_kw={"hspace": 0.62, "wspace": 0.18})
+    rows = []
+    for k_ax, (ax, (quantity, title)) in enumerate(zip(axes.ravel(), panels)):
+        for r, (row, _) in enumerate(ID2_ROWS):
+            for c, (design, noise, _) in enumerate(ID2_CASES):
+                x = b.loc[(design, noise, row, quantity)]
+                measured = x["undefined"] == 1.0
+                if measured:
+                    face, text, ink = pl.SURFACE, "meas.", pl.INK_MUTED
+                else:
+                    k = int(np.searchsorted(COVERAGE_BINS, x["coverage"], side="right"))
+                    face, text = colours[k], f"{1e3 * x['rmse']:.0f}"
+                    ink = pl.SURFACE if k >= 2 else pl.INK
+                ax.add_patch(plt.Rectangle((c - 0.5, r - 0.5), 1, 1, facecolor=face, edgecolor=pl.SURFACE, lw=1.5))
+                ax.text(c, r, text, ha="center", va="center", fontsize=6.5 if not measured else 5.5, color=ink)
+                rows.append({"quantity": quantity, "row": row, "design": design, "noise": noise,
+                             "coverage": x["coverage"], "rmse": x["rmse"], "bias": x["bias"],
+                             "half_width": x["half_width"], "undefined": x["undefined"]})
+        for c in (2.5, 4.5):
+            ax.axvline(c, color=pl.SURFACE, lw=4)
+        for r in (1.5, 3.5, 5.5):
+            ax.axhline(r, color=pl.SURFACE, lw=4)
+        ax.set(xlim=(-0.5, len(ID2_CASES) - 0.5), ylim=(len(ID2_ROWS) - 0.5, -0.5))
+        ax.set_xticks(range(len(ID2_CASES)), [lab for *_, lab in ID2_CASES], fontsize=7)
+        ax.set_yticks(range(len(ID2_ROWS)), [lab for _, lab in ID2_ROWS], fontsize=7)
+        ax.tick_params(length=0)
+        ax.grid(False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for name, lo, hi in ID2_CASE_GROUPS:
+            ax.text(0.5 * (lo + hi), len(ID2_ROWS) + 0.1, name, ha="center", va="top", fontsize=6.3,
+                    color=pl.INK_2, linespacing=1.0)
+        if k_ax % 2 == 0:  # the rows are shared, so their groups are named on the left only
+            for name, lo, hi in ID2_GROUPS:
+                ax.text(-1.2, 0.5 * (lo + hi), name, ha="right", va="center", fontsize=6.3, color=pl.INK_2)
+        ax.set_title(title, loc="left", fontsize=7.5)
+    handles = [plt.Rectangle((0, 0), 1, 1, facecolor=c_, edgecolor=pl.AXIS, lw=0.4) for c_ in colours]
+    handles.append(plt.Rectangle((0, 0), 1, 1, facecolor=pl.SURFACE, edgecolor=pl.AXIS, lw=0.4))
+    fig.legend(handles, ["< 50 %", "50–80 %", "80–90 %", "≥ 90 %", "from the measured HFR"], loc="upper center",
+               ncols=5, bbox_to_anchor=(0.5, 1.0),
+               title="Colour: coverage of the nominal 95 % intervals.  Numbers: root-mean-square error",
+               title_fontsize=7.5, fontsize=7, handlelength=1.2, columnspacing=1.2)
+    pl.save(fig, "F-13_insilico_coverage", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f12, fig_f14):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f12, fig_f13, fig_f14):
         make()
         print(f"done: {make.__name__}")
 

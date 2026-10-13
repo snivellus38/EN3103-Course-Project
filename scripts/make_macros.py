@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import cell_model, datasets, fitting, identifiability, kinetics, mass_transport, ohmic, thermo
+from elyzer import cell_model, datasets, fitting, identifiability, insilico, kinetics, mass_transport, ohmic, thermo
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -539,9 +539,95 @@ def decomposition_values() -> dict[str, str]:
     return out
 
 
+RESULTS = ROOT / "report" / "results"
+
+
+def _pct(x: float) -> str:
+    return f"{100 * x:.0f}"
+
+
+def insilico_values() -> dict[str, str]:
+    """ID-2 (slice 3b): settings and results of the in-silico study (scripts/run_insilico.py) and the
+    scatter of the D1 points from the raw time series."""
+    noise = pd.read_csv(PROCESSED / "D1_point_noise.csv")
+    s = pd.read_csv(RESULTS / "ID2_summary.csv")
+    truth = pd.read_csv(RESULTS / "ID2_truth.csv").iloc[0]
+    out = {"DOneNoiseMin": f"{1e3 * noise['se_V'].min():.2f}", "DOneNoiseMax": f"{1e3 * noise['se_V'].max():.2f}",
+           "DOneNoiseMean": f"{1e3 * noise['se_V'].mean():.2f}",
+           "DOneNoiseCurrentPct": f"{100 * noise['se_I_rel'].median():.2f}"}
+    bench = insilico.BENCH
+    out.update({"IdTwoSigmaV": f"{1e3 * bench.sigma_V:g}", "IdTwoCurrentPct": f"{100 * bench.current_rel:g}",
+                "IdTwoTK": f"{bench.T_K:g}", "IdTwoHfrPct": f"{100 * bench.hfr_rel:g}",
+                "IdTwoTarget": f"{insilico.I_TARGET:g}", "IdTwoExtraStarts": f"{insilico.FIT_STARTS - 1}"})
+    a, b = s[s["part"] == "A"], s[s["part"] == "B"]
+    out["IdTwoNA"] = f"{int(a['n'].iloc[0])}"
+    out["IdTwoNB"] = f"{int(b['n'].iloc[0])}"
+    lo, hi = insilico.coverage_interval(round(0.95 * int(a["n"].iloc[0])), int(a["n"].iloc[0]))
+    out["IdTwoWilsonA"] = f"{100 * (hi - lo) / 2:.0f}"
+    # the truth (Part B) and its contributions at 1 A/cm² and 60 °C
+    out.update({"IdTwoBa": f"{1e3 * truth['b_a']:.1f}", "IdTwoEaA": f"{truth['ea_a_kj']:.0f}",
+                "IdTwoIzeroCathode": f"{truth['cathode_i0_60C']:.2f}", "IdTwoEaCathode": f"{truth['cathode_ea_kj']:.1f}",
+                "IdTwoRanode": f"{1e3 * truth['r_anode']:.0f}", "IdTwoRmt": f"{1e3 * truth['s_mt']:.0f}",
+                "IdTwoIc": f"{1 / truth['q_mt']:.1f}", "IdTwoRohm": f"{truth['R_ohm_60']:.3f}",
+                "IdTwoEtaAn": f"{1e3 * truth['eta_anode_1A_60C']:.0f}",
+                "IdTwoEtaCat": f"{1e3 * truth['eta_cathode_1A_60C']:.0f}",
+                "IdTwoEtaMt": f"{1e3 * truth['eta_transport_1A_60C']:.0f}"})
+    # Part A: calibration
+    good = a[a["row"].isin(["1a", "2a", "2b", "3a", "3c"])]
+    out["IdTwoCalMin"], out["IdTwoCalMax"] = _pct(good["coverage"].min()), _pct(good["coverage"].max())
+    one_b = a[a["row"] == "1b"].set_index("quantity")
+    out["IdTwoCalOnebMax"] = _pct(max(one_b.loc["R_ohm", "coverage"], one_b.loc["eta_transport", "coverage"]))
+    out["IdTwoCalOnebBound"] = _pct(one_b.loc["R_ohm", "undefined"])
+    out["IdTwoCalOnebKin"] = _pct(one_b.loc["eta_kinetic", "coverage"])
+
+    # Part B
+    def x(design, row, quantity, column, noise="bench"):
+        return float(b[(b["design"] == design) & (b["noise"] == noise) & (b["row"] == row)
+                       & (b["quantity"] == quantity)][column].iloc[0])
+
+    full = ("1a", "1b", "2a", "2b", "3a", "3c")
+    bench_designs = ("i1", "i2", "i4", "n10", "n38")
+    out["IdTwoOneaRBias"] = f"{1e3 * x('i2', '1a', 'R_ohm', 'bias'):.0f}"
+    out["IdTwoOneaRHw"] = f"{1e3 * x('i2', '1a', 'R_ohm', 'half_width'):.0f}"
+    _range(out, "IdTwoOneaRBias", [1e3 * x(d, "1a", "R_ohm", "bias") for d in bench_designs], ".0f")
+    out["IdTwoOnebRHwTwo"] = f"{1e3 * x('i2', '1b', 'R_ohm', 'half_width'):.0f}"
+    out["IdTwoOnebRRmseTwo"] = f"{1e3 * x('i2', '1b', 'R_ohm', 'rmse'):.0f}"
+    out["IdTwoOnebRHwFour"] = f"{1e3 * x('i4', '1b', 'R_ohm', 'half_width'):.0f}"
+    out["IdTwoOnebRRmseFour"] = f"{1e3 * x('i4', '1b', 'R_ohm', 'rmse'):.0f}"
+    out["IdTwoOnebRCovFour"] = _pct(x("i4", "1b", "R_ohm", "coverage"))
+    out["IdTwoHfrRmse"] = f"{1e3 * x('i2', '2a', 'R_ohm', 'rmse'):.1f}"
+    act = [1e3 * x(d, r, "eta_act", "bias") for d in bench_designs for r in full]
+    out["IdTwoActBiasMin"], out["IdTwoActBiasMax"] = f"{-max(act):.0f}", f"{-min(act):.0f}"  # magnitudes
+    out["IdTwoActCovMax"] = _pct(max(x(d, r, "eta_act", "coverage") for d in bench_designs for r in full))
+    sat_mt = [1e3 * x(d, r, "eta_mt", "bias") for d in bench_designs for r in ("2b", "3c")]
+    _range(out, "IdTwoSatMtBias", sat_mt, ".0f")
+    sat_an = [1e3 * x(d, r, "eta_anode", "bias") for d in bench_designs for r in ("2b", "3c")]
+    out["IdTwoSatAnBiasMin"], out["IdTwoSatAnBiasMax"] = f"{-max(sat_an):.0f}", f"{-min(sat_an):.0f}"
+    lin_mt = [1e3 * x(d, r, "eta_mt", "bias") for d in ("i2",) for r in ("2a", "3a")]
+    _range(out, "IdTwoLinMtBias", lin_mt, ".0f")
+    for d, word in (("i1", "One"), ("i2", "Two"), ("i4", "Four")):
+        out[f"IdTwoLinActBias{word}"] = f"{-1e3 * x(d, '2a', 'eta_act', 'bias'):.0f}"
+    for d, word in (("n10", "Ten"), ("i2", "Nineteen"), ("n38", "ThirtyEight")):
+        out[f"IdTwoTwobAnCov{word}"] = _pct(x(d, "2b", "eta_anode", "coverage"))
+        out[f"IdTwoTwobAnHw{word}"] = f"{1e3 * x(d, '2b', 'eta_anode', 'half_width'):.0f}"
+        out[f"IdTwoTwobAnRmse{word}"] = f"{1e3 * x(d, '2b', 'eta_anode', 'rmse'):.0f}"
+    h = [x(d, "H", q, "coverage") for d in bench_designs for q in ("eta_anode", "eta_act", "eta_mt")]
+    out["IdTwoHCovMin"], out["IdTwoHCovMax"] = _pct(min(h)), _pct(max(h))
+    hv = [x(d, "H", q, "coverage", "voltage") for d in ("i2", "i4") for q in ("eta_anode", "eta_act", "eta_mt")]
+    out["IdTwoHVCovMin"], out["IdTwoHVCovMax"] = _pct(min(hv)), _pct(max(hv))
+    out["IdTwoHActCovFour"] = _pct(x("i4", "H", "eta_act", "coverage"))
+    h_rmse = [1e3 * x(d, "H", q, "rmse") for d in bench_designs for q in ("eta_anode", "eta_act", "eta_mt")]
+    _range(out, "IdTwoHRmse", h_rmse, ".0f")
+    t3 = [abs(1e3 * (x(d, k3, q, "bias") - x(d, k2, q, "bias"))) for d in bench_designs
+          for k2, k3 in (("2a", "3a"), ("2b", "3c")) for q in ("eta_anode", "eta_act", "eta_mt")]
+    out["IdTwoThreeDiffMax"] = f"{max(t3):.0f}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
-              **mass_transport_values(), **identifiability_values(), **decomposition_values()}
+              **mass_transport_values(), **identifiability_values(), **decomposition_values(),
+              **insilico_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

@@ -7,8 +7,8 @@
 * Model selection (WE-11): information criteria of least-squares fits and Akaike weights.
 * Combination of standard uncertainties with the Welch-Satterthwaite formula.
 
-In-silico recovery studies, bootstrap and the full uncertainty budget (ID-2 to ID-4) follow at
-milestone M3, workstream WS4 (plan.md section 13).
+The in-silico study (ID-2) is in ``insilico``; parameter estimation, the delta method and the
+profile likelihood are in ``fitting``.
 """
 
 from __future__ import annotations

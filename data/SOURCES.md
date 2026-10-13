@@ -44,8 +44,11 @@ made public.
     analysis needs neither, and values that cannot be traced to a citable source are not used.
   - The 3 and 5 bar runs are not in the release; pressure work uses the digitized Zuo et al.
     curves (plan.md §15).
-- **Possible use of the raw time series:** estimating measurement noise for the in-silico
-  study (ID-2).
+- **Use of the raw time series:** `scripts/process_data.py` writes
+  `data/processed/D1_point_noise.csv`, the scatter behind every averaged point (standard deviation
+  of the last ten samples of each 30 s step and the standard error of their mean, per cell). The
+  means of those samples reproduce the averaged points exactly. Used by the in-silico study (ID-2)
+  and the uncertainty budget (ID-4).
 
 ### D2: Current-ripple PEM degradation study (core: cell-to-cell spread, fit benchmark; deferred: degradation)
 - **Citation:** K. Nguyen, D. Sera, S. A. Gorji, J. Love, G. Walker, *Raw IV-curve and

@@ -27,6 +27,8 @@ D1_N_CELLS = 10
 D1_AREA_CM2 = 25.0
 D1_POLARIZATION_FILE = "Polarization_DataPoint_End10Mean.xlsx"
 D1_IMPEDANCE_FILE = "EIS_Polarization_DataPoint_End10Mean.xlsx"
+D1_TIME_SERIES_FILE = "Polarization_Data.xlsx"
+D1_SAMPLES_PER_POINT = 10  # the "End10Mean" points average the last ten samples (1 s at 10 Hz)
 
 _D1_OPERATING = {  # raw column -> processed column
     "Current_A": "I_A",
@@ -69,6 +71,35 @@ def load_d1_polarization(raw_dir: str | Path) -> pd.DataFrame:
     df = pd.concat(frames, ignore_index=True)
     extra = [c for c in df.columns if c not in COMMON_COLUMNS]
     return df[COMMON_COLUMNS + extra]
+
+
+def d1_point_noise(raw_dir: str | Path, min_samples: int = 100) -> pd.DataFrame:
+    """Scatter behind each D1 polarization point, from the raw 10 Hz time series.
+
+    The current steps of the polarization points last 30 s; the short steps in between, where the
+    set point ramps, are skipped (fewer than ``min_samples`` samples). For every point, per cell:
+    the standard deviation of the last ten voltage samples, the standard error of their mean (the
+    random error of the averaged point), and the relative standard error of the mean current.
+    ``V_cell_V`` is the mean of the last ten samples, which reproduces the averaged point.
+    """
+    sheets = pd.read_excel(Path(raw_dir) / D1_TIME_SERIES_FILE, sheet_name=None, engine="openpyxl")
+    n = D1_SAMPLES_PER_POINT
+    rows = []
+    for sheet, raw in sheets.items():
+        raw = raw.dropna(how="all").reset_index(drop=True)
+        setpoint = raw["Currentset_A"].to_numpy()
+        edges = np.r_[0, np.flatnonzero(np.diff(setpoint) != 0) + 1, len(raw)]
+        for a, b in zip(edges[:-1], edges[1:]):
+            if setpoint[a] <= 0 or b - a < min_samples:
+                continue
+            last = raw.iloc[b - n:b]
+            v = last["Voltage_V"].to_numpy() / D1_N_CELLS
+            current = last["Current_A"].to_numpy()
+            rows.append({"source_id": "D1", "condition": sheet, "T_set_C": raw["Tset_C"].iloc[a],
+                         "I_set_A": setpoint[a], "i_A_cm2": current.mean() / D1_AREA_CM2, "V_cell_V": v.mean(),
+                         "sd_V": v.std(ddof=1), "se_V": v.std(ddof=1) / np.sqrt(n),
+                         "se_I_rel": current.std(ddof=1) / np.sqrt(n) / current.mean()})
+    return pd.DataFrame(rows)
 
 
 # --------------------------------------------------------------------------

@@ -17,5 +17,56 @@ prefactor $RT/4F$ of oxygen with an illustrative $\istar = \qty{\IdIstarMilli}{\
 Because the analysis is local, the indices hold for these values; exact dependences ($\gamma = \infty$) hold for any
 values.
 
-\todo[inline]{M3: settings of the in-silico study, full correlation matrices, profile likelihoods, bootstrap
-  distributions.}
+\subsection{In-silico study (ID-2)}
+\label{app:id2}
+
+The study is implemented in \file{src/elyzer/insilico.py} and run by \file{scripts/run_insilico.py}; the random
+numbers of every replicate depend only on fixed seeds.
+
+\noindent\emph{Truth of the main study.}
+Every component of the simulated two-electrode cell was taken from a measurement of this study.
+The anode follows a Tafel line with the mean slope of the refitted D9 anode, \qty{\IdTwoBa}{\milli\volt\per\decade},
+and an exchange current density from the Arrhenius fit of the refitted values (\qty{\IdTwoEaA}{\kilo\joule\per\mole};
+WE-06).
+The cathode follows the Butler--Volmer equation with $\alphaa = \alphac = 0.5$ and the published exchange current
+densities of D9 (\qty{\IdTwoEaCathode}{\kilo\joule\per\mole}; \qty{\IdTwoIzeroCathode}{\ampere\per\centi\metre\squared}
+at \qty{60}{\celsius}).
+The ohmic resistance is the mean \ac{hfr} of D1 at each temperature (\qty{\IdTwoRohm}{\ohm\centi\metre\squared} at
+\qty{60}{\celsius}), of which the mean anode-side resistance of D9, \qty{\IdTwoRanode}{\milli\ohm\centi\metre\squared},
+lies between the anode and the \ac{re}.
+The transport term is the saturating form fitted to the D1 remainder at \qty{60}{\celsius} (WE-11), with
+$\Rmt = \qty{\IdTwoRmt}{\milli\ohm\centi\metre\squared}$ and $\ic = \qty{\IdTwoIc}{\ampere\per\centi\metre\squared}$,
+assigned to the anode.
+At \qty{\IdTwoTarget}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius} the anode, the cathode and the transport
+term contribute \qtylist{\IdTwoEtaAn;\IdTwoEtaCat;\IdTwoEtaMt}{\milli\volt}.
+The temperatures of the three curves are the mean cell temperatures of D1, and the reversible voltage is that for
+water-saturated gases at \qty{1}{\bar}.
+
+\noindent\emph{Measurement errors.}
+The simulated analyst uses the measured current, temperature and \ac{hfr}, so that calibration errors propagate as in
+a real analysis: a current scale error shifts every current density of a curve, a temperature offset shifts the
+reversible voltage computed for the curve, and an \ac{hfr} scale error shifts the ohmic correction.
+The half-cell curves carry their own random voltage errors and \ac{hfr} errors and share the current error of the cell.
+The random scatter of the D1 points themselves was estimated from the raw \qty{10}{\hertz} time series: every
+polarization point averages the last ten samples of a \qty{30}{\second} step, and the standard error of that mean is
+\qtyrange{\DOneNoiseMin}{\DOneNoiseMax}{\milli\volt} per cell (mean \qty{\DOneNoiseMean}{\milli\volt}); the relative
+standard error of the mean current is \qty{\DOneNoiseCurrentPct}{\percent} (median).
+The assumed random error of \qty{\IdTwoSigmaV}{\milli\volt} is therefore conservative for D1.
+
+\noindent\emph{Designs and evaluation.}
+The current densities of a design are $n_{\mathrm{low}}$ values spaced logarithmically between 0.026 and
+\qty{0.285}{\ampere\per\centi\metre\squared} and $n_{\mathrm{high}}$ values spaced linearly from there to the highest
+current density; the reference design ($n_{\mathrm{low}} = 8$, $n_{\mathrm{high}} = 11$, \qty{2}{\ampere\per\centi\metre\squared})
+resembles the sampling of D1, and the designs with 10 and 38 points use $(4, 6)$ and $(16, 22)$.
+Intervals of contributions follow from the delta method with the covariance of each fit (\cref{app:dr18}); for the
+half-cell analysis, the activation overpotential combines the independent anode and cathode fits by the
+Welch--Satterthwaite formula.
+An interval that does not exist, because a parameter ended at a bound, counts as not containing the truth.
+\Cref{tab:id2-calibration} gives the coverage of the calibration study and \cref{tab:id2-reference} the bias, RMSE,
+mean half-width and coverage of the main study at the reference design.
+
+\input{tables/generated/E-ID2_calibration}
+\input{tables/generated/E-ID2_reference}
+
+\todo[inline]{M3 (slice 3d): full correlation matrices, profile likelihoods and bootstrap distributions of the
+  decomposition.}

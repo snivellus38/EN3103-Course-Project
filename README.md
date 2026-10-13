@@ -40,6 +40,7 @@ report is built with `scripts/build_report.py` instead.
 ```powershell
 python -I scripts/fetch_data.py      # download open datasets into data/raw/
 python scripts/process_data.py       # raw -> data/processed/ (per-cell schema)
+python scripts/run_insilico.py       # in-silico study (ID-2) -> report/results/ID2_*.csv (~3 min)
 pytest                               # unit tests and derivation checks
 python scripts/make_figures.py       # report/figures/generated/
 python scripts/make_tables.py        # report/tables/generated/

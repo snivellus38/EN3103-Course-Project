@@ -162,8 +162,38 @@ index \cite{Brun2001} were evaluated at representative parameter values.
 An exact linear dependence ($\gamma = \infty$) marks a parameter combination that no noise-free data at these points
 determine; a large $\gamma$ means that some combined change of the parameters changes the output by only a fraction
 $1/\gamma$ of what a change of one parameter alone does.
-\todo[inline]{M3, WS4: in-silico experiments, profile likelihood, bootstrap, model-form uncertainty
-  \cite{Raue2009,Bates1988,Efron1994,JCGM2008}.}
+
+Practical identifiability (ID-2) was examined in silico.
+Polarization data were simulated from known parameters and refitted with the estimator of \cref{sec:methods-fit}, and
+the estimates were compared with the true values through their root-mean-square error (RMSE) and through the coverage
+of the nominal \qty{95}{\percent} intervals, the fraction of replicates whose interval contained the true value.
+In a calibration study, each protocol's own fit to D1 generated the data, at the current densities and temperatures of
+D1 with a random voltage error of \qty{\IdTwoSigmaV}{\milli\volt} per point and \num{\IdTwoNA} replicates per protocol;
+the fitted model was then the true one, and the coverage tested the intervals of \cref{app:dr18} themselves.
+In the main study, the truth was a two-electrode cell assembled from measured components of this study
+(\cref{app:id2}): the anode kinetics of D9, its hydrogen evolution reaction in the Butler--Volmer form with
+$\alphaa = \alphac = 0.5$, the \ac{hfr} of D1 at each temperature, and the saturating form fitted to the D1 remainder
+(\cref{sec:results-mt}) as an oxygen-side transport term.
+Each simulated curve carried a random voltage error of \qty{\IdTwoSigmaV}{\milli\volt} per point and, as calibration
+errors common to all points of a curve, errors of \qty{\IdTwoCurrentPct}{\percent} in the current,
+\qty{\IdTwoTK}{\kelvin} in the temperature and \qty{\IdTwoHfrPct}{\percent} in the \ac{hfr} (standard deviations);
+for comparison, the averaged D1 points scatter by \qtyrange{\DOneNoiseMin}{\DOneNoiseMax}{\milli\volt}
+(\cref{app:id2}).
+The simulated data were analysed with protocols 1a, 1b, 2a and 2b at \qty{60}{\celsius}, with 3a and 3c over the three
+temperatures (\cref{sec:methods-decomposition}), and with a half-cell analysis (H) that fitted the anode curve with a
+Tafel term, its \ac{hfr} and a saturating transport term, and the cathode curve with the Butler--Volmer term of a free
+exchange current density.
+The designs varied the highest current density (1, 2 and \qty{4}{\ampere\per\centi\metre\squared}, each with 19 points
+distributed like those of D1) and the number of points (10, 19 and 38 up to \qty{2}{\ampere\per\centi\metre\squared}),
+with \num{\IdTwoNB} replicates each; two designs were repeated with the random voltage error alone.
+The compared quantities were the ohmic resistance and, at \qty{\IdTwoTarget}{\ampere\per\centi\metre\squared} and
+\qty{60}{\celsius}, the overpotential of the anode, the activation overpotential of both electrodes and the transport
+overpotential; a full-cell protocol attributes its kinetic term to the anode, as an analysis without half-cell data
+does.
+Every fit started from the parameters that the same model takes when fitted to noise-free data, and from
+\num{\IdTwoExtraStarts} further points drawn around them.
+\todo[inline]{M3 (slice 3d): bootstrap and profile likelihood of the contributions, model-form uncertainty, uncertainty
+  budget \cite{Efron1994,JCGM2008}.}
 
 \subsection{Voltage-loss decomposition protocol}
 \label{sec:methods-decomposition}

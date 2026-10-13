@@ -10,6 +10,7 @@
 * T-04_identifiability.tex    identifiable parameter combinations (ID-1)
 * T-03_model_parameters.tex   terms, parameters and bounds of the cell-voltage model (Module E)
 * T-05_protocols_d1.tex       parameters of the fitting protocols for D1 (Module E, ID-3)
+* E-ID2_calibration.tex, E-ID2_reference.tex  in-silico study (ID-2; reads report/results/ID2_summary.csv)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -25,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import cell_model, datasets, fitting, identifiability, kinetics, mass_transport, ohmic, thermo
+from elyzer import cell_model, datasets, fitting, identifiability, insilico, kinetics, mass_transport, ohmic, thermo
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -42,8 +43,10 @@ JANAF = [
 
 
 def num(x: float, fmt: str) -> str:
-    """Format a number for LaTeX with a proper minus sign."""
+    """Format a number for LaTeX with a proper minus sign (and no negative zero)."""
     s = format(x, fmt)
+    if s.startswith("-") and float(s) == 0.0:
+        s = s[1:]
     return f"${s}$" if s.startswith("-") else s
 
 
@@ -626,6 +629,97 @@ def table_t05_d1() -> str:
 """
 
 
+RESULTS = ROOT / "report" / "results"
+ID2_QUANTITY_TEX = {
+    "b": r"$b$", "log10_i0": r"$\log_{10}\iO$", "log10_i0_ref": r"$\log_{10}\iO$", "Ea_kJ": r"$\Ea$",
+    "R_ohm": r"$\RO$", "R_mt": r"$\Rmt$", "q_mt": r"$1/\ic$", "eta_kinetic": r"$\eta_{\mathrm{kin}}$",
+    "eta_transport": r"$\etamt$",
+}
+
+
+def table_id2_calibration() -> str:
+    """ID-2, Part A: coverage of the covariance intervals with correctly specified models."""
+    s = pd.read_csv(RESULTS / "ID2_summary.csv")
+    a = s[s["part"] == "A"]
+    columns = ("b", "log10_i0", "Ea_kJ", "R_ohm", "R_mt", "q_mt", "eta_kinetic", "eta_transport")
+    lines = []
+    for row, g in a.groupby("row", sort=False):
+        g = g.set_index("quantity").rename(index={"log10_i0_ref": "log10_i0"})
+        cells = [f"{100 * g.loc[q, 'coverage']:.1f}" if q in g.index else "--" for q in columns]
+        bound = 100 * g["undefined"].max()
+        lines.append(f"{row} & {' & '.join(cells)} & {bound:.1f} \\\\")
+    body = "\n".join(lines)
+    n = int(a["n"].iloc[0])
+    lo, hi = insilico.coverage_interval(round(0.95 * n), n)
+    head = " & ".join(ID2_QUANTITY_TEX[q] for q in columns)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{Calibration of the parameter intervals (ID-2, part A): percentage of {n} replicates in which the
+    \qty{{95}}{{\percent}} interval from the covariance contained the true value, when each protocol's own fit to D1
+    generated the data (D1 current densities and temperatures, random voltage error of \qty{{\IdTwoSigmaV}}{{\milli\volt}}).
+    The contributions $\eta_{{\mathrm{{kin}}}}$ and $\etamt$ are evaluated at \qty{{\IdTwoTarget}}{{\ampere\per\centi\metre\squared}}
+    and \qty{{60}}{{\celsius}}. For nominal coverage the estimate lies within {100 * lo:.1f}--{100 * hi:.1f}~\% (Wilson
+    interval). The last column gives the replicates in which a parameter ended at a bound, which count as not
+    covered.}}
+  \label{{tab:id2-calibration}}
+  \begin{{tabular}}{{lrrrrrrrrr}}
+    \toprule
+    Protocol & {head} & At bound \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+ID2_ROW_TEX = {"1a": "1a", "1b": "1b", "2a": "2a", "2b": "2b", "3a": "3a", "3c": "3c", "H": "H"}
+ID2_TARGET_TEX = {"R_ohm": (r"$\RO$ (\unit{\milli\ohm\centi\metre\squared})", 1e3),
+                  "eta_anode": (r"$\etaan$ (\unit{\milli\volt})", 1e3),
+                  "eta_act": (r"$\etaan + \etacat$ (\unit{\milli\volt})", 1e3),
+                  "eta_mt": (r"$\etamt$ (\unit{\milli\volt})", 1e3)}
+
+
+def table_id2_reference() -> str:
+    """ID-2, Part B at the reference design: bias, RMSE, mean half-width and coverage."""
+    s = pd.read_csv(RESULTS / "ID2_summary.csv")
+    b = s[(s["part"] == "B") & (s["design"] == "i2") & (s["noise"] == "bench")]
+    lines = []
+    for quantity, (label, f) in ID2_TARGET_TEX.items():
+        g = b[b["quantity"] == quantity].set_index("row")
+        lines.append(rf"\multicolumn{{5}}{{l}}{{{label}, true value {f * g['truth'].iloc[0]:.0f}}} \\")
+        for row in insilico.ROWS_B:
+            x = g.loc[row]
+            if x["undefined"] == 1.0:
+                hw, cov = "--", "measured"
+            else:
+                hw, cov = f"{f * x['half_width']:.1f}", f"{100 * x['coverage']:.1f}"
+            lines.append(f"\\quad {ID2_ROW_TEX[row]} & {num(f * x['bias'], '.1f')} & {f * x['rmse']:.1f} & {hw} & {cov} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{What each measurement buys (ID-2, part B) at the reference design, 19 points up to
+    \qty{{2}}{{\ampere\per\centi\metre\squared}} with the errors of a test bench (\cref{{sec:methods-identifiability}}):
+    mean error (bias), root-mean-square error, mean half-width of the \qty{{95}}{{\percent}} interval and its coverage
+    in {int(b['n'].iloc[0])} replicates, for the ohmic resistance and for the overpotentials at
+    \qty{{\IdTwoTarget}}{{\ampere\per\centi\metre\squared}} and \qty{{60}}{{\celsius}} of the two-electrode truth
+    (\cref{{app:id2}}). Full-cell protocols attribute their kinetic term to the anode. \Cref{{fig:F13}} shows all
+    designs.}}
+  \label{{tab:id2-reference}}
+  \begin{{tabular}}{{lrrrr}}
+    \toprule
+    Protocol & Bias & RMSE & Half-width & Coverage (\%) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -645,6 +739,8 @@ def main() -> None:
         "T-04_identifiability.tex": table_t04(),
         "T-03_model_parameters.tex": table_t03(),
         "T-05_protocols_d1.tex": table_t05_d1(),
+        "E-ID2_calibration.tex": table_id2_calibration(),
+        "E-ID2_reference.tex": table_id2_reference(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

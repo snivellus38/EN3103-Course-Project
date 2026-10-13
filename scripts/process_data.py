@@ -31,6 +31,10 @@ def process_d1() -> None:
         print(f"  {cond}: HFR = {g.HFR_ohm_cm2.mean():.4f} ohm cm2 "
               f"(range {g.HFR_ohm_cm2.min():.4f}-{g.HFR_ohm_cm2.max():.4f}), "
               f"R_pol = {g.R_pol_ohm_cm2.max():.4f} -> {g.R_pol_ohm_cm2.min():.4f} ohm cm2")
+    noise = datasets.d1_point_noise(RAW / "D1")
+    noise.to_csv(PROCESSED / "D1_point_noise.csv", index=False, float_format="%.8g")
+    print(f"D1 point noise: {len(noise)} points, standard error of a point "
+          f"{1e3 * noise.se_V.min():.2f}-{1e3 * noise.se_V.max():.2f} mV per cell")
 
 
 def main() -> None:

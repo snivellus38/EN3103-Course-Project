@@ -8,7 +8,9 @@
                threshold S_min [1 + F(1, n - p)/(n - p)] (Bates & Watts 1988).
 
 Residuals are unweighted (independent errors of equal variance). A parameter that ends at one of
-its bounds is excluded from the covariance; its standard error is reported as NaN.
+its bounds, or that has no influence on the residuals there (the curvature of a transport term
+whose slope ended at zero), is excluded from the covariance; its standard error is reported as
+NaN. An exact dependence among the remaining parameters leaves the covariance undefined (NaN).
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import pandas as pd
 from scipy.optimize import least_squares
 from scipy.stats import t as student_t
 
-from .cell_model import GLOBAL_PROTOCOLS, PER_CURVE_PROTOCOLS, CellModel
+from .cell_model import GLOBAL_PROTOCOLS, PER_CURVE_PROTOCOLS, CellModel, columns
 from .identifiability import InformationCriteria, collinearity_index, information_criteria, profile_ssr_threshold
 
 
@@ -124,33 +126,42 @@ def _starts(x0, lower, upper, n_starts: int, seed: int):
         yield np.clip(x, lower + 1e-9 * span, upper - 1e-9 * span)
 
 
-def fit(model: CellModel, data: pd.DataFrame, x0=None, n_starts: int = 12, seed: int = 0) -> FitResult:
-    """Fit ``model`` to ``data`` (all curves at once) by bounded least squares."""
+def fit(model: CellModel, data: pd.DataFrame, x0=None, n_starts: int = 12, seed: int = 0,
+        tol: float = 1e-15) -> FitResult:
+    """Fit ``model`` to ``data`` (all curves at once) by bounded least squares; ``tol`` is the
+    tolerance of scipy.optimize.least_squares (xtol, ftol and gtol)."""
     curves = tuple(sorted(data["curve"].unique()))
     spec = model.parameters(curves)
     lower = np.array([p.lower for _, p, _ in spec])
     upper = np.array([p.upper for _, p, _ in spec])
     start = np.array([p.start for _, p, _ in spec]) if x0 is None else np.asarray(x0, dtype=float)
-    V = data["V_cell_V"].to_numpy()
+    cols = columns(data)
+    V = cols["V_cell_V"]
 
     def residuals(theta):
-        return model.predict(theta, data, curves) - V
+        return model.predict(theta, cols, curves) - V
 
     best = None
     for x in _starts(start, lower, upper, n_starts, seed):
-        res = least_squares(residuals, x, bounds=(lower, upper), x_scale="jac", xtol=1e-15, ftol=1e-15, gtol=1e-15)
+        res = least_squares(residuals, x, bounds=(lower, upper), x_scale="jac", xtol=tol, ftol=tol, gtol=tol)
         if best is None or res.cost < best.cost:
             best = res
     theta = best.x
-    tol = 1e-6 * (upper - lower)
-    at_bound = (theta - lower < tol) | (upper - theta < tol)
-    J = _jacobian(residuals, theta)
+    bound_tol = 1e-6 * (upper - lower)
+    at_lower, at_upper = theta - lower < bound_tol, upper - theta < bound_tol
+    # the Jacobian is taken with the parameters at a bound held there, so that a parameter whose
+    # influence vanishes at that point shows a zero column and is excluded as well
+    J = _jacobian(residuals, np.where(at_lower, lower, np.where(at_upper, upper, theta)))
+    at_bound = at_lower | at_upper | np.all(J == 0.0, axis=0)
     r = residuals(theta)
     cov = np.full((theta.size, theta.size), np.nan)
     free = ~at_bound
     if free.any():
         Jf = J[:, free]
-        cov[np.ix_(free, free)] = np.sum(r**2) / (r.size - theta.size) * np.linalg.inv(Jf.T @ Jf)
+        try:
+            cov[np.ix_(free, free)] = np.sum(r**2) / (r.size - theta.size) * np.linalg.inv(Jf.T @ Jf)
+        except np.linalg.LinAlgError:
+            pass
     return FitResult(model, curves, tuple(n for n, _, _ in spec), tuple(p.unit for _, p, _ in spec), theta, at_bound,
                      cov, J, r, lower, upper)
 
@@ -169,6 +180,24 @@ def protocol_fits(data: pd.DataFrame) -> tuple[dict, dict]:
 
 def curve_data(data: pd.DataFrame, curve) -> pd.DataFrame:
     return data[data["curve"] == curve].reset_index(drop=True)
+
+
+def derived(result: FitResult, func) -> tuple[float, float, int]:
+    """Value, standard uncertainty and degrees of freedom of a derived quantity g(θ) by the delta
+    method (DR-18): u² = ∇gᵀ C ∇g, with the gradient by central differences over the parameters that
+    are not at a bound."""
+    g0 = float(func(result.values))
+    free = ~result.at_bound
+    if not free.any():
+        return g0, 0.0, result.dof
+    grad = _jacobian(lambda th: np.atleast_1d(float(func(th))), result.values)[0][free]
+    return g0, float(np.sqrt(grad @ result.cov[np.ix_(free, free)] @ grad)), result.dof
+
+
+def term_value(result: FitResult, label: str, at: dict) -> tuple[float, float, int]:
+    """A term of the fitted model at one evaluation point (``cell_model.point``) with its standard
+    uncertainty and degrees of freedom (``derived``)."""
+    return derived(result, lambda th: result.model.term(th, at, result.curves, label)[0])
 
 
 @dataclass(frozen=True)
@@ -191,7 +220,8 @@ def profile(result: FitResult, data: pd.DataFrame, name: str, grid=None, level: 
     """Profile likelihood of ``name``: refit the other parameters at each fixed value, starting
     from the optimum and continuing outwards from the neighbouring grid point."""
     k = result.names.index(name)
-    V = data["V_cell_V"].to_numpy()
+    cols = columns(data)
+    V = cols["V_cell_V"]
     if grid is None:
         se = result.stderr(name)
         width = span * se if np.isfinite(se) else 0.5 * (result.upper[k] - result.lower[k])
@@ -208,7 +238,7 @@ def profile(result: FitResult, data: pd.DataFrame, name: str, grid=None, level: 
                 theta = result.values.copy()
                 theta[k] = grid[g]
                 theta[others] = sub
-                return result.model.predict(theta, data, result.curves) - V
+                return result.model.predict(theta, cols, result.curves) - V
             res = least_squares(residuals, np.clip(x, result.lower[others], result.upper[others]),
                                 bounds=(result.lower[others], result.upper[others]), x_scale="jac",
                                 xtol=1e-14, ftol=1e-14, gtol=1e-14)

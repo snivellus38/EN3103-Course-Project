@@ -459,8 +459,70 @@ With the \ac{hfr} but a saturating transport term (3c), the parameters remained 
   \label{fig:F14}
 \end{figure}
 
-\todo[inline]{M3 (ID-2 to ID-4): in-silico recovery and coverage, the anode/cathode split of D9 against its
-  half-cells, the cell-to-cell spread of D2, uncertainty budget.}
+The in-silico study separates two possible causes of such contradictions: an estimator that misjudges its own
+uncertainty, and a model that does not describe the cell (\cref{fig:F13}).
+When the fitted model was the true one, the nominal \qty{95}{\percent} intervals contained the true values in
+\qtyrange{\IdTwoCalMin}{\IdTwoCalMax}{\percent} of the replicates for protocols 1a, 2a, 2b, 3a and 3c
+(\cref{tab:id2-calibration}), within the binomial uncertainty of about $\pm\qty{\IdTwoWilsonA}{\percent}$, even for 2b
+and 3c, whose largest parameter correlations at the D1 estimates are \num{\DecTwobCorrMin} or more
+(\cref{tab:protocols-d1}).
+Only protocol 1b fell short: its ohmic resistance ended at the lower bound in \qty{\IdTwoCalOnebBound}{\percent} of the
+replicates, and the intervals of $\RO$ and of the transport overpotential contained the truth in no more than
+\qty{\IdTwoCalOnebMax}{\percent} of them.
+Where the polarization curve does not determine $\RO$, the linearised intervals are unreliable as well, as the
+asymmetric profiles of \cref{fig:F12}a indicate.
+
+With the two-electrode truth, the polarization curve alone again failed to determine the ohmic resistance.
+Protocol 1a placed it \qtyrange{\IdTwoOneaRBiasMin}{\IdTwoOneaRBiasMax}{\milli\ohm\centi\metre\squared} above the truth,
+with intervals of $\pm\qty{\IdTwoOneaRHw}{\milli\ohm\centi\metre\squared}$ at \qty{2}{\ampere\per\centi\metre\squared}
+that never contained it, as for D1 (\cref{fig:F14}).
+The intervals of protocol 1b were on average $\pm\qty{\IdTwoOnebRHwTwo}{\milli\ohm\centi\metre\squared}$ wide at
+\qty{2}{\ampere\per\centi\metre\squared}; only the curves that extended to \qty{4}{\ampere\per\centi\metre\squared},
+where the curvature of the truth has saturated, determined $\RO$ to within an RMSE of
+\qty{\IdTwoOnebRRmseFour}{\milli\ohm\centi\metre\squared}.
+The measured \ac{hfr} fixed the ohmic resistance (RMSE \qty{\IdTwoHfrRmse}{\milli\ohm\centi\metre\squared}) but not the
+activation overpotential.
+With one Tafel term for both electrodes, every full-cell protocol underestimated the activation overpotential at
+\qty{\IdTwoTarget}{\ampere\per\centi\metre\squared} by \qtyrange{\IdTwoActBiasMin}{\IdTwoActBiasMax}{\milli\volt}, where
+the hydrogen evolution reaction of the truth contributes \qty{\IdTwoEtaCat}{\milli\volt}, and its intervals contained
+the truth in at most \qty{\IdTwoActCovMax}{\percent} of the replicates (\cref{tab:id2-reference}).
+With a saturating transport term, the transport overpotential absorbed the cathodic loss (bias
+\qtyrange{\IdTwoSatMtBiasMin}{\IdTwoSatMtBiasMax}{\milli\volt}), while the Tafel term approximated the anode alone, to
+within \qty{\IdTwoSatAnBiasMax}{\milli\volt}; with a linear transport term, the cathodic loss was split between the
+Tafel and the transport term.
+Three temperatures with shared kinetic and transport parameters changed these estimates by at most
+\qty{\IdTwoThreeDiffMax}{\milli\volt}, and more points only narrowed the intervals around the biased values: in 2b, the
+interval of the anode overpotential contained the truth in \qty{\IdTwoTwobAnCovTen}{\percent} of the replicates with 10
+points, \qty{\IdTwoTwobAnCovNineteen}{\percent} with 19 and \qty{\IdTwoTwobAnCovThirtyEight}{\percent} with 38.
+A wider current range reduced the bias of the linear transport form (for 2a, the activation overpotential was
+underestimated by \qty{\IdTwoLinActBiasOne}{\milli\volt} up to \qty{1}{\ampere\per\centi\metre\squared} and by
+\qty{\IdTwoLinActBiasFour}{\milli\volt} up to \qty{4}{\ampere\per\centi\metre\squared}), but not that of the saturating
+form.
+Only the half-cell analysis recovered all three overpotentials, with RMSEs of
+\qtyrange{\IdTwoHRmseMin}{\IdTwoHRmseMax}{\milli\volt}.
+Its intervals contained the truth in \qtyrange{\IdTwoHCovMin}{\IdTwoHCovMax}{\percent} of the replicates, and in
+\qtyrange{\IdTwoHVCovMin}{\IdTwoHVCovMax}{\percent} with the random voltage error alone: the shortfall stems from the
+calibration errors of the current and the \ac{hfr}, which act on all points of a curve alike and which a covariance
+computed from the fit residuals cannot see.
+Such errors therefore enter the uncertainty of a loss contribution as a separate component.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-13_insilico_coverage}
+  \caption{What each measurement buys (ID-2): coverage of the nominal \qty{95}{\percent} intervals (colour) and RMSE
+    (numbers) over \num{\IdTwoNB} replicates of a simulated two-electrode cell, for (a) the ohmic resistance and, at
+    \qty{\IdTwoTarget}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius}, (b) the anode overpotential, (c) the
+    activation overpotential of both electrodes and (d) the transport overpotential.
+    Rows: protocols that use the polarization curve alone (1a, 1b), the \ac{hfr} (2a, 2b), three temperatures (3a, 3c)
+    or the half-cell curves (H); white cells take $\RO$ from the measured \ac{hfr}.
+    Columns: highest current density with 19 points, number of points up to \qty{2}{\ampere\per\centi\metre\squared},
+    and two current ranges with the random voltage error alone instead of the errors of a test bench
+    (\cref{sec:methods-identifiability}).}
+  \label{fig:F13}
+\end{figure}
+
+\todo[inline]{M3 (slices 3c and 3d): the anode/cathode split of D9 against its half-cells, the cell-to-cell spread of
+  D2, uncertainty budget.}
 
 \subsection{Energy consumption, efficiency and heat generation}
 \label{sec:results-energy}

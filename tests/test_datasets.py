@@ -69,6 +69,18 @@ def test_rbf_is_the_polarization_resistance(pol, eis):
         assert np.all(np.abs(ratio - 1) < 0.05), (cond, ratio.round(3))
 
 
+def test_point_noise_from_the_raw_time_series(pol):
+    """The averaged points are the means of the last ten 10 Hz samples of each 30 s step, and their
+    standard error is a fraction of a millivolt (the noise level of ID-2 and ID-4)."""
+    noise = datasets.d1_point_noise(RAW_D1)
+    assert len(noise) == len(pol)
+    merged = noise.merge(pol[["condition", "I_set_A", "V_cell_V"]], on=["condition", "I_set_A"], suffixes=("", "_point"))
+    assert len(merged) == len(pol)
+    assert np.allclose(merged["V_cell_V"], merged["V_cell_V_point"], rtol=0, atol=1e-9)
+    assert np.allclose(noise["se_V"], noise["sd_V"] / np.sqrt(datasets.D1_SAMPLES_PER_POINT))
+    assert noise["se_V"].between(1e-4, 1e-3).all()
+
+
 def test_ohmic_drop_never_exceeds_overvoltage(pol, eis):
     """HFR * i must stay below V - E_rev at every point (no negative residual losses)."""
     hfr = eis.groupby("condition")["HFR_ohm_cm2"].mean()

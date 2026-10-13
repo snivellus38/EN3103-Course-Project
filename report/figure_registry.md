@@ -24,7 +24,7 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-10 | Stacked voltage-loss breakdown vs i with uncertainty bands | — | WE-14 | §4.5 | Core (P1) | candidate |
 | F-11 | Loss shares at 0.5/1/2 A cm⁻² across 40/50/60 °C | — | WE-15 | §4.6 | Core | candidate |
 | F-12 | Profile likelihoods (R_Ω of 1a/1b, Tafel slope of 2a/2b) and correlation matrices (1b, 2b, 3a) of the fitting protocols, D1 | `make_figures.py` → `F-12_profiles_correlations` | D1; ID-3 | §4.7 | Core (P1) | draft |
-| F-13 | Synthetic recovery and coverage heatmap | — | ID-2 | §4.7 | Core (P1) | candidate |
+| F-13 | Coverage of the 95 % intervals (colour class) and RMSE (numbers) of R_Ω, the anode, the total activation and the transport overpotential, per protocol (1a–3c, half-cells) and design (current range, point density, voltage noise only) | `run_insilico.py` → `make_figures.py` → `F-13_insilico_coverage` | synthetic; ID-2 | §4.7 | Core (P1) | draft |
 | F-14 | Inferred vs measured: R_Ω from polarization-only fits vs HFR (D1, profile intervals); anode/cathode split vs half-cells (D9, slice 3c) | `make_figures.py` → `F-14_inferred_vs_measured` | D1 (D9 to follow); ID-3 | §4.7 | Core (P1) | draft (D1 panel) |
 | F-15 | Loss-ledger waterfall at 2 A cm⁻² (mV and kWh/kg) | — | WE-18 | §4.8 | Core (P3) | candidate |
 | F-16 | Heat generation split by mechanism vs i | — | WE-17 | §4.8 | Core (P2) | candidate |
@@ -58,3 +58,5 @@ equivalent).
 | D-WE11a | Shape classes fitted to the D1 remainder: parameters, RMS, AICc and BIC with weights | `make_tables.py` → `D-WE11_d1_forms.tex` | App. D | draft |
 | D-WE11b | D1 remainder at 0.5/1/2 A cm⁻² with prediction intervals; sensitivity to the Tafel range and the HFR treatment | `make_tables.py` → `D-WE11_d1_values.tex` | App. D | draft |
 | D-WE11c | D9 cell remainder, anode remainder and cathode side; HER bound at 4 A cm⁻² | `make_tables.py` → `D-WE11_d9.tex` | App. D | draft |
+| E-ID2a | Calibration of the covariance intervals: coverage per protocol and parameter with correctly specified models (ID-2, part A) | `make_tables.py` → `E-ID2_calibration.tex` | App. E | draft |
+| E-ID2b | Bias, RMSE, mean half-width and coverage per protocol at the reference design (ID-2, part B) | `make_tables.py` → `E-ID2_reference.tex` | App. E | draft |

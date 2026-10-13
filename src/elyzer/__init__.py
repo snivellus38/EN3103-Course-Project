@@ -11,7 +11,8 @@ Modules map onto the project plan (plan.md, section 3):
 * ``datasets``       loaders that bring raw datasets into the per-cell schema
 * ``plotting``       shared figure style
 * ``cell_model``     Module E: cell-voltage model as a sum of terms; the fitting protocols
-* ``fitting``        Module E: bounded least squares, covariance, profile likelihood
+* ``fitting``        Module E: bounded least squares, covariance, profile likelihood, delta method
+* ``insilico``       ID-2: in-silico study of what each measurement buys (recovery and coverage)
 * ``efficiency``     Module F (milestone M4)
 """
 
