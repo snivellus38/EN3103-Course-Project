@@ -6,6 +6,7 @@
   identifiable parameter combinations of the voltage model (T-04).
 * Model selection (WE-11): information criteria of least-squares fits and Akaike weights.
 * Combination of standard uncertainties with the Welch-Satterthwaite formula.
+* Homogeneity of estimates from several cells against their standard errors (Cochran's Q, ID-3).
 
 The in-silico study (ID-2) is in ``insilico``; parameter estimation, the delta method and the
 profile likelihood are in ``fitting``.
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from scipy.stats import chi2
 from scipy.stats import f as fisher_f
 from scipy.stats import t as student_t
 
@@ -141,6 +143,32 @@ def expanded_uncertainty(u, dof, level: float = 0.95) -> tuple[float, float, flo
         return 0.0, 0.0, float("inf")
     nu = uc**4 / np.sum(u**4 / dof)
     return float(student_t.ppf(0.5 + level / 2.0, nu) * uc), uc, float(nu)
+
+
+@dataclass(frozen=True)
+class Homogeneity:
+    """Spread of k estimates against their standard errors (ID-3)."""
+
+    mean: float  # inverse-variance weighted mean
+    sd: float  # sample standard deviation of the estimates
+    rms_se: float  # root-mean-square standard error of a single estimate
+    q: float  # Cochran's Q
+    p: float  # P(χ²(k - 1) >= Q): the estimates differ by more than their errors if p is small
+
+    @property
+    def ratio(self) -> float:
+        return self.sd / self.rms_se
+
+
+def homogeneity(values, se) -> Homogeneity:
+    """Cochran's test of whether k estimates with standard errors se_k scatter by no more than
+    those errors: Q = Σ w_k (x_k - x̄_w)², w_k = 1/se_k², x̄_w = Σ w_k x_k/Σ w_k, which follows
+    χ²(k - 1) when all estimates share one true value (Cochran 1954)."""
+    x, s = np.asarray(values, dtype=float), np.asarray(se, dtype=float)
+    w = 1.0 / s**2
+    mean = float(np.sum(w * x) / np.sum(w))
+    q = float(np.sum(w * (x - mean) ** 2))
+    return Homogeneity(mean, float(np.std(x, ddof=1)), float(np.sqrt(np.mean(s**2))), q, float(chi2.sf(q, x.size - 1)))
 
 
 # --------------------------------------------------------------------------

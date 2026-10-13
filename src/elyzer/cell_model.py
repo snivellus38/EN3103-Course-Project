@@ -32,9 +32,10 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 
+from . import thermo
 from .constants import FARADAY, R_GAS, celsius_to_kelvin
 from .kinetics import LN10, d1_kinetic_overpotential, fit_arrhenius, overpotential_asinh
-from .mass_transport import form_value
+from .mass_transport import d9_overpotentials, form_value
 from .ohmic import SPRINGER_EA_R, membrane_temperature_factor
 
 T_REF_GLOBAL = 323.15  # K, reference temperature of the Arrhenius law (middle of 40-60 °C)
@@ -275,6 +276,38 @@ def d1_fit_data(pol: pd.DataFrame, eis: pd.DataFrame, hfr: str = "mean") -> pd.D
     out = pd.DataFrame({"curve": pts["T_set_C"].astype(int).to_numpy(), "i_A_cm2": pts["i_A_cm2"].to_numpy(),
                         "V_cell_V": pts["V_cell_V"].to_numpy(), "E_rev_V": pts["E_rev_V"].to_numpy(),
                         "T_K": celsius_to_kelvin(pts["T_C"].to_numpy()), "HFR_ohm_cm2": pts["HFR_ohm_cm2"].to_numpy()})
+    return out.sort_values(["curve", "i_A_cm2"]).reset_index(drop=True)
+
+
+def d9_fit_data(pol: pd.DataFrame, hfr: pd.DataFrame) -> pd.DataFrame:
+    """D9 cell points in the fit format: curve = cell inlet temperature (°C), with the reversible
+    voltage and the cell HFR (the sum of the half-cell resistances interpolated in current) of
+    ``mass_transport.d9_overpotentials``."""
+    over = d9_overpotentials(pol, hfr)
+    r = (over["R_anode_ohm_cm2"] + over["R_cathode_ohm_cm2"]).to_numpy()
+    i = over["i_A_cm2"].to_numpy()
+    out = pd.DataFrame({"curve": over["T_C"].round().astype(int).to_numpy(), "i_A_cm2": i,
+                        "V_cell_V": over["eta_cell_V"].to_numpy() + over["E_rev_V"].to_numpy() + i * r,
+                        "E_rev_V": over["E_rev_V"].to_numpy(), "T_K": celsius_to_kelvin(over["T_C"].to_numpy()),
+                        "HFR_ohm_cm2": r})
+    return out.sort_values(["curve", "i_A_cm2"]).reset_index(drop=True)
+
+
+D2_T_ASSUMED = 333.15  # K, only for the reversible voltage of D2, whose temperature is not given
+
+
+def d2_fit_data(sweeps: pd.DataFrame, cycle: str = "Initial") -> pd.DataFrame:
+    """D2 sweeps of one characterisation cycle in the fit format, curve = cell.
+
+    The deposit gives neither the cell area nor the temperature: the column ``i_A_cm2`` holds the
+    current in A, so that resistances come out in Ω and exchange currents in A, and E_rev is that
+    of water-saturated gases at D2_T_ASSUMED and 1 bar. A constant reversible voltage only shifts
+    log10 i0; the Tafel slope, the resistance and the transport term do not depend on it.
+    """
+    g = sweeps[sweeps["cycle"] == cycle]
+    out = pd.DataFrame({"curve": g["cell"].to_numpy(), "i_A_cm2": g["I_A"].to_numpy(), "V_cell_V": g["V_cell_V"].to_numpy(),
+                        "E_rev_V": float(thermo.reversible_voltage_cell(D2_T_ASSUMED)), "T_K": D2_T_ASSUMED,
+                        "HFR_ohm_cm2": np.nan})
     return out.sort_values(["curve", "i_A_cm2"]).reset_index(drop=True)
 
 

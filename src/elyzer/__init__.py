@@ -13,6 +13,7 @@ Modules map onto the project plan (plan.md, section 3):
 * ``cell_model``     Module E: cell-voltage model as a sum of terms; the fitting protocols
 * ``fitting``        Module E: bounded least squares, covariance, profile likelihood, delta method
 * ``insilico``       ID-2: in-silico study of what each measurement buys (recovery and coverage)
+* ``ground_truth``   ID-3: protocols tested against D9 half-cells and HFR; cell-to-cell spread of D2
 * ``efficiency``     Module F (milestone M4)
 """
 

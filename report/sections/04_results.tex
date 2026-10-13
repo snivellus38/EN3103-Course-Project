@@ -450,11 +450,16 @@ With the \ac{hfr} but a saturating transport term (3c), the parameters remained 
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.75\textwidth]{F-14_inferred_vs_measured}
-  \caption{Inferred against measured quantities.
+  \includegraphics[width=\textwidth]{F-14_inferred_vs_measured}
+  \caption{Inferred against measured quantities (ID-3).
     (a) Ohmic resistance of the D1 stack \cite{Chen2026Zenodo} from polarization curves without the \ac{hfr}, fitted
     to each temperature (1a, 1b) or to all three (3d, 3e), with \qty{95}{\percent} profile-likelihood intervals; the
     bars mark the measured \ac{hfr}.
+    (b) The same for the D9 cell \cite{Buhre2024} with protocols 1a and 1b; the boxes span the measured cell \ac{hfr}
+    over the current steps.
+    (c) Tafel slope that protocols 1a, 2a and 2b infer from the D9 cell (\qty{95}{\percent} intervals from the
+    covariance), against the slope of the anode half-cell between 0.01 and \qty{0.1}{\ampere\per\centi\metre\squared}
+    (boxes: \qty{95}{\percent} interval).
     An interval that reaches zero is open towards zero.}
   \label{fig:F14}
 \end{figure}
@@ -521,8 +526,57 @@ Such errors therefore enter the uncertainty of a loss contribution as a separate
   \label{fig:F13}
 \end{figure}
 
-\todo[inline]{M3 (slices 3c and 3d): the anode/cathode split of D9 against its half-cells, the cell-to-cell spread of
-  D2, uncertainty budget.}
+The reference-electrode cell D9 tests the same protocols against quantities measured directly
+(\cref{tab:protocols-d9}, \cref{fig:F14}b,c).
+Its \ac{hfr} varied with current by up to \qty{\DNineGtHfrVarMax}{\percent} at a given temperature.
+The common simplified model (1a) returned ohmic resistances within the range of the measured \ac{hfr} up to
+\qty{\DNineGtOneaInMaxT}{\celsius} and above it from \qty{\DNineGtOneaAboveMinT}{\celsius}, by up to
+\qty{\DNineGtOneaExcessMax}{\milli\ohm\centi\metre\squared}, but only with Tafel slopes of
+\qtyrange{\DNineGtBOneaMin}{\DNineGtBOneaMax}{\milli\volt\per\decade}.
+With a saturating transport term (1b), the ohmic resistance ended at its lower bound of zero at \num{\DNineGtOnebBoundN}
+of the six temperatures, with profile intervals that reached at most \qty{\DNineGtOnebHighMax}{\ohm\centi\metre\squared},
+and took \qty{\DNineGtOnebFree}{\ohm\centi\metre\squared} at \qty{\DNineGtOnebFreeT}{\celsius}; its profile intervals
+excluded the measured \ac{hfr} at all \num{\DNineGtOnebExcludedN} temperatures, as they did for D1.
+The anode half-cell has a Tafel slope of \qtyrange{\DNineGtBanodeMin}{\DNineGtBanodeMax}{\milli\volt\per\decade} at
+every temperature, with \qty{95}{\percent} half-widths of at most \qty{\DNineGtBanodeUMax}{\milli\volt\per\decade}.
+Every full-cell protocol overestimated it: by \qtyrange{\DNineGtExcessOneaMin}{\DNineGtExcessOneaMax}{\milli\volt\per\decade}
+without the \ac{hfr} (1a), by \qtyrange{\DNineGtExcessTwoaMin}{\DNineGtExcessTwoaMax}{\milli\volt\per\decade} with the
+\ac{hfr} and a linear transport term (2a), and by \qtyrange{\DNineGtExcessTwobMin}{\DNineGtExcessTwobMax}{\milli\volt\per\decade}
+with a saturating one (2b), whose intervals still excluded that of the anode at \num{\DNineGtTwobExcludedN} of the six
+temperatures.
+As in the in-silico study, the saturating term brings the Tafel term closest to the anode alone because it takes up
+the cathodic loss.
+The cathode half-cell carried \qtyrange{\DNineGtCathOneMin}{\DNineGtCathOneMax}{\milli\volt} at
+\qty{1}{\ampere\per\centi\metre\squared} and \qtyrange{\DNineGtCathFourMin}{\DNineGtCathFourMax}{\milli\volt} at
+\qty{4}{\ampere\per\centi\metre\squared}, that is \qtyrange{\DNineGtCathOnePctMin}{\DNineGtCathOnePctMax}{\percent} and
+\qtyrange{\DNineGtCathFourPctMin}{\DNineGtCathFourPctMax}{\percent} of the \ac{hfr}-free overpotential of the cell, all
+of which a full-cell analysis books on the anode or as transport.
+Across temperatures, one Tafel slope of \qty{\DNineGtBThreea}{\milli\volt\per\decade} (3a) gave an activation energy of
+\qty{\DNineGtEaThreea +- \DNineGtEaThreeaU}{\kilo\joule\per\mole}, against
+\qty{\DNineEaOer +- \DNineEaOerU}{\kilo\joule\per\mole} for the anode alone (\cref{sec:results-kinetics}), and one
+transfer coefficient (3b) gave \qty{\DNineGtEaThreeb +- \DNineGtEaThreebU}{\kilo\joule\per\mole} with an \ac{aicc}
+larger by \num{\DNineGtDaicc}: an activation energy from full-cell data is an apparent property of the cell, as the
+Tafel slope is.
+
+\input{tables/generated/T-05_protocols_d9}
+
+The four cells of D2 show what the interval of a single fit leaves out (\cref{tab:protocols-d2}).
+Protocol 1a fitted their initial sweeps with root-mean-square residuals of
+\qtyrange{\DTwoRmsMin}{\DTwoRmsMax}{\milli\volt} and reproduced the authors' resistances to within
+\qty{\DTwoAuthRPct}{\percent} and their residuals to within \qty{\DTwoAuthRmsPct}{\percent}: their four-parameter model
+reduces to a Tafel term and an ohmic resistance when its limiting current ends at its bound, as it did in
+\num{\DTwoAuthIlimBound} of their \num{\DTwoAuthFits} fits.
+The four cells, characterised with one protocol before their treatments, had ohmic resistances of
+\qtyrange{\DTwoRMin}{\DTwoRMax}{\milli\ohm} and Tafel slopes of \qtyrange{\DTwoBMin}{\DTwoBMax}{\milli\volt\per\decade}.
+The standard deviations over the cells, \qty{\DTwoSdR}{\milli\ohm} and \qty{\DTwoSdB}{\milli\volt\per\decade}, were
+\num{\DTwoRatioR} and \num{\DTwoRatioB} times the standard error of a single fit ($Q = \num{\DTwoQR}$ and \num{\DTwoQB}
+with three degrees of freedom), so the interval of one fit describes the parameters of one cell, not those of the cell
+type.
+With a saturating transport term (1b), a parameter ended at a bound for \num{\DTwoOnebBoundN} of the four cells.
+
+\input{tables/generated/T-05_protocols_d2}
+
+\todo[inline]{M3 (slice 3d): uncertainty budget of the loss contributions (ID-4).}
 
 \subsection{Energy consumption, efficiency and heat generation}
 \label{sec:results-energy}

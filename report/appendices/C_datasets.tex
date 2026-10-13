@@ -52,7 +52,33 @@ The digitization uncertainty is therefore below \qty{0.1}{\milli\volt} for volta
 \qty{0.2}{\milli\ohm\centi\metre\squared} for resistances, far below the measurement error bars;
 the details are logged in \file{data/digitized/D9/LOG.md}.
 
+\subsection{D2: four single cells of a current-ripple study}
+The deposit of \textcite{Nguyen2026Data} (licence CC BY 4.0, file checksums in \file{data/raw/D2/SHA256SUMS}) holds,
+for each of four single \ac{pem} cells and each of nine characterisations (before the current-ripple treatments and
+at eight later points), one file of samples with current, voltage and a step counter.
+It states neither the active area nor the temperature and contains no impedance data.
+The step counter numbers samples rather than current steps, contrary to the deposit's description, so the sweep was
+identified from the currents themselves (\file{src/elyzer/datasets.py}).
+The first block of each file is a stepped sweep from \qty{3}{\ampere} downwards with one sample per step; the
+\num{\DTwoNsteps} steps from 3.0 to \qty{0.1}{\ampere} are common to all files, and \num{\DTwoNladder} of the
+\num{\DTwoNfiles} files contain each of them exactly once and in order, with currents within
+\qty{\DTwoIdevMax}{\milli\ampere} of the set values; the remaining file is the last sweep of one cell, which began
+below \qty{3}{\ampere}.
+Four further blocks hold 3, 2, 1 and \qty{0.5}{\ampere} for \num{1000} samples and then \qty{0.01}{\ampere} for
+\num{4000} samples.
+The mean voltage of each hold agrees with the sweep voltage at the same current to within
+\qty{\DTwoDevInitialMax}{\milli\volt} for the initial sweeps and to within \qty{\DTwoDevMax}{\milli\volt} for all
+sweeps, which drift more as the cells age.
+With a tolerance of \qty{\DTwoSteadyTolMV}{\milli\volt}, \num{\DTwoNusable} sweeps pass both checks, among them all
+\num{\DTwoInitialUsable} initial sweeps, which were therefore used (go); the later sweeps belong to the degradation
+analysis, which this study defers.
+The steps from a hold to \qty{0.01}{\ampere} would in principle give an ohmic resistance from the immediate voltage
+drop, but the files contain no time base, so the drop cannot be separated from the relaxation that follows; they were
+not used.
+The authors' fitted parameters ($R_{\mathrm{mem}}$, $\alpha$, $\iO$, $I_{\mathrm{lim}}$ and the residual for every cell
+and characterisation) are part of the deposit; their model equation is not.
+
 \subsection{Other datasets}
-\todo[inline]{M3--M5: D2 \cite{Nguyen2026Data}, D3 \cite{Prits2025Data},
+\todo[inline]{M5: D3 \cite{Prits2025Data},
   D4 \cite{Brinker2024Data}, D4b \cite{Brinker2026Data}, D5 \cite{Rox2026Data}; D7
   digitization protocol and uncertainty.}

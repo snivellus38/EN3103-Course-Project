@@ -10,6 +10,7 @@
 * T-04_identifiability.tex    identifiable parameter combinations (ID-1)
 * T-03_model_parameters.tex   terms, parameters and bounds of the cell-voltage model (Module E)
 * T-05_protocols_d1.tex       parameters of the fitting protocols for D1 (Module E, ID-3)
+* T-05_protocols_d9.tex, T-05_protocols_d2.tex  ground truth from D9 and the cell-to-cell spread of D2 (ID-3)
 * E-ID2_calibration.tex, E-ID2_reference.tex  in-silico study (ID-2; reads report/results/ID2_summary.csv)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
@@ -26,7 +27,8 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import cell_model, datasets, fitting, identifiability, insilico, kinetics, mass_transport, ohmic, thermo
+from elyzer import (cell_model, datasets, fitting, ground_truth, identifiability, insilico, kinetics, mass_transport,
+                    ohmic, thermo)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -629,6 +631,104 @@ def table_t05_d1() -> str:
 """
 
 
+def _interval(lo: float, hi: float, fmt: str, factor: float = 1.0) -> str:
+    """A profile-likelihood interval; an open end (NaN) is the parameter bound."""
+    lo_s = "0" if not np.isfinite(lo) else format(factor * lo, fmt)
+    return f"{lo_s}--{format(factor * hi, fmt)}"
+
+
+def table_t05_d9() -> str:
+    """ID-3 for D9: the D1 protocols on the full cell against the measured HFR and the anode half-cell."""
+    pol9, hfr9 = datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True)
+    data = cell_model.d9_fit_data(pol9, hfr9)
+    over = mass_transport.d9_overpotentials(pol9, hfr9)
+    fits = ground_truth.d9_protocols(data)
+    profs = ground_truth.d9_ohmic_profiles(fits, data)
+    rng = ground_truth.d9_hfr_range(data)
+    ref = ground_truth.d9_anode_reference(over)
+    split = ground_truth.d9_split(over).set_index(["T_C", "i_A_cm2"])
+    rows = []
+    for t in sorted(fits["1a"]):
+        r1a, r1b = fits["1a"][t], fits["1b"][t]
+        p1a, p1b = profs[("1a", t)].interval, profs[("1b", t)].interval
+        b_cells = " & ".join(_pm(fits[k][t].value("b"), fits[k][t].half_width("b"), ".1f", 1e3) for k in ("1a", "2a", "2b"))
+        rows.append(
+            f"{t} & {rng.loc[t, 'min']:.3f}--{rng.loc[t, 'max']:.3f} & {r1a.value('R_ohm'):.3f} ({_interval(*p1a, '.3f')}) & "
+            f"{r1b.value('R_ohm'):.3f} ({_interval(*p1b, '.3f')}) & "
+            f"{_pm(ref.loc[float(t), 'b_anode'], ref.loc[float(t), 'b_anode_hw'], '.1f', 1e3)} & {b_cells} & "
+            f"{100 * split.loc[(float(t), 1.0), 'cathode_share']:.0f} & {100 * split.loc[(float(t), 4.0), 'cathode_share']:.0f} \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{2.5pt}}
+  \caption{{Ground truth for the fitting protocols from the reference-electrode cell D9 \cite{{Buhre2024}} (ID-3): the
+    range of the measured cell \ac{{hfr}} over the current steps; the ohmic resistance of the polarization-only protocols
+    1a and 1b with its \qty{{95}}{{\percent}} profile-likelihood interval (an interval that starts at 0 is open at the
+    bound); the Tafel slope of the anode from its half-cell between 0.01 and \qty{{0.1}}{{\ampere\per\centi\metre\squared}},
+    and the slopes that protocols 1a, 2a and 2b infer from the full cell (\qty{{95}}{{\percent}} intervals from the
+    covariance); and the share of the \ac{{hfr}}-free cell overpotential that the cathode carries at 1 and
+    \qty{{4}}{{\ampere\per\centi\metre\squared}}. Resistances in \unit{{\ohm\centi\metre\squared}}, slopes in
+    \unit{{\milli\volt\per\decade}}.}}
+  \label{{tab:protocols-d9}}
+  \begin{{tabular}}{{rlllllllrr}}
+    \toprule
+    & & \multicolumn{{2}}{{c}}{{$\RO$ from the curve alone}} & \multicolumn{{4}}{{c}}{{Tafel slope $b$}} & \multicolumn{{2}}{{c}}{{Cathode share (\%)}} \\
+    \cmidrule(lr){{3-4}} \cmidrule(lr){{5-8}} \cmidrule(lr){{9-10}}
+    $T$ (\unit{{\celsius}}) & \ac{{hfr}} & 1a & 1b & Anode half-cell & 1a & 2a & 2b & \qty{{1}}{{\ampere\per\centi\metre\squared}} &
+      \qty{{4}}{{\ampere\per\centi\metre\squared}} \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_t05_d2() -> str:
+    """ID-3 for D2: protocol 1a on the initial sweeps of the four cells, the authors' fits and the
+    spread of the cells against the uncertainty of a single fit."""
+    sweeps = pd.read_csv(PROCESSED / "D2_sweeps.csv")
+    fits = ground_truth.d2_protocols(cell_model.d2_fit_data(sweeps))
+    authors = ground_truth.d2_author_comparison(fits["1a"], pd.read_csv(PROCESSED / "D2_author_fits.csv"))
+    rows = []
+    for cell, r in fits["1a"].items():
+        one_b = fits["1b"][cell]
+        bound = ", ".join(PARAM_TEX[n][0] for n, flag in zip(one_b.names, one_b.at_bound) if flag) or "none"
+        rows.append(f"{cell} & {_pm(r.value('b'), r.half_width('b'), '.1f', 1e3)} & "
+                    f"{_pm(r.value('R_ohm'), r.half_width('R_ohm'), '.1f', 1e3)} & {1e3 * r.rms:.2f} & "
+                    f"{1e3 * authors.loc[cell, 'R_mem']:.1f} & {1e3 * authors.loc[cell, 'RMSE_V']:.2f} & {bound} \\\\")
+    h = {n: ground_truth.d2_spread(fits["1a"], n) for n in ("b", "R_ohm")}
+    rows.append(r"\midrule")
+    rows.append(f"SD of the cells & {1e3 * h['b'].sd:.1f} & {1e3 * h['R_ohm'].sd:.1f} & & & & \\\\")
+    rows.append(f"RMS standard error & {1e3 * h['b'].rms_se:.1f} & {1e3 * h['R_ohm'].rms_se:.1f} & & & & \\\\")
+    rows.append(f"Cochran's $Q$ (3 dof) & {h['b'].q:.0f} & {h['R_ohm'].q:.0f} & & & & \\\\")
+    body = "\n".join(rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{Spread of four cells of one study \cite{{Nguyen2026Data}} before their different current-ripple treatments
+    (ID-3): Tafel slope, ohmic resistance and root-mean-square residual of protocol 1a fitted to the initial sweep of
+    each cell between 0.1 and \qty{{3}}{{\ampere}} (\qty{{95}}{{\percent}} intervals; the deposit gives no cell area, so
+    resistances are in \unit{{\milli\ohm}}), the authors' resistance and RMSE, and the parameters of protocol 1b that ended
+    at a bound. Below: the standard deviation of the four estimates, the root-mean-square standard error of a single
+    fit, and Cochran's statistic $Q$, which follows $\chi^2(3)$ if the cells share one value
+    \cite{{Cochran1954}}.}}
+  \label{{tab:protocols-d2}}
+  \begin{{tabular}}{{lrrrrrl}}
+    \toprule
+    & \multicolumn{{3}}{{c}}{{Protocol 1a}} & \multicolumn{{2}}{{c}}{{Authors}} & Protocol 1b \\
+    \cmidrule(lr){{2-4}} \cmidrule(lr){{5-6}}
+    Cell & $b$ (\unit{{\milli\volt\per\decade}}) & $\RO$ (\unit{{\milli\ohm}}) & RMS (\unit{{\milli\volt}}) &
+      $R_{{\mathrm{{mem}}}}$ (\unit{{\milli\ohm}}) & RMSE (\unit{{\milli\volt}}) & at a bound \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 RESULTS = ROOT / "report" / "results"
 ID2_QUANTITY_TEX = {
     "b": r"$b$", "log10_i0": r"$\log_{10}\iO$", "log10_i0_ref": r"$\log_{10}\iO$", "Ea_kJ": r"$\Ea$",
@@ -739,6 +839,8 @@ def main() -> None:
         "T-04_identifiability.tex": table_t04(),
         "T-03_model_parameters.tex": table_t03(),
         "T-05_protocols_d1.tex": table_t05_d1(),
+        "T-05_protocols_d9.tex": table_t05_d9(),
+        "T-05_protocols_d2.tex": table_t05_d2(),
         "E-ID2_calibration.tex": table_id2_calibration(),
         "E-ID2_reference.tex": table_id2_reference(),
     }

@@ -27,8 +27,14 @@ voltages and \acp{hfr} up to \qty{4}{\ampere\per\centi\metre\squared}, and the a
 overpotentials of both electrodes below \qty{0.1}{\ampere\per\centi\metre\squared}.
 No data deposit exists; the values were extracted from the vector graphics of the published
 article, with two independent estimates of every point (\cref{app:datasets}).
-\todo[inline]{M3--M5: add D2 \cite{Nguyen2026Data} and D3 \cite{Prits2025Data}; provenance
-  table T-01.}
+
+A third dataset (D2) comprises four single \ac{pem} cells of one degradation study \cite{Nguyen2026Data}, each
+characterised by a stepped polarization sweep from 3 to \qty{0.1}{\ampere} before current-ripple treatments began and
+at eight later points.
+The deposit states neither the active area nor the temperature, so D2 was analysed in absolute units, and only the
+four initial sweeps were used, to compare the spread of the fitted parameters between cells with the uncertainty of a
+single fit (\cref{sec:methods-decomposition}).
+\todo[inline]{M5: add D3 \cite{Prits2025Data}; provenance table T-01.}
 
 \subsection{Thermochemical property evaluation}
 \label{sec:methods-thermo}
@@ -211,6 +217,25 @@ a linear transport term shared by all temperatures, and with either one Tafel sl
 (3b) for all temperatures.
 Its variants test what the shared temperature dependence adds: a saturating transport term (3c), and, without the
 \ac{hfr}, one free ohmic resistance per temperature (3d) together with a saturating transport term (3e).
+
+The protocols were tested against measured quantities that they do not use (ID-3).
+For D1, the ohmic resistance of the polarization-only protocols was compared with the measured \ac{hfr} through its
+profile-likelihood interval.
+For D9, the protocols were applied to the cell at each temperature, with the cell \ac{hfr} taken as the sum of the
+half-cell resistances interpolated in current and with the reversible voltage of \cref{sec:methods-fit}.
+The ohmic resistance of protocols 1a and 1b was compared with the range of the measured \ac{hfr} over the current
+steps, and the Tafel slopes of protocols 1a, 2a and 2b with that of the anode half-cell between 0.01 and
+\qty{0.1}{\ampere\per\centi\metre\squared}, which a full-cell analysis attributes to the oxygen evolution reaction;
+protocols 3a and 3b were fitted over \qtyrange{30}{80}{\celsius}.
+A sweep of D2 was used only if each of its \num{\DTwoNsteps} current steps occurred once and in order, and if its
+single-sample voltages agreed with the means of the \num{1000}-sample holds at 3, 2, 1 and \qty{0.5}{\ampere} that
+follow the sweep to within \qty{\DTwoSteadyTolMV}{\milli\volt}, a test of steady state; all four initial sweeps passed
+(\cref{app:datasets}).
+Protocols 1a and 1b were fitted to each initial sweep with the reversible voltage for an assumed
+\qty{\DTwoTassumed}{\celsius}, which shifts only $\log_{10}\iO$.
+Whether the four cells differ by more than the uncertainty of a single fit was tested with Cochran's statistic
+$Q = \sum_k w_k(x_k - \bar x_w)^2$, with $w_k = 1/s_k^2$ and $\bar x_w$ the weighted mean, which follows $\chi^2(3)$ if
+the four estimates $x_k$ with standard errors $s_k$ share one value \cite{Cochran1954}.
 
 \input{tables/generated/T-03_model_parameters}
 

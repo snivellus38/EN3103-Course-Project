@@ -15,7 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import cell_model, datasets, fitting, identifiability, insilico, kinetics, mass_transport, ohmic, thermo
+from elyzer import (cell_model, datasets, fitting, ground_truth, identifiability, insilico, kinetics, mass_transport,
+                    ohmic, thermo)
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -624,10 +625,96 @@ def insilico_values() -> dict[str, str]:
     return out
 
 
+def ground_truth_values() -> dict[str, str]:
+    """ID-3 (slice 3c): the D1 protocols on the D9 cell against its HFR and half-cells, and the
+    cell-to-cell spread of D2."""
+    pol9, hfr9 = datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True)
+    data = cell_model.d9_fit_data(pol9, hfr9)
+    over = mass_transport.d9_overpotentials(pol9, hfr9)
+    fits = ground_truth.d9_protocols(data)
+    profs = ground_truth.d9_ohmic_profiles(fits, data)
+    rng = ground_truth.d9_hfr_range(data)
+    ref = ground_truth.d9_anode_reference(over)
+    temps = sorted(fits["1a"])
+    out: dict[str, str] = {"DNineGtHfrVarMax": f"{100 * ((rng['max'] - rng['min']) / rng['mean']).max():.0f}"}
+    inside = [t for t in temps if profs[("1a", t)].interval[0] <= rng.loc[t, "max"]]
+    above = [t for t in temps if t not in inside]
+    out["DNineGtOneaInMaxT"] = f"{max(inside)}"
+    out["DNineGtOneaAboveMinT"] = f"{min(above)}"
+    out["DNineGtOneaExcessMax"] = f"{1e3 * max(fits['1a'][t].value('R_ohm') - rng.loc[t, 'max'] for t in above):.0f}"
+    bound = [t for t in temps if fits["1b"][t].at_bound[fits["1b"][t].names.index("R_ohm")]]
+    out["DNineGtOnebBoundN"] = f"{len(bound)}"
+    out["DNineGtOnebBoundMaxT"] = f"{max(bound)}"
+    out["DNineGtOnebHighMax"] = f"{max(profs[('1b', t)].interval[1] for t in bound):.3f}"
+    free = [t for t in temps if t not in bound]
+    t_free = free[0]
+    out["DNineGtOnebFreeT"] = f"{t_free}"
+    out["DNineGtOnebFree"] = f"{fits['1b'][t_free].value('R_ohm'):.3f}"
+    out["DNineGtOnebFreeHigh"] = f"{profs[('1b', t_free)].interval[1]:.3f}"
+    out["DNineGtHfrMinFree"] = f"{rng.loc[t_free, 'min']:.3f}"
+    out["DNineGtOnebExcludedN"] = f"{sum(profs[('1b', t)].interval[1] < rng.loc[t, 'min'] for t in temps)}"
+    b_anode = 1e3 * ref["b_anode"]
+    _range(out, "DNineGtBanode", b_anode, ".1f")
+    out["DNineGtBanodeUMax"] = f"{1e3 * ref['b_anode_hw'].max():.1f}"
+    for k, word in (("1a", "Onea"), ("2a", "Twoa"), ("2b", "Twob")):
+        b = [1e3 * fits[k][t].value("b") for t in temps]
+        excess = [bb - b_anode.loc[float(t)] for bb, t in zip(b, temps)]
+        _range(out, f"DNineGtB{word}", b, ".0f")
+        _range(out, f"DNineGtExcess{word}", excess, ".0f")
+    two_b_excluded = sum(1e3 * (fits["2b"][t].value("b") - fits["2b"][t].half_width("b")) > b_anode.loc[float(t)]
+                         + 1e3 * ref.loc[float(t), "b_anode_hw"] for t in temps)
+    out["DNineGtTwobExcludedN"] = f"{two_b_excluded}"
+    glob = ground_truth.d9_global(data)
+    out["DNineGtEaThreea"] = f"{glob['3a'].value('Ea_kJ'):.0f}"
+    out["DNineGtEaThreeaU"] = f"{glob['3a'].half_width('Ea_kJ'):.0f}"
+    out["DNineGtEaThreeb"] = f"{glob['3b'].value('Ea_kJ'):.0f}"
+    out["DNineGtEaThreebU"] = f"{glob['3b'].half_width('Ea_kJ'):.0f}"
+    out["DNineGtBThreea"] = f"{1e3 * glob['3a'].value('b'):.0f}"
+    out["DNineGtDaicc"] = f"{glob['3b'].criteria.aicc - glob['3a'].criteria.aicc:.0f}"
+    split = ground_truth.d9_split(over)
+    for i, word in ((1.0, "One"), (4.0, "Four")):
+        s = split[split["i_A_cm2"] == i]
+        _range(out, f"DNineGtCath{word}", 1e3 * s["eta_cathode_V"], ".0f")
+        _range(out, f"DNineGtCath{word}Pct", 100 * s["cathode_share"], ".0f")
+
+    # D2: go/no-go and spread
+    checks = pd.read_csv(PROCESSED / "D2_checks.csv")
+    usable = checks[checks["ladder"]]
+    dev = usable.filter(like="V_dev").abs().max(axis=1)
+    out.update({"DTwoNfiles": f"{len(checks)}", "DTwoNladder": f"{len(usable)}",
+                "DTwoNusable": f"{int(checks['usable'].sum())}",
+                "DTwoInitialUsable": f"{int(checks.loc[checks['cycle'] == 'Initial', 'usable'].sum())}",
+                "DTwoSteadyTolMV": f"{1e3 * datasets.D2_STEADY_TOL_V:g}",
+                "DTwoNsteps": f"{len(datasets.D2_LADDER_A)}",
+                "DTwoIdevMax": f"{1e3 * usable['I_dev_max_A'].max():.0f}",
+                "DTwoDevInitialMax": f"{1e3 * dev[usable['cycle'] == 'Initial'].max():.1f}",
+                "DTwoDevMax": f"{1e3 * dev.max():.1f}", "DTwoTassumed": f"{cell_model.D2_T_ASSUMED - 273.15:.0f}"})
+    sweeps = pd.read_csv(PROCESSED / "D2_sweeps.csv")
+    f2 = ground_truth.d2_protocols(cell_model.d2_fit_data(sweeps))
+    _range(out, "DTwoB", [1e3 * r.value("b") for r in f2["1a"].values()], ".0f")
+    _range(out, "DTwoR", [1e3 * r.value("R_ohm") for r in f2["1a"].values()], ".0f")
+    _range(out, "DTwoRms", [1e3 * r.rms for r in f2["1a"].values()], ".1f")
+    for name, word in (("b", "B"), ("R_ohm", "R")):
+        h = ground_truth.d2_spread(f2["1a"], name)
+        out[f"DTwoSd{word}"] = f"{1e3 * h.sd:.1f}"
+        out[f"DTwoSe{word}"] = f"{1e3 * h.rms_se:.1f}"
+        out[f"DTwoRatio{word}"] = f"{h.ratio:.0f}" if h.ratio >= 10 else f"{h.ratio:.1f}"
+        out[f"DTwoQ{word}"] = f"{h.q:.0f}"
+    authors = pd.read_csv(PROCESSED / "D2_author_fits.csv")
+    cmp_ = ground_truth.d2_author_comparison(f2["1a"], authors)
+    out["DTwoAuthRPct"] = f"{100 * (cmp_['R_ohm'] / cmp_['R_mem'] - 1).abs().max():.1f}"
+    out["DTwoAuthRmsPct"] = f"{100 * (cmp_['rms_V'] / cmp_['RMSE_V'] - 1).abs().max():.2f}"
+    at_bound = (authors["I_lim"] > 99.9) | (authors["I_lim"] < 3.05 + 1e-6)
+    out["DTwoAuthIlimBound"] = f"{int(at_bound.sum())}"
+    out["DTwoAuthFits"] = f"{len(authors)}"
+    out["DTwoOnebBoundN"] = f"{sum(r.at_bound.any() for r in f2['1b'].values())}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
               **mass_transport_values(), **identifiability_values(), **decomposition_values(),
-              **insilico_values()}
+              **insilico_values(), **ground_truth_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

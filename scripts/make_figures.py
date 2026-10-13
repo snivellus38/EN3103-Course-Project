@@ -16,7 +16,8 @@ Figure IDs follow report/figure_registry.md:
 * F-12  (Module E, ID-3) profile likelihoods and correlation matrices of the fitting protocols (D1)
 * F-13  (ID-2) in-silico study: coverage and RMSE of four quantities per protocol and design
         (reads report/results/ID2_summary.csv, written by scripts/run_insilico.py)
-* F-14  (ID-3) ohmic resistance inferred from polarization curves vs the measured HFR (D1)
+* F-14  (ID-3) inferred vs measured: ohmic resistance from polarization curves vs the measured HFR
+        (D1, D9); Tafel slope of full-cell fits vs the anode half-cell (D9)
 
 Usage::
 
@@ -37,7 +38,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import cell_model, datasets, fitting, kinetics, mass_transport, ohmic, thermo  # noqa: E402
+from elyzer import cell_model, datasets, fitting, ground_truth, kinetics, mass_transport, ohmic, thermo  # noqa: E402
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -661,40 +662,107 @@ def fig_f12() -> None:
     plt.close(fig)
 
 
+_D9: dict = {}
+
+
+def _d9_ground_truth():
+    """D9 fit data, the per-temperature protocol fits and the R_Ω profiles (computed once per run)."""
+    if not _D9:
+        pol, hfr = datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True)
+        data = cell_model.d9_fit_data(pol, hfr)
+        _D9["data"], _D9["over"] = data, mass_transport.d9_overpotentials(pol, hfr)
+        _D9["fits"] = ground_truth.d9_protocols(data)
+        _D9["profiles"] = ground_truth.d9_ohmic_profiles(_D9["fits"], data)
+    return _D9
+
+
+def _interval_marker(ax, x, v, lo, hi, colour, marker, label=None):
+    ax.errorbar(x, v, yerr=[[v - lo], [hi - v]], color=colour, marker=marker, markersize=5, markeredgecolor=pl.SURFACE,
+                markeredgewidth=0.8, elinewidth=1.0, capsize=0, linestyle="none", label=label)
+
+
+def _category_axis(ax, labels):
+    ax.set_xticks(range(len(labels)), labels)
+    ax.tick_params(axis="x", length=0)
+    ax.grid(axis="x", visible=False)
+    ax.set_xlim(-0.5, len(labels) - 0.5)
+
+
 def fig_f14() -> None:
     data, per_curve, glob = _d1_protocols()
     hfr = data.groupby("curve")["HFR_ohm_cm2"].mean()
-    fig, ax = plt.subplots(figsize=(pl.WIDTH_SINGLE + 0.6, 3.3))
+    d9 = _d9_ground_truth()
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 3.2),
+                                  gridspec_kw={"width_ratios": [3, 6, 6], "wspace": 0.38})
     grid = np.linspace(0.0, 0.3, 121)
-    series = (("1a", BLUE, "o", -0.27, "1a: Tafel + $R_\\Omega$, each $T$"),
-              ("3d", BLUE, "s", -0.09, "3d: Tafel + $R_\\Omega$, global"),
-              ("1b", ORANGE, "o", 0.09, "1b: + saturating transport, each $T$"),
-              ("3e", ORANGE, "s", 0.27, "3e: + saturating transport, global"))
     rows = []
-    for k, c in enumerate((40, 50, 60)):
-        ax.plot([k - 0.4, k + 0.4], [hfr[c]] * 2, color=pl.INK, lw=1.6, solid_capstyle="butt",
-                label="Measured HFR" if k == 0 else None)
-        for key, colour, marker, dx, label in series:
+    measured = {"color": pl.INK, "lw": 1.6, "solid_capstyle": "butt"}
+
+    # (a) D1: R_Ω of the polarization-only protocols against the measured HFR
+    series = (("1a", BLUE, "o", -0.27), ("3d", BLUE, "s", -0.09), ("1b", ORANGE, "o", 0.09), ("3e", ORANGE, "s", 0.27))
+    for k, t in enumerate((40, 50, 60)):
+        a.plot([k - 0.4, k + 0.4], [hfr[t]] * 2, **measured)
+        for key, colour, marker, dx in series:
             if key in per_curve:
-                r, d, name = per_curve[key][c], fitting.curve_data(data, c), "R_ohm"
+                r, d, name = per_curve[key][t], fitting.curve_data(data, t), "R_ohm"
             else:
-                r, d, name = glob[key], data, f"R_ohm[{c}]"
+                r, d, name = glob[key], data, f"R_ohm[{t}]"
             lo, hi = fitting.profile(r, d, name, grid=grid).interval
             lo = 0.0 if np.isnan(lo) else lo
             hi = grid[-1] if np.isnan(hi) else hi
-            v = r.value(name)
-            ax.errorbar(k + dx, v, yerr=[[v - lo], [hi - v]], color=colour, marker=marker, markersize=5,
-                        markeredgecolor=pl.SURFACE, markeredgewidth=0.8, elinewidth=1.0, capsize=0, linestyle="none",
-                        label=label if k == 0 else None)
-            rows.append({"T_set_C": c, "protocol": key, "R_ohm": v, "profile_low": lo, "profile_high": hi,
-                         "hfr": hfr[c]})
-    ax.set_xticks(range(3), ["40 °C", "50 °C", "60 °C"])
-    ax.tick_params(axis="x", length=0)
-    ax.grid(axis="x", visible=False)
-    ax.set(ylabel=r"$R_\Omega$ ($\Omega$ cm$^2$)", ylim=(0.0, 0.3), xlim=(-0.5, 2.5))
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), fontsize=6.5, ncols=2, columnspacing=1.0,
-              handletextpad=0.4)
-    ax.set_title("(a)  D1: ohmic resistance from the polarization curve", loc="left", fontsize=8)
+            _interval_marker(a, k + dx, r.value(name), lo, hi, colour, marker)
+            rows.append({"panel": "a", "dataset": "D1", "T_C": t, "protocol": key, "quantity": "R_ohm",
+                         "value": r.value(name), "low": lo, "high": hi, "measured_low": hfr[t], "measured_high": hfr[t]})
+    _category_axis(a, ["40", "50", "60"])
+    a.set(xlabel="Temperature (°C)", ylabel=r"$R_\Omega$ ($\Omega$ cm$^2$)", ylim=(-0.008, 0.3))
+    a.set_title("(a)  D1, $R_\\Omega$", loc="left", fontsize=8)
+
+    # (b) D9: R_Ω of the polarization-only protocols against the range of the measured HFR
+    temps = sorted(d9["fits"]["1a"])
+    rng = ground_truth.d9_hfr_range(d9["data"])
+    for k, t in enumerate(temps):
+        b.add_patch(plt.Rectangle((k - 0.4, rng.loc[t, "min"]), 0.8, rng.loc[t, "max"] - rng.loc[t, "min"],
+                                  facecolor=pl.NEUTRAL, edgecolor=pl.INK, lw=0.8))
+        for key, colour, dx in (("1a", BLUE, -0.15), ("1b", ORANGE, 0.15)):
+            r, (lo, hi) = d9["fits"][key][t], d9["profiles"][(key, t)].interval
+            lo = 0.0 if np.isnan(lo) else lo
+            _interval_marker(b, k + dx, r.value("R_ohm"), lo, hi, colour, "o")
+            rows.append({"panel": "b", "dataset": "D9", "T_C": t, "protocol": key, "quantity": "R_ohm",
+                         "value": r.value("R_ohm"), "low": lo, "high": hi, "measured_low": rng.loc[t, "min"],
+                         "measured_high": rng.loc[t, "max"]})
+    _category_axis(b, [f"{t}" for t in temps])
+    b.set(xlabel="Temperature (°C)", ylim=(-0.008, 0.3))  # same quantity and scale as (a)
+    b.set_title("(b)  D9, $R_\\Omega$", loc="left", fontsize=8)
+
+    # (c) D9: Tafel slope of the full-cell protocols against the anode's own (half-cell)
+    ref = ground_truth.d9_anode_reference(d9["over"])
+    for k, t in enumerate(temps):
+        v, hw = 1e3 * ref.loc[float(t), "b_anode"], 1e3 * ref.loc[float(t), "b_anode_hw"]
+        c.add_patch(plt.Rectangle((k - 0.4, v - hw), 0.8, 2 * hw, facecolor=pl.NEUTRAL, edgecolor=pl.INK, lw=0.8))
+        rows.append({"panel": "c", "dataset": "D9", "T_C": t, "protocol": "anode half-cell", "quantity": "b_mV_dec",
+                     "value": v, "low": v - hw, "high": v + hw})
+        for key, colour, dx in (("1a", BLUE, -0.2), ("2a", AQUA, 0.0), ("2b", ORANGE, 0.2)):
+            r = d9["fits"][key][t]
+            v, hw = 1e3 * r.value("b"), 1e3 * r.half_width("b")
+            _interval_marker(c, k + dx, v, v - hw, v + hw, colour, "D" if key.startswith("2") else "o")
+            rows.append({"panel": "c", "dataset": "D9", "T_C": t, "protocol": key, "quantity": "b_mV_dec",
+                         "value": v, "low": v - hw, "high": v + hw})
+    _category_axis(c, [f"{t}" for t in temps])
+    c.set(xlabel="Temperature (°C)", ylabel=r"Tafel slope $b$ (mV dec$^{-1}$)", ylim=(35, 85))
+    c.set_title("(c)  D9, Tafel slope", loc="left", fontsize=8)
+
+    def marker(colour, symbol):
+        return Line2D([0], [0], color=colour, marker=symbol, linestyle="none", markersize=5,
+                      markeredgecolor=pl.SURFACE, markeredgewidth=0.8)
+
+    handles = [Line2D([0], [0], **measured), plt.Rectangle((0, 0), 1, 1, facecolor=pl.NEUTRAL, edgecolor=pl.INK, lw=0.8),
+               marker(BLUE, "o"), marker(BLUE, "s"), marker(ORANGE, "o"), marker(ORANGE, "s"), marker(AQUA, "D"),
+               marker(ORANGE, "D")]
+    labels = ["Measured HFR (D1)", "Measured: HFR range (b), anode half-cell (c)", r"1a: Tafel + $R_\Omega$",
+              r"3d: Tafel + $R_\Omega$, global", "1b: + saturating transport", "3e: + saturating transport, global",
+              "2a: HFR, linear transport", "2b: HFR, saturating transport"]
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.02), ncols=4, fontsize=6.5,
+               columnspacing=1.0, handletextpad=0.4)
     pl.save(fig, "F-14_inferred_vs_measured", OUT, pd.DataFrame(rows))
     plt.close(fig)
 

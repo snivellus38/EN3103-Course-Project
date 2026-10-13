@@ -67,7 +67,12 @@ made public.
 - **Notes:**
   - Currents are in A; the active area is not stated in the deposit.
   - The README says to average per `step_index`, but in the IV files `step_index` behaves like
-    a sample counter (~20 000 unique values per file, with restarts). Examine at M3 before use.
+    a sample counter (~20 000 unique values per file, with restarts). Examined at M3 (slice 3c):
+    the first block of each file is a stepped sweep from 3 A down with one sample per step;
+    four further blocks hold 3, 2, 1 and 0.5 A for 1000 samples and then 0.01 A for 4000.
+    `scripts/process_data.py` writes `data/processed/D2_sweeps.csv` (the 30 steps 3.0–0.1 A of
+    every file), `D2_checks.csv` (go/no-go: step ladder and agreement of the sweep with the holds;
+    all four initial sweeps pass) and `D2_author_fits.csv` (the authors' table, unchanged).
   - The authors' fits already show identifiability problems: `I_lim` sits at its 100 A bound
     in most cycles, and in PEM1 C8 α = 0.98 with i₀ = 4 × 10⁻¹³ A. This is useful evidence
     for ID-3.

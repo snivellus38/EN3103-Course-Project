@@ -205,6 +205,74 @@ def load_d9_exchange_current(digitized_dir: str | Path) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True).sort_values(["electrode", "T_K"]).reset_index(drop=True)
 
 
+# --------------------------------------------------------------------------
+# D2: four single PEM cells of a current-ripple degradation study (Nguyen et al., Mendeley Data
+# doi:10.17632/93jz2rgy4d.1). One CSV per cell and characterisation cycle; no cell area or
+# temperature is given, so currents stay in A and resistances in Ω. The first block of each file
+# (between rows with step_index 0) is a stepped sweep from 3 A down, one sample per step; the next
+# four blocks hold 3, 2, 1 and 0.5 A for 1000 samples and then 0.01 A for 4000 samples.
+# --------------------------------------------------------------------------
+
+D2_IV_DIR = Path("Figure4_IV_curves_raw")
+D2_CELLS = ("PEM1", "PEM2", "PEM3", "PEM4")
+D2_CYCLES = ("Initial",) + tuple(f"Cycle{k}" for k in range(1, 9))
+D2_LADDER_A = np.round(np.arange(3.0, 0.05, -0.1), 1)  # the 30 sweep steps common to all files
+D2_STEP_TOL_A = 0.02  # a sample belongs to a ladder step when its current is this close to it
+D2_HOLD_A = (3.0, 2.0, 1.0, 0.5)
+D2_HOLD_SAMPLES = 1000
+D2_STEADY_TOL_V = 2e-3  # go/no-go: the sweep agrees with the following holds to within this voltage
+
+
+def _d2_blocks(df: pd.DataFrame) -> list[pd.DataFrame]:
+    edges = np.flatnonzero(df["step_index"].to_numpy() == 0)
+    return [df.iloc[a + 1:b] for a, b in zip(edges[:-1], edges[1:])]
+
+
+def load_d2(raw_dir: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The sweeps of D2 and the checks that decide whether a sweep is usable (go/no-go, ID-3).
+
+    Returns ``(sweeps, checks)``. ``sweeps`` has one row per cell, cycle and ladder step (3.0, 2.9,
+    ..., 0.1 A) with the sample of the first block that belongs to it. ``checks`` has one row per
+    file: ``ladder`` is True when every step occurs exactly once and in order; ``I_dev_max_A`` is the
+    largest deviation of a step current from its set value; ``V_dev_*`` is the sweep voltage at the
+    hold current (interpolated) minus the mean of the 1000-sample hold that follows the sweep, V,
+    a test of whether the single-sample sweep is in steady state; ``steady`` is True when all of
+    them stay within D2_STEADY_TOL_V; ``usable`` = ``ladder`` and ``steady``.
+    """
+    sweeps, checks = [], []
+    for cell in D2_CELLS:
+        for cycle in D2_CYCLES:
+            df = pd.read_csv(Path(raw_dir) / D2_IV_DIR / cell / f"{cell}_{cycle}.csv")
+            blocks = _d2_blocks(df)
+            first = blocks[0]
+            current, voltage = first["current_A"].to_numpy(), first["voltage_V"].to_numpy()
+            hits = [np.flatnonzero(np.abs(current - step) < D2_STEP_TOL_A) for step in D2_LADDER_A]
+            ladder = all(h.size == 1 for h in hits) and bool(np.all(np.diff([h[0] for h in hits]) > 0))
+            row = {"source_id": "D2", "cell": cell, "cycle": cycle, "ladder": ladder, "I_dev_max_A": np.nan}
+            if ladder:
+                k = np.array([h[0] for h in hits])
+                sweeps.append(pd.DataFrame({"source_id": "D2", "cell": cell, "cycle": cycle,
+                                            "step": np.arange(1, k.size + 1), "I_set_A": D2_LADDER_A,
+                                            "I_A": current[k], "V_cell_V": voltage[k]}))
+                row["I_dev_max_A"] = float(np.max(np.abs(current[k] - D2_LADDER_A)))
+                order = np.argsort(current[k])
+                for hold, block in zip(D2_HOLD_A, blocks[1:5]):
+                    h = block.iloc[:D2_HOLD_SAMPLES]
+                    v_sweep = np.interp(h["current_A"].mean(), current[k][order], voltage[k][order])
+                    row[f"V_dev_{hold:g}A"] = float(v_sweep - h["voltage_V"].mean())
+            dev = [abs(v) for key, v in row.items() if key.startswith("V_dev")]
+            row["steady"] = bool(dev) and max(dev) <= D2_STEADY_TOL_V
+            row["usable"] = row["ladder"] and row["steady"]
+            checks.append(row)
+    return pd.concat(sweeps, ignore_index=True), pd.DataFrame(checks)
+
+
+def load_d2_author_fits(raw_dir: str | Path) -> pd.DataFrame:
+    """The authors' four-parameter fits (``Paper1_fit_4param.csv``): R_mem (Ω), α, i_0 (A),
+    I_lim (A) and RMSE (V) per cell and cycle; cycles named Initial, C1, ..., C8."""
+    return pd.read_csv(Path(raw_dir) / "Paper1_fit_4param.csv")
+
+
 def load_d1_impedance(raw_dir: str | Path) -> pd.DataFrame:
     """Resistances from the D1 impedance measurements, per cell.
 

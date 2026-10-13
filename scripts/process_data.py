@@ -37,9 +37,27 @@ def process_d1() -> None:
           f"{1e3 * noise.se_V.min():.2f}-{1e3 * noise.se_V.max():.2f} mV per cell")
 
 
+D2_RAW = RAW / "D2" / "extracted" / "Data_Deposit_JPS"
+
+
+def process_d2() -> None:
+    if not D2_RAW.exists():
+        print("D2 not downloaded (run scripts/fetch_data.py D2); skipped")
+        return
+    sweeps, checks = datasets.load_d2(D2_RAW)
+    sweeps.to_csv(PROCESSED / "D2_sweeps.csv", index=False, float_format="%.8g")
+    checks.to_csv(PROCESSED / "D2_checks.csv", index=False, float_format="%.6g")
+    datasets.load_d2_author_fits(D2_RAW).to_csv(PROCESSED / "D2_author_fits.csv", index=False)
+    dev = checks.filter(like="V_dev").abs().max(axis=1)
+    print(f"D2 sweeps: {checks['ladder'].sum()} of {len(checks)} files with the full ladder; "
+          f"largest sweep-hold difference {1e3 * dev.max():.1f} mV "
+          f"({1e3 * dev[checks['cycle'] == 'Initial'].max():.1f} mV for the initial curves)")
+
+
 def main() -> None:
     PROCESSED.mkdir(parents=True, exist_ok=True)
     process_d1()
+    process_d2()
 
 
 if __name__ == "__main__":
