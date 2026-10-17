@@ -30,6 +30,28 @@ def test_profile_of_a_linear_model_is_the_t_interval():
     assert sp.simplify(profiled - u**2 / M.inv()[0, 0]) == 0
 
 
+def test_profile_of_a_linear_function_and_its_penalty_form():
+    """DR-18: with S(β) = S_min + vᵀMv, v = β - β̂, minimising over v subject to gᵀv = d (the derived
+    quantity gᵀβ fixed at gᵀβ̂ + d) leaves S_min + d²/(gᵀM⁻¹g), the delta-method t interval; the
+    quadratic penalty w(gᵀv - d)² instead of the constraint leaves S_min + d²/(gᵀM⁻¹g + 1/w)."""
+    a, c, e = sp.symbols("a c e", positive=True)  # M = [[a, c], [c, e]]
+    g1, g2, d, lam, w = sp.symbols("g1 g2 d lambda w", real=True)
+    v1, v2 = sp.symbols("v1 v2", real=True)
+    M = sp.Matrix([[a, c], [c, e]])
+    g = sp.Matrix([g1, g2])
+    v = sp.Matrix([v1, v2])
+    q = (v.T * M * v)[0]
+    gMg = (g.T * M.inv() * g)[0]
+    # constrained minimum by a Lagrange multiplier
+    lagrange = q - lam * ((g.T * v)[0] - d)
+    sol = sp.solve([sp.diff(lagrange, v1), sp.diff(lagrange, v2), (g.T * v)[0] - d], [v1, v2, lam], dict=True)[0]
+    assert sp.simplify(q.subs(sol) - d**2 / gMg) == 0
+    # penalised minimum
+    penalised = q + w * ((g.T * v)[0] - d) ** 2
+    sol = sp.solve([sp.diff(penalised, v1), sp.diff(penalised, v2)], [v1, v2], dict=True)[0]
+    assert sp.simplify(penalised.subs(sol) - d**2 / (gMg + 1 / w)) == 0
+
+
 def test_delta_method_is_exact_for_linear_functions():
     """Var(gᵀθ) = gᵀ C g for any covariance C; the delta method linearises g(θ) to this form."""
     g1, g2, c11, c12, c22 = sp.symbols("g1 g2 c11 c12 c22", real=True)

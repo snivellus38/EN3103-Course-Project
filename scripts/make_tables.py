@@ -12,6 +12,8 @@
 * T-05_protocols_d1.tex       parameters of the fitting protocols for D1 (Module E, ID-3)
 * T-05_protocols_d9.tex, T-05_protocols_d2.tex  ground truth from D9 and the cell-to-cell spread of D2 (ID-3)
 * E-ID2_calibration.tex, E-ID2_reference.tex  in-silico study (ID-2; reads report/results/ID2_summary.csv)
+* D-WE14_d1.tex, D-WE14_d9.tex, D-WE15.tex  decomposition and temperature effect (WE-14, WE-15)
+* E-ID4_budget.tex, E-ID4_methods.tex  uncertainty budget (ID-4; reads report/results/ID4_*.csv)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -27,8 +29,8 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import (cell_model, datasets, fitting, ground_truth, identifiability, insilico, kinetics, mass_transport,
-                    ohmic, thermo)
+from elyzer import (cell_model, datasets, decomposition, fitting, ground_truth, identifiability, insilico, kinetics,
+                    mass_transport, ohmic, thermo)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -730,6 +732,213 @@ def table_t05_d2() -> str:
 
 
 RESULTS = ROOT / "report" / "results"
+CONTRIBUTION_TEX = {"E_rev": r"$\Erev$", "ohmic": r"$\etaohm$", "act": r"$\etaact$", "mt": r"$\etamt$",
+                    "act_mt": r"$\etaact + \etamt$", "anode": "anode", "cathode": "cathode", "V_cell": r"$V$"}
+
+
+def _mv(value: float, U: float, digits: int | None = None) -> str:
+    """value ± U in mV for a table cell (inputs in V): one decimal when U is below 1 mV, none otherwise;
+    the value alone when no uncertainty is assigned."""
+    if digits is None:
+        digits = 1 if 1e3 * U < 1 else 0
+    if U == 0:
+        return num(1e3 * value, f".{max(digits, 1)}f")
+    return f"${num(1e3 * value, f'.{digits}f').strip('$')} \\pm {1e3 * U:.{digits}f}$"
+
+
+def table_we14_d1() -> str:
+    """WE-14: the decomposition of D1 at 0.5, 1 and 2 A/cm² with the expanded uncertainties of the budget (ID-4)."""
+    b = pd.read_csv(RESULTS / "ID4_budget.csv").set_index(["curve", "i_A_cm2", "contribution"])
+    lines = []
+    for t in (40, 50, 60):
+        for i in decomposition.CURRENTS:
+            x = {k: b.loc[(t, i, k)] for k in ("E_rev", "ohmic", "act", "mt", "act_mt")}
+            loss = x["ohmic"]["value"] + x["act_mt"]["value"]
+            shares = " & ".join(f"{100 * x[k]['value'] / loss:.0f}" for k in ("ohmic", "act", "mt"))
+            cells = " & ".join(_mv(x[k]["value"], x[k]["U"]) for k in x)
+            label = f"{t}" if i == decomposition.CURRENTS[0] else ""
+            lines.append(f"{label} & {i:g} & {cells} & {shares} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{3pt}}
+  \caption{{Voltage-loss decomposition of the D1 stack \cite{{Chen2026Zenodo}} per cell (WE-14): reversible voltage,
+    ohmic, activation and transport (and unassigned) overpotentials and the sum of the last two, at 0.5, 1 and
+    \qty{{2}}{{\ampere\per\centi\metre\squared}}, with expanded uncertainties (\qty{{95}}{{\percent}}) from the budget of
+    \cref{{sec:methods-identifiability}}; the values of $\etaact$ and $\etamt$ are midpoints of the three model forms.
+    The last columns give the shares of the overpotential $V - \Erev$. Voltages in \unit{{\milli\volt}}.}}
+  \label{{tab:we14-d1}}
+  \begin{{tabular}}{{rrrrrrrrrr}}
+    \toprule
+    & & & & & & & \multicolumn{{3}}{{c}}{{Share of $V - \Erev$ (\%)}} \\
+    \cmidrule(lr){{8-10}}
+    $T$ (\unit{{\celsius}}) & $i$ (\unit{{\ampere\per\centi\metre\squared}}) & $\Erev$ & $\etaohm$ & $\etaact$ & $\etamt$ &
+      $\etaact + \etamt$ & ohmic & act. & transp. \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we14_d9() -> str:
+    """WE-14 for D9: the decomposition measured with the half-cells."""
+    br = decomposition.d9_breakdown(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    b = br.set_index(["T_C", "i_A_cm2", "contribution"])
+    lines = []
+    for i in decomposition.D9_CURRENTS:
+        for t in sorted(br["T_C"].unique()):
+            x = {k: b.loc[(t, i, k)] for k in ("E_rev", "ohmic", "anode", "cathode", "V_cell")}
+            share = 100 * x["cathode"]["value"] / (x["ohmic"]["value"] + x["anode"]["value"] + x["cathode"]["value"])
+            cells = " & ".join(_mv(x[k]["value"], x[k]["U"]) for k in x)
+            label = f"{i:g}" if t == br["T_C"].min() else ""
+            lines.append(f"{label} & {t:.0f} & {cells} & {share:.0f} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \caption{{Voltage-loss decomposition of the D9 cell measured with its half-cells \cite{{Buhre2024}} (WE-14):
+    reversible voltage for water-saturated gases at the inlet temperature, ohmic drop $i(\RARE + \RCRE)$, \ac{{hfr}}-free
+    overpotentials of the anode and of the cathode (activation, transport and catalyst-layer losses of each side of the
+    \ac{{re}}), and the measured cell voltage, which they add up to; expanded uncertainties are twice the published
+    standard deviations of duplicated measurements. The last column is the cathode share of $V - \Erev$. Voltages in
+    \unit{{\milli\volt}}.}}
+  \label{{tab:we14-d9}}
+  \begin{{tabular}}{{rrrrrrrr}}
+    \toprule
+    $i$ (\unit{{\ampere\per\centi\metre\squared}}) & $T$ (\unit{{\celsius}}) & $\Erev$ & Ohmic & Anode & Cathode & $V$ &
+      Cathode share (\%) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def _we15_frames():
+    forms = pd.read_csv(RESULTS / "ID4_forms.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    d1 = decomposition.temperature_effect(forms, eis.groupby("T_set_C").size())
+    br = decomposition.d9_breakdown(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    return d1, decomposition.d9_temperature_effect(br)
+
+
+def table_we15() -> str:
+    """WE-15: change of every contribution with temperature, D1 (40 → 60 °C) and D9 (30 → 80 °C)."""
+    d1, d9 = _we15_frames()
+    lines = [r"\multicolumn{7}{l}{D1 stack, 40 to \qty{60}{\celsius}} \\"]
+    for i in decomposition.CURRENTS:
+        x = d1[d1["i_A_cm2"] == i].set_index("contribution")
+        total = x.loc["E_rev", "value"] + x.loc["ohmic", "value"] + x.loc["act_mt", "value"]
+        cells = " & ".join(_mv(x.loc[k, "value"], x.loc[k, "U"]) for k in ("E_rev", "ohmic", "act", "mt", "act_mt"))
+        lines.append(f"\\quad {i:g} & {cells} & {num(1e3 * total, '.0f')} \\\\")
+    lines += [r"\addlinespace",
+              r"\multicolumn{7}{l}{D9 cell, 30 to \qty{80}{\celsius}: reversible voltage, ohmic, anode, cathode, --} \\"]
+    for i in decomposition.D9_CURRENTS:
+        x = d9[d9["i_A_cm2"] == i].set_index("contribution")
+        cells = " & ".join(_mv(x.loc[k, "value"], x.loc[k, "U"]) for k in ("E_rev", "ohmic", "anode", "cathode"))
+        lines.append(f"\\quad {i:g} & {cells} & -- & {num(1e3 * x.loc['V_cell', 'value'], '.0f')} \\\\")
+    body = "\n".join(lines)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Change of each contribution with temperature (WE-15) with expanded uncertainties (\qty{{95}}{{\percent}}):
+    for the D1 stack from 40 to \qty{{60}}{{\celsius}}, with the budget applied to the differences (columns: $\Erev$,
+    $\etaohm$, $\etaact$, $\etamt$ and $\etaact + \etamt$); for the D9 cell from 30 to \qty{{80}}{{\celsius}}, from the
+    half-cells (columns: $\Erev$, ohmic, anode and cathode). The last column is the change of the cell voltage.
+    Voltages in \unit{{\milli\volt}}.}}
+  \label{{tab:we15}}
+  \begin{{tabular}}{{lrrrrrr}}
+    \toprule
+    $i$ (\unit{{\ampere\per\centi\metre\squared}}) & $\Delta\Erev$ & $\Delta\etaohm$ & $\Delta\etaact$ & $\Delta\etamt$ &
+      $\Delta(\etaact + \etamt)$ & $\Delta V$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_id4_budget() -> str:
+    """ID-4: the components of the budget at 60 °C."""
+    b = pd.read_csv(RESULTS / "ID4_budget.csv")
+    b = b[b["curve"] == 60].set_index(["i_A_cm2", "contribution"])
+    lines = []
+    for i in decomposition.CURRENTS:
+        for k in ("E_rev", "ohmic", "act", "mt", "act_mt"):
+            x = b.loc[(i, k)]
+            comps = " & ".join(f"{1e3 * x[c]:.1f}" for c in ("u_param", "u_model", "u_temperature", "u_hfr_treatment",
+                                                            "u_hfr_scatter", "u_c"))
+            dof = r"$\infty$" if x["dof_eff"] > 1e6 else f"{x['dof_eff']:.0f}"
+            label = f"{i:g}" if k == "E_rev" else ""
+            lines.append(f"{label} & {CONTRIBUTION_TEX[k]} & {comps} & {dof} & {1e3 * x['U']:.1f} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Uncertainty budget of the D1 decomposition at \qty{{60}}{{\celsius}} (ID-4): standard uncertainties from the
+    parameters (largest of covariance, bootstrap and profile likelihood over the forms), the model form (range of the
+    forms), the definition of the cell temperature, the treatment of the \ac{{hfr}} and its scatter; their combination
+    $u_{{\mathrm c}}$, the effective degrees of freedom $\nu_{{\mathrm{{eff}}}}$ and the expanded uncertainty $U$
+    (\qty{{95}}{{\percent}}). All in \unit{{\milli\volt}} except $\nu_{{\mathrm{{eff}}}}$.}}
+  \label{{tab:id4-budget}}
+  \begin{{tabular}}{{rlrrrrrrrr}}
+    \toprule
+    $i$ (\unit{{\ampere\per\centi\metre\squared}}) & & Parameter & Model form & Temperature & \ac{{hfr}} treatment &
+      \ac{{hfr}} scatter & $u_{{\mathrm c}}$ & $\nu_{{\mathrm{{eff}}}}$ & $U$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_id4_methods() -> str:
+    """ID-4: covariance, bootstrap and profile-likelihood intervals of the contributions at 2 A/cm²."""
+    f = pd.read_csv(RESULTS / "ID4_forms.csv")
+    f = f[(f["variant"] == "reference") & (f["i_A_cm2"] == 2.0) & f["contribution"].isin(["act", "mt", "act_mt"])]
+    lines = []
+    for t in (40, 50, 60):
+        for form in decomposition.FORMS:
+            for k in ("act", "mt", "act_mt"):
+                x = f[(f["curve"] == t) & (f["form"] == form) & (f["contribution"] == k)].iloc[0]
+                v = 1e3 * x["value"]
+                label_c = f"{t}" if form == "2a" and k == "act" else ""
+                label_f = form if k == "act" else ""
+                lines.append(f"{label_c} & {label_f} & {CONTRIBUTION_TEX[k]} & {num(v, '.1f')} & {1e3 * x['hw_cov']:.1f} & "
+                             f"{num(1e3 * x['boot_low'] - v, '.1f')}, {num(1e3 * x['boot_high'] - v, '+.1f')} & "
+                             f"{num(1e3 * x['prof_low'] - v, '.1f')}, {num(1e3 * x['prof_high'] - v, '+.1f')} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \caption{{Parameter intervals of the contributions at \qty{{2}}{{\ampere\per\centi\metre\squared}} for each model form
+    and temperature of D1 (ID-4): value, half-width of the \qty{{95}}{{\percent}} interval from the covariance (delta
+    method), and the ends of the residual-bootstrap percentile interval ({decomposition.N_BOOT} replicates) and of the
+    profile-likelihood interval relative to the value. Voltages in \unit{{\milli\volt}}.}}
+  \label{{tab:id4-methods}}
+  \begin{{tabular}}{{rllrrrr}}
+    \toprule
+    $T$ (\unit{{\celsius}}) & Form & & Value & Covariance $\pm$ & Bootstrap & Profile \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 ID2_QUANTITY_TEX = {
     "b": r"$b$", "log10_i0": r"$\log_{10}\iO$", "log10_i0_ref": r"$\log_{10}\iO$", "Ea_kJ": r"$\Ea$",
     "R_ohm": r"$\RO$", "R_mt": r"$\Rmt$", "q_mt": r"$1/\ic$", "eta_kinetic": r"$\eta_{\mathrm{kin}}$",
@@ -843,6 +1052,11 @@ def main() -> None:
         "T-05_protocols_d2.tex": table_t05_d2(),
         "E-ID2_calibration.tex": table_id2_calibration(),
         "E-ID2_reference.tex": table_id2_reference(),
+        "D-WE14_d1.tex": table_we14_d1(),
+        "D-WE14_d9.tex": table_we14_d9(),
+        "D-WE15.tex": table_we15(),
+        "E-ID4_budget.tex": table_id4_budget(),
+        "E-ID4_methods.tex": table_id4_methods(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

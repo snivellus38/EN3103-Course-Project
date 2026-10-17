@@ -5,7 +5,10 @@
                residual variance and J a central-difference Jacobian at the optimum.
 * ``profile``  profile likelihood of one parameter: the residual sum of squares with that
                parameter fixed and the others refitted, and the interval where it stays below the
-               threshold S_min [1 + F(1, n - p)/(n - p)] (Bates & Watts 1988).
+               threshold S_min [1 + F(1, n - p)/(n - p)] (Bates & Watts 1988); ``profile_derived``
+               does the same for a function of the parameters, such as a loss contribution.
+* ``derived``  delta-method uncertainty of a function of the parameters.
+* ``bootstrap`` residual bootstrap of the parameters and of functions of them (Efron & Tibshirani 1993).
 
 Residuals are unweighted (independent errors of equal variance). A parameter that ends at one of
 its bounds, or that has no influence on the residuals there (the curvature of a transport term
@@ -245,6 +248,12 @@ def profile(result: FitResult, data: pd.DataFrame, name: str, grid=None, level: 
             x = res.x
             ssr[g] = 2 * res.cost
     threshold = profile_ssr_threshold(result.ssr, result.n, result.p, level)
+    return Profile(name, grid, ssr, float(threshold), _crossings(grid, ssr, threshold, centre))
+
+
+def _crossings(grid: np.ndarray, ssr: np.ndarray, threshold: float, centre: int) -> tuple[float, float]:
+    """Where the profile crosses the threshold on either side of the grid point ``centre``, by linear
+    interpolation; NaN where it stays below the threshold up to the end of the grid."""
     inside = ssr <= threshold
     bounds = []
     for side in (-1, 1):
@@ -258,4 +267,66 @@ def profile(result: FitResult, data: pd.DataFrame, name: str, grid=None, level: 
                 break
             prev = g
         bounds.append(edge)
-    return Profile(name, grid, ssr, float(threshold), (bounds[0], bounds[1]))
+    return bounds[0], bounds[1]
+
+
+PENALTY = 1e4  # w u_g²/s² of the constraint penalty in profile_derived (relative error 1/PENALTY)
+
+
+def profile_derived(result: FitResult, data: pd.DataFrame, func, grid=None, level: float = 0.95, span: float = 4.0,
+                    n_grid: int = 41, name: str = "derived") -> Profile:
+    """Profile likelihood of a derived quantity g(θ) (DR-18): the smallest residual sum of squares
+    subject to g(θ) = c on a grid of c, with the threshold of a single parameter.
+
+    The constraint is imposed by the penalty w (g(θ) - c)² with w = PENALTY s²/u_g², where s² is the
+    residual variance and u_g the delta-method standard uncertainty of g; for a model that is linear
+    in its parameters this changes the profile statistic by the relative amount 1/PENALTY (DR-18).
+    The default grid spans ±``span`` u_g around the estimate.
+    """
+    g0, u_g, _ = derived(result, func)
+    if not u_g > 0:
+        raise ValueError("the quantity does not depend on the free parameters")
+    cols = columns(data)
+    V = cols["V_cell_V"]
+    grid = g0 + span * u_g * np.linspace(-1.0, 1.0, n_grid) if grid is None else np.asarray(grid, dtype=float)
+    sqrt_w = np.sqrt(PENALTY * result.ssr / result.dof) / u_g
+    ssr = np.full(grid.size, np.nan)
+    centre = int(np.argmin(np.abs(grid - g0)))
+    for direction in (range(centre, grid.size), range(centre - 1, -1, -1)):
+        x = result.values.copy()
+        for g in direction:
+            def residuals(theta, c=grid[g]):
+                return np.append(result.model.predict(theta, cols, result.curves) - V, sqrt_w * (func(theta) - c))
+            res = least_squares(residuals, np.clip(x, result.lower, result.upper), bounds=(result.lower, result.upper),
+                                x_scale="jac", xtol=1e-14, ftol=1e-14, gtol=1e-14)
+            x = res.x
+            ssr[g] = float(np.sum((result.model.predict(x, cols, result.curves) - V) ** 2))
+    threshold = profile_ssr_threshold(result.ssr, result.n, result.p, level)
+    return Profile(name, grid, ssr, float(threshold), _crossings(grid, ssr, threshold, centre))
+
+
+def bootstrap(result: FitResult, data: pd.DataFrame, funcs: dict | None = None, n_boot: int = 1000, seed: int = 0,
+              tol: float = 1e-10) -> dict:
+    """Residual bootstrap (DR-18): refit the model to V̂ + e*, where e* is drawn with replacement from the
+    residuals e = V - V̂ scaled by sqrt(N/(N - p)), starting from the estimate. Returns the refitted
+    parameters under the key "theta" (shape (n_boot, p)) and, for every key of ``funcs``, the
+    function of each refitted parameter vector; a refit that fails gives NaN."""
+    rng = np.random.default_rng(seed)
+    cols = columns(data)
+    fitted = result.model.predict(result.values, cols, result.curves)
+    e = -result.residuals * np.sqrt(result.n / result.dof)
+    funcs = funcs or {}
+    thetas = np.full((n_boot, result.p), np.nan)
+    out = {key: np.full(n_boot, np.nan) for key in funcs}
+    d = data.copy()
+    for k in range(n_boot):
+        d["V_cell_V"] = fitted + rng.choice(e, size=e.size, replace=True)
+        try:
+            r = fit(result.model, d, x0=result.values, n_starts=1, tol=tol)
+        except (ValueError, np.linalg.LinAlgError):
+            continue
+        thetas[k] = r.values
+        for key, f in funcs.items():
+            out[key][k] = f(r.values)
+    out["theta"] = thetas
+    return out

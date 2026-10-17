@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import (cell_model, datasets, fitting, ground_truth, identifiability, insilico, kinetics, mass_transport,
-                    ohmic, thermo)
+from elyzer import (cell_model, datasets, decomposition, fitting, ground_truth, identifiability, insilico, kinetics,
+                    mass_transport, ohmic, thermo)
 from elyzer.constants import FARADAY, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -711,10 +711,125 @@ def ground_truth_values() -> dict[str, str]:
     return out
 
 
+CONTRIBUTION_WORDS = {"E_rev": "Erev", "ohmic": "Ohm", "act": "Act", "mt": "Mt", "act_mt": "ActMt",
+                      "anode": "Anode", "cathode": "Cathode", "V_cell": "Cell"}
+CURRENT_WORDS = {0.5: "Half", 1.0: "One", 2.0: "Two", 4.0: "Four"}
+D9_WORDS = {30.0: "Thirty", 80.0: "Eighty"}
+
+
+def _mv_pair(out: dict, key: str, value: float, U: float) -> None:
+    """Value and expanded uncertainty in mV, with one decimal when U is below 1 mV."""
+    digits = 1 if 1e3 * U < 1 else 0
+    out[key] = f"{1e3 * value:.{digits}f}"
+    out[f"{key}U"] = f"{1e3 * U:.{digits}f}"
+
+
+def budget_values() -> dict[str, str]:
+    """ID-4, WE-14 and WE-15 (slice 3d): the decomposition of D1 with its budget, the D9 breakdown and the
+    temperature effects."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    data = cell_model.d1_fit_data(pol, eis)
+    forms = pd.read_csv(RESULTS / "ID4_forms.csv")
+    b = pd.read_csv(RESULTS / "ID4_budget.csv")
+    bi = b.set_index(["curve", "i_A_cm2", "contribution"])
+    out: dict[str, str] = {"DecBootN": f"{decomposition.N_BOOT}"}
+    for (c, i, k), x in bi.iterrows():
+        _mv_pair(out, f"Bud{CONTRIBUTION_WORDS[k]}{CURRENT_WORDS[i]}{WORDS[c]}", x["value"], x["U"])
+    for c in (40, 60):
+        for k in ("act", "mt"):
+            x = bi.loc[(c, 2.0, k)]
+            out[f"Bud{CONTRIBUTION_WORDS[k]}LowTwo{WORDS[c]}"] = f"{1e3 * x['low_form']:.0f}"
+            out[f"Bud{CONTRIBUTION_WORDS[k]}HighTwo{WORDS[c]}"] = f"{1e3 * x['high_form']:.0f}"
+    split = b[b["contribution"].isin(["act", "mt"])]
+    share = split["u_model"] ** 2 / split["u_c"] ** 2
+    out["BudModelShareMin"], out["BudModelShareMax"] = _pct(share.min()), _pct(share.max())
+    _range(out, "BudActMtU", 1e3 * b.loc[b["contribution"] == "act_mt", "U"], ".0f")
+    _range(out, "BudActU", 1e3 * b.loc[b["contribution"] == "act", "U"], ".0f")
+    out["BudUTempMax"] = f"{1e3 * split['u_temperature'].max():.0f}"
+    out["BudUHfrMax"] = f"{1e3 * split['u_hfr_treatment'].max():.0f}"
+    out["BudUParamMax"] = f"{1e3 * split['u_param'].max():.0f}"
+    # agreement of the three parameter-interval methods
+    ref = forms[(forms["variant"] == "reference") & forms["contribution"].isin(["act", "mt", "act_mt"])]
+    ratios = []
+    for lo, hi in (("boot_low", "boot_high"), ("prof_low", "prof_high")):
+        ratios += list(np.maximum(ref["value"] - ref[lo], ref[hi] - ref["value"]) / ref["hw_cov"])
+    out["BudMethRatioMin"], out["BudMethRatioMax"] = f"{min(ratios):.2f}", f"{max(ratios):.2f}"
+    for forms_, word in ((("2a", "2c"), "TwoaTwoc"), (("2b",), "Twob")):
+        sub = ref[ref["form"].isin(forms_)]
+        dev = [np.abs(np.maximum(sub["value"] - sub[lo], sub[hi] - sub["value"]) / sub["hw_cov"] - 1).max()
+               for lo, hi in (("boot_low", "boot_high"), ("prof_low", "prof_high"))]
+        out[f"BudMethDev{word}"] = f"{100 * max(dev):.0f}"
+    # closure against the measured voltage (linear extrapolation beyond the last point) and the midpoints
+    wide = b.pivot_table(index=["curve", "i_A_cm2"], columns="contribution", values="value")
+    closure, mid = [], []
+    for (c, i), row in wide.iterrows():
+        g = data[data["curve"] == c].sort_values("i_A_cm2")
+        x, v = g["i_A_cm2"].to_numpy(), g["V_cell_V"].to_numpy()
+        v_i = np.interp(i, x, v) if i <= x[-1] else v[-1] + (v[-1] - v[-2]) / (x[-1] - x[-2]) * (i - x[-1])
+        closure.append(abs(row["E_rev"] + row["ohmic"] + row["act_mt"] - v_i))
+        mid.append(abs(row["act"] + row["mt"] - row["act_mt"]))
+    out["BudClosureMax"] = f"{1e3 * max(closure):.1f}"
+    out["BudMidSumMax"] = f"{1e3 * max(mid):.0f}"
+    loss = wide["ohmic"] + wide["act_mt"]
+    for i, word in ((0.5, "Half"), (2.0, "Two")):
+        for k in ("ohmic", "act", "mt"):
+            s = (wide[k] / loss).xs(i, level="i_A_cm2")
+            _range(out, f"BudShare{CONTRIBUTION_WORDS[k]}{word}", 100 * s, ".0f")
+    # the three forms: residuals, and the two-electrode form against D9
+    cathode = cell_model.d9_cathode(datasets.load_d9_exchange_current(D9))
+    k9 = kinetics.d9_half_cell_kinetics(datasets.load_d9_kinetics(D9))
+    rms = {f: [] for f in decomposition.FORMS}
+    d_i0, b_a, r_lin = [], [], []
+    for c in (40, 50, 60):
+        g = fitting.curve_data(data, c)
+        for f, model in decomposition.FORMS.items():
+            r = fitting.fit(model, g)
+            rms[f].append(1e3 * r.rms)
+            if f == "2c":
+                T = float(g["T_K"].mean())
+                d_i0.append(abs(r.value("log10_i0_c") - float(cathode.log10_i0(T))))
+                b_a.append(1e3 * r.value("b"))
+                r_lin.append(1e3 * r.value("R_mt"))
+    for f, word in (("2a", "Twoa"), ("2b", "Twob"), ("2c", "Twoc")):
+        _range(out, f"BudRms{word}", rms[f], ".2f" if f == "2c" else ".1f")
+    out["BudTwocIzeroDevMax"] = f"{max(d_i0):.2f}"
+    _range(out, "BudTwocBa", b_a, ".0f")
+    _range(out, "BudTwocRlin", r_lin, ".0f")
+    _range(out, "BudBanodeDNine", 1e3 * k9["b_oer_V_dec"], ".0f")
+    # D9 breakdown
+    br = decomposition.d9_breakdown(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    w9 = br.pivot_table(index=["T_C", "i_A_cm2"], columns="contribution", values="value")
+    share9 = w9["cathode"] / (w9["ohmic"] + w9["anode"] + w9["cathode"])
+    for i in (1.0, 4.0):
+        _range(out, f"BudDNineCathShare{CURRENT_WORDS[i]}", 100 * share9.xs(i, level="i_A_cm2"), ".0f")
+    closure9 = (w9[["E_rev", "ohmic", "anode", "cathode"]].sum(axis=1) - w9["V_cell"]).abs().max()
+    out["BudDNineClosureMax"] = f"{1e3 * closure9:.2f}"
+    # temperature effects (WE-15)
+    d1 = decomposition.temperature_effect(forms, eis.groupby("T_set_C").size())
+    for _, x in d1.iterrows():
+        _mv_pair(out, f"Te{CONTRIBUTION_WORDS[x['contribution']]}{CURRENT_WORDS[x['i_A_cm2']]}", x["value"], x["U"])
+    for i in decomposition.CURRENTS:
+        x = d1[d1["i_A_cm2"] == i].set_index("contribution")
+        out[f"TeCell{CURRENT_WORDS[i]}"] = f"{1e3 * (x.loc['E_rev', 'value'] + x.loc['ohmic', 'value'] + x.loc['act_mt', 'value']):.0f}"
+    for k in ("act", "mt"):
+        x = d1[d1["contribution"] == k]
+        _range(out, f"Te{CONTRIBUTION_WORDS[k]}", 1e3 * x["value"], ".0f")
+        _range(out, f"Te{CONTRIBUTION_WORDS[k]}U", 1e3 * x["U"], ".0f")
+    d9 = decomposition.d9_temperature_effect(br)
+    for k in ("anode", "cathode"):
+        _range(out, f"TeDNine{CONTRIBUTION_WORDS[k]}", 1e3 * d9.loc[d9["contribution"] == k, "value"], ".0f")
+    for _, x in d9.iterrows():
+        key = f"TeDNine{CONTRIBUTION_WORDS[x['contribution']]}{CURRENT_WORDS[x['i_A_cm2']]}"
+        out[key] = f"{1e3 * x['value']:.0f}"
+        out[f"{key}U"] = f"{1e3 * x['U']:.0f}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
               **mass_transport_values(), **identifiability_values(), **decomposition_values(),
-              **insilico_values(), **ground_truth_values()}
+              **insilico_values(), **ground_truth_values(), **budget_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

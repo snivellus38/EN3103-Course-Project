@@ -8,8 +8,9 @@
 * Combination of standard uncertainties with the Welch-Satterthwaite formula.
 * Homogeneity of estimates from several cells against their standard errors (Cochran's Q, ID-3).
 
-The in-silico study (ID-2) is in ``insilico``; parameter estimation, the delta method and the
-profile likelihood are in ``fitting``.
+The in-silico study (ID-2) is in ``insilico``, the ground-truth tests (ID-3) in ``ground_truth`` and
+the uncertainty budget (ID-4) in ``decomposition``; parameter estimation, the delta method, the
+profile likelihood and the bootstrap are in ``fitting``.
 """
 
 from __future__ import annotations

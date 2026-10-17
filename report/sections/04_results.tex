@@ -351,11 +351,98 @@ high current density.
 
 \subsection{Voltage-loss decomposition of the PEM stack}
 \label{sec:results-decomposition}
-\todo[inline]{M3 (WE-14).}
+
+\Cref{fig:F10} and \cref{tab:we14-d1} decompose the voltage of the D1 stack at 0.5, 1 and
+\qty{2}{\ampere\per\centi\metre\squared} (WE-14).
+The three model forms that use the \ac{hfr} described the curves with root-mean-square residuals of
+\qtyrange{\BudRmsTwoaMin}{\BudRmsTwoaMax}{\milli\volt} (2a), \qtyrange{\BudRmsTwobMin}{\BudRmsTwobMax}{\milli\volt} (2b)
+and \qtyrange{\BudRmsTwocMin}{\BudRmsTwocMax}{\milli\volt} (2c), against a scatter of the averaged points of
+\qtyrange{\DOneNoiseMin}{\DOneNoiseMax}{\milli\volt}.
+At \qty{2}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius}, the reversible voltage is
+\qty{\BudErevTwoSixty +- \BudErevTwoSixtyU}{\milli\volt}, the ohmic loss
+\qty{\BudOhmTwoSixty +- \BudOhmTwoSixtyU}{\milli\volt}, and the remaining \ac{hfr}-free overpotential
+\qty{\BudActMtTwoSixty +- \BudActMtTwoSixtyU}{\milli\volt} (\qty{95}{\percent} intervals).
+These three are known to within a few millivolts at every temperature and current density (the last to
+$\pm$\qtyrange{\BudActMtUMin}{\BudActMtUMax}{\milli\volt}), and they add up to the measured voltage to within
+\qty{\BudClosureMax}{\milli\volt}.
+The split of the \ac{hfr}-free overpotential is not determined.
+At \qty{2}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius} the forms place the activation overpotential between
+\qty{\BudActLowTwoSixty}{\milli\volt} and \qty{\BudActHighTwoSixty}{\milli\volt} and the transport term between
+\qty{\BudMtLowTwoSixty}{\milli\volt} and \qty{\BudMtHighTwoSixty}{\milli\volt}, so that the budget gives
+$\etaact = \qty{\BudActTwoSixty +- \BudActTwoSixtyU}{\milli\volt}$ and $\etamt = \qty{\BudMtTwoSixty +- \BudMtTwoSixtyU}{\milli\volt}$;
+the model-form component accounts for \qtyrange{\BudModelShareMin}{\BudModelShareMax}{\percent} of the variance of both
+(\cref{tab:id4-budget}).
+At \qty{2}{\ampere\per\centi\metre\squared} the ohmic loss takes \qtyrange{\BudShareOhmTwoMin}{\BudShareOhmTwoMax}{\percent}
+of the overpotential $V - \Erev$, the activation overpotential \qtyrange{\BudShareActTwoMin}{\BudShareActTwoMax}{\percent}
+and the transport term \qtyrange{\BudShareMtTwoMin}{\BudShareMtTwoMax}{\percent}, the last two with the uncertainties above;
+at \qty{0.5}{\ampere\per\centi\metre\squared} the activation overpotential takes
+\qtyrange{\BudShareActHalfMin}{\BudShareActHalfMax}{\percent}.
+
+The two-electrode form, the only one that describes the curves at the scatter of the points, offers a physical
+reading of this ambiguity.
+Its anodic Tafel slope, \qtyrange{\BudTwocBaMin}{\BudTwocBaMax}{\milli\volt\per\decade}, is that of the D9 anode
+(\qtyrange{\BudBanodeDNineMin}{\BudBanodeDNineMax}{\milli\volt\per\decade}), and its freely fitted exchange current
+density of the hydrogen evolution reaction differs from the published value of D9 at the same temperature by at most
+\num{\BudTwocIzeroDevMax} decades.
+In this form the hydrogen evolution reaction carries the curvature that the one-electrode forms assign to transport,
+and the linear term becomes negative, \qtyrange{\BudTwocRlinMin}{\BudTwocRlinMax}{\milli\ohm\centi\metre\squared}: the
+electrode terms account for more than the whole \ac{hfr}-free overpotential at high current density.
+This points either to a cathodic term that the Butler--Volmer form with $\alphac = 0.5$ overestimates there, as the
+cathode half-cell of D9 indicates (\cref{sec:results-mt}), or to a steady-state resistance below the \ac{hfr}, as the
+polarization-only fits suggested (\cref{sec:results-identifiability}).
+The polarization curve and the \ac{hfr} cannot decide between these readings; the D9 half-cells, in which the cathode
+carries \qtyrange{\DNineGtCathFourPctMin}{\DNineGtCathFourPctMax}{\percent} of the \ac{hfr}-free overpotential at
+\qty{4}{\ampere\per\centi\metre\squared}, show that a cathodic contribution of this size is realistic.
+The decomposition of D9 measured with its half-cells (\cref{tab:we14-d9}) closes on the measured cell voltage to within
+\qty{\BudDNineClosureMax}{\milli\volt}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-10_loss_breakdown}
+  \caption{Voltage-loss decomposition of the D1 stack \cite{Chen2026Zenodo} (WE-14): the overpotential $V - \Erev$
+    split into the ohmic loss $i\RHF$, the activation overpotential and the transport (and unassigned) term at the
+    midpoint of the three model forms (2a, 2b, 2c); the grey band is the range of the forms for the boundary between
+    activation and transport, the error bars the \qty{95}{\percent} intervals of the activation overpotential from the
+    uncertainty budget, and the markers the measured points.}
+  \label{fig:F10}
+\end{figure}
 
 \subsection{Temperature dependence}
 \label{sec:results-temperature}
-\todo[inline]{M3 (WE-15).}
+
+Between 40 and \qty{60}{\celsius} the voltage of the D1 stack fell by \qtylist{\TeCellHalf;\TeCellOne;\TeCellTwo}{\milli\volt}
+at 0.5, 1 and \qty{2}{\ampere\per\centi\metre\squared} (WE-15; \cref{fig:F11}a, \cref{tab:we15}).
+The reversible voltage contributed \qty{\TeErevTwo +- \TeErevTwoU}{\milli\volt} at every current density, the ohmic loss
+\qty{\TeOhmHalf +- \TeOhmHalfU}{\milli\volt}, \qty{\TeOhmOne +- \TeOhmOneU}{\milli\volt} and
+\qty{\TeOhmTwo +- \TeOhmTwoU}{\milli\volt}, and the \ac{hfr}-free overpotential
+\qty{\TeActMtHalf +- \TeActMtHalfU}{\milli\volt}, \qty{\TeActMtOne +- \TeActMtOneU}{\milli\volt} and
+\qty{\TeActMtTwo +- \TeActMtTwoU}{\milli\volt}.
+From \qty{1}{\ampere\per\centi\metre\squared} upwards the ohmic loss is therefore the contribution that changes most,
+whereas at \qty{0.5}{\ampere\per\centi\metre\squared} the three change by similar amounts.
+How the change of the \ac{hfr}-free overpotential divides between activation and transport is not determined: the
+changes of both, \qtyrange{\TeActMin}{\TeActMax}{\milli\volt} and \qtyrange{\TeMtMin}{\TeMtMax}{\milli\volt}, carry
+expanded uncertainties of \qtyrange{\TeActUMin}{\TeActUMax}{\milli\volt}.
+
+The half-cells of D9 resolve this division over \qtyrange{30}{80}{\celsius} (\cref{fig:F11}b).
+The reversible voltage fell by \qty{\TeDNineErevOne}{\milli\volt}, the ohmic loss by
+\qtylist{\TeDNineOhmHalf;\TeDNineOhmOne;\TeDNineOhmTwo;\TeDNineOhmFour}{\milli\volt} at 0.5, 1, 2 and
+\qty{4}{\ampere\per\centi\metre\squared}, and the \ac{hfr}-free overpotentials of the anode and the cathode by
+\qtyrange{\TeDNineAnodeMin}{\TeDNineAnodeMax}{\milli\volt} and \qtyrange{\TeDNineCathodeMin}{\TeDNineCathodeMax}{\milli\volt}
+(expanded uncertainties of \qty{\TeDNineAnodeOneU}{\milli\volt} and \qty{\TeDNineCathodeOneU}{\milli\volt}).
+The ohmic loss again changes most from \qty{1}{\ampere\per\centi\metre\squared} upwards, while at
+\qty{0.5}{\ampere\per\centi\metre\squared} the reversible voltage does; the cathode changes as much as the anode,
+although its overpotential is several times smaller.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-11_temperature_effect}
+  \caption{Change of each contribution with temperature (WE-15), with \qty{95}{\percent} intervals.
+    (a) D1 stack \cite{Chen2026Zenodo} from 40 to \qty{60}{\celsius}, from the uncertainty budget applied to the
+    differences; the activation and transport terms are not determined separately, their sum is.
+    (b) D9 cell \cite{Buhre2024} from 30 to \qty{80}{\celsius}, from the half-cells, with the \ac{hfr}-free
+    overpotentials of the anode and the cathode.}
+  \label{fig:F11}
+\end{figure}
 
 \subsection{Identifiability and uncertainty of the loss contributions}
 \label{sec:results-identifiability}
@@ -576,7 +663,20 @@ With a saturating transport term (1b), a parameter ended at a bound for \num{\DT
 
 \input{tables/generated/T-05_protocols_d2}
 
-\todo[inline]{M3 (slice 3d): uncertainty budget of the loss contributions (ID-4).}
+The uncertainty budget of the D1 decomposition (ID-4; \cref{tab:id4-budget}) shows what each source contributes.
+The parameter intervals from the covariance agreed with those of the bootstrap and of the profile likelihood of each
+contribution, whose half-widths were \numrange{\BudMethRatioMin}{\BudMethRatioMax} times as large
+(\cref{tab:id4-methods}), and the parameter component reached at most \qty{\BudUParamMax}{\milli\volt}.
+The data components were of similar size: the definition of the cell temperature contributed at most
+\qty{\BudUTempMax}{\milli\volt} and the treatment of the \ac{hfr} at most \qty{\BudUHfrMax}{\milli\volt} (standard
+uncertainties).
+The model form dominated the activation and transport overpotentials, with \qtyrange{\BudModelShareMin}{\BudModelShareMax}{\percent}
+of their variance and expanded uncertainties of up to $\pm\qty{\BudActUMax}{\milli\volt}$, whereas their sum is known to
+$\pm$\qtyrange{\BudActMtUMin}{\BudActMtUMax}{\milli\volt}.
+Every contribution thus has a \qty{95}{\percent} interval, but from the polarization curve and the \ac{hfr} only the
+reversible voltage, the ohmic loss and the \ac{hfr}-free overpotential are determined to within a few millivolts; the
+division of the last into activation and transport requires half-cell data or an independent description of the
+cathode, as the structural, in-silico and ground-truth results above anticipate.
 
 \subsection{Energy consumption, efficiency and heat generation}
 \label{sec:results-energy}

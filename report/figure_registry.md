@@ -21,8 +21,8 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-07 | Tafel analysis: D1 HFR-free overpotential; D9 anode vs full cell at 80 °C; D9 Arrhenius plot of i0 | `make_figures.py` → `F-07_tafel_analysis` | D1, D9; WE-06 | §4.3 | Core | draft |
 | F-08 | Error map: Tafel, asinh and linear forms vs Butler–Volmer | `make_figures.py` → `F-08_kinetic_approximations` | WE-05 | App. F | Core | draft |
 | F-09 | Remainder after the Tafel extrapolation: D1 with the best shape class and prediction band; D9 at 80 °C split into cell, anode and cathode side; Akaike weights of the three shape classes | `make_figures.py` → `F-09_mass_transport_remainder` | D1, D9; WE-11 | §4.4 | Core | draft |
-| F-10 | Stacked voltage-loss breakdown vs i with uncertainty bands | — | WE-14 | §4.5 | Core (P1) | candidate |
-| F-11 | Loss shares at 0.5/1/2 A cm⁻² across 40/50/60 °C | — | WE-15 | §4.6 | Core | candidate |
+| F-10 | Overpotential breakdown of D1 vs i at 40/50/60 °C (ohmic, activation, transport) at the midpoint of the model forms, with the range of the forms for the activation/transport boundary and 95 % intervals | `run_budget.py` → `make_figures.py` → `F-10_loss_breakdown` | D1; WE-14, ID-4 | §4.5 | Core (P1) | draft |
+| F-11 | Change of each contribution with temperature with 95 % intervals: D1 40 → 60 °C at 0.5/1/2 A cm⁻², D9 30 → 80 °C at 0.5/1/2/4 A cm⁻² (shares in D-WE14a) | `make_figures.py` → `F-11_temperature_effect` | D1, D9; WE-15 | §4.6 | Core | draft |
 | F-12 | Profile likelihoods (R_Ω of 1a/1b, Tafel slope of 2a/2b) and correlation matrices (1b, 2b, 3a) of the fitting protocols, D1 | `make_figures.py` → `F-12_profiles_correlations` | D1; ID-3 | §4.7 | Core (P1) | draft |
 | F-13 | Coverage of the 95 % intervals (colour class) and RMSE (numbers) of R_Ω, the anode, the total activation and the transport overpotential, per protocol (1a–3c, half-cells) and design (current range, point density, voltage noise only) | `run_insilico.py` → `make_figures.py` → `F-13_insilico_coverage` | synthetic; ID-2 | §4.7 | Core (P1) | draft |
 | F-14 | Inferred vs measured: R_Ω from polarization-only fits vs the measured HFR (D1, D9; profile intervals); Tafel slope of full-cell fits vs the anode half-cell (D9) | `make_figures.py` → `F-14_inferred_vs_measured` | D1, D9; ID-3 | §4.7 | Core (P1) | draft |
@@ -60,5 +60,10 @@ equivalent).
 | D-WE11a | Shape classes fitted to the D1 remainder: parameters, RMS, AICc and BIC with weights | `make_tables.py` → `D-WE11_d1_forms.tex` | App. D | draft |
 | D-WE11b | D1 remainder at 0.5/1/2 A cm⁻² with prediction intervals; sensitivity to the Tafel range and the HFR treatment | `make_tables.py` → `D-WE11_d1_values.tex` | App. D | draft |
 | D-WE11c | D9 cell remainder, anode remainder and cathode side; HER bound at 4 A cm⁻² | `make_tables.py` → `D-WE11_d9.tex` | App. D | draft |
+| D-WE14a | D1 decomposition at 0.5/1/2 A cm⁻² and 40/50/60 °C with 95 % intervals and loss shares | `make_tables.py` → `D-WE14_d1.tex` | App. D | draft |
+| D-WE14b | D9 decomposition measured with the half-cells at 0.5/1/2/4 A cm⁻², 30–80 °C | `make_tables.py` → `D-WE14_d9.tex` | App. D | draft |
+| D-WE15 | Change of each contribution with temperature (D1, D9) with 95 % intervals | `make_tables.py` → `D-WE15.tex` | App. D | draft |
+| E-ID4a | Uncertainty budget at 60 °C by source | `make_tables.py` → `E-ID4_budget.tex` | App. E | draft |
+| E-ID4b | Covariance, bootstrap and profile intervals of the contributions at 2 A cm⁻² | `make_tables.py` → `E-ID4_methods.tex` | App. E | draft |
 | E-ID2a | Calibration of the covariance intervals: coverage per protocol and parameter with correctly specified models (ID-2, part A) | `make_tables.py` → `E-ID2_calibration.tex` | App. E | draft |
 | E-ID2b | Bias, RMSE, mean half-width and coverage per protocol at the reference design (ID-2, part B) | `make_tables.py` → `E-ID2_reference.tex` | App. E | draft |

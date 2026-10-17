@@ -4,8 +4,7 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-14, 15, 17,
-  18.}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-17, 18 (M4).}
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
@@ -213,3 +212,68 @@ The D9 overpotentials satisfy $\eta_{\mathrm{cell}} = \eta_{\mathrm{anode}} + \e
 \input{tables/generated/D-WE11_d1_forms}
 \input{tables/generated/D-WE11_d1_values}
 \input{tables/generated/D-WE11_d9}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-14: Voltage-loss breakdown with uncertainty}
+\label{app:we14}
+
+\noindent\emph{Given.}
+The D1 polarization curves at 40, 50 and \qty{60}{\celsius} with the mean \ac{hfr} of each temperature, the reversible
+voltage for water-saturated gases at the cell temperature of every point, and the anode inlet and outlet temperatures;
+the half-cell voltages and resistances of D9 at 30 to \qty{80}{\celsius}.
+
+\noindent\emph{Method.}
+As in \cref{sec:methods-decomposition,sec:methods-identifiability}: the forms 2a, 2b and 2c fitted to each curve,
+the contributions evaluated at 0.5, 1 and \qty{2}{\ampere\per\centi\metre\squared}, and the budget of their
+uncertainties from the parameters (delta method, \num{\DecBootN} bootstrap refits, profile likelihood), the model form
+and the data; for D9 the half-cell contributions of \cref{sec:methods-fit}.
+
+\noindent\emph{Calculation and result.}
+\Cref{tab:we14-d1} lists the D1 decomposition and \cref{tab:id4-budget,tab:id4-methods} its budget;
+\cref{sec:results-decomposition} discusses it.
+At \qty{2}{\ampere\per\centi\metre\squared} the ohmic loss is \qtylist{\BudOhmTwoForty;\BudOhmTwoFifty;\BudOhmTwoSixty}{\milli\volt}
+at 40, 50 and \qty{60}{\celsius}, the \ac{hfr}-free overpotential
+\qtylist{\BudActMtTwoForty;\BudActMtTwoFifty;\BudActMtTwoSixty}{\milli\volt} (expanded uncertainties of at most
+\qty{\BudActMtUMax}{\milli\volt}), and its split gives $\etaact = \qty{\BudActTwoSixty +- \BudActTwoSixtyU}{\milli\volt}$
+and $\etamt = \qty{\BudMtTwoSixty +- \BudMtTwoSixtyU}{\milli\volt}$ at \qty{60}{\celsius}.
+\Cref{tab:we14-d9} lists the decomposition of D9 measured with its half-cells.
+
+\noindent\emph{Check.}
+The contributions of D1 add up to the measured voltage to within \qty{\BudClosureMax}{\milli\volt} (with the curves
+extrapolated linearly from their last two points to \qty{2}{\ampere\per\centi\metre\squared}), and the midpoints of
+$\etaact$ and $\etamt$ add up to that of their sum to within \qty{\BudMidSumMax}{\milli\volt}.
+The contributions of D9 add up to the measured cell voltage to within \qty{\BudDNineClosureMax}{\milli\volt}, the
+digitization identity of \cref{app:datasets}.
+For a model that is linear in its parameters, the profile of a contribution equals its delta-method interval and the
+bootstrap agrees with it (\file{tests/test_decomposition.py}); \file{notebooks/05_decomposition.ipynb} reproduces the
+decomposition of form 2a by ordinary least squares.
+
+\input{tables/generated/D-WE14_d1}
+\input{tables/generated/D-WE14_d9}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-15: Effect of temperature on each contribution}
+\label{app:we15}
+
+\noindent\emph{Given.}
+The decompositions of WE-14: D1 at 40 and \qty{60}{\celsius}, D9 at 30 and \qty{80}{\celsius}.
+
+\noindent\emph{Method.}
+The change of each contribution between the two temperatures; for D1 the budget of WE-14 applied to the differences
+(the parameter components of the two temperatures are independent, the model form and the data variants act on both
+alike), for D9 the expanded uncertainties of both temperatures combined in quadrature.
+
+\noindent\emph{Calculation and result.}
+\Cref{tab:we15} lists the changes, and \cref{sec:results-temperature} discusses them.
+At \qty{2}{\ampere\per\centi\metre\squared} the D1 voltage falls by \qty{\TeCellTwo}{\milli\volt}, of which the ohmic
+loss accounts for \qty{\TeOhmTwo +- \TeOhmTwoU}{\milli\volt}, the reversible voltage for
+\qty{\TeErevTwo +- \TeErevTwoU}{\milli\volt} and the \ac{hfr}-free overpotential for
+\qty{\TeActMtTwo +- \TeActMtTwoU}{\milli\volt}.
+
+\noindent\emph{Check.}
+The changes of the contributions add up to the change of the cell voltage in the last column of \cref{tab:we15},
+because each decomposition closes on the measured voltage (WE-14); the differences within one model form are computed
+from the same fits as the budget of WE-14 (\file{notebooks/05_decomposition.ipynb} recomputes the change of form 2a by
+hand).
+
+\input{tables/generated/D-WE15}

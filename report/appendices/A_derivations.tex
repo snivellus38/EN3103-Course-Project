@@ -893,10 +893,31 @@ method the variance $\nabla g^{\mathsf T}\mathbf C\,\nabla g$, which is exact fo
 Several independent contributions to an uncertainty are combined with the Welch--Satterthwaite formula
 \cite{JCGM2008}.
 
+\noindent\emph{Profile of a derived quantity.}
+The profile of $g$ is the smallest residual sum of squares subject to $g(\boldsymbol\theta) = c$,
+$S_{\mathrm p}(c) = \min\{S(\boldsymbol\theta) : g(\boldsymbol\theta) = c\}$; a reparametrisation in which $g$ is one
+of the parameters turns it into the profile of a parameter, so \cref{eq:profile-interval} applies unchanged.
+For a linear model and $g = \mathbf g^{\mathsf T}\boldsymbol\beta$, write $\mathbf v = \boldsymbol\beta - \hat{\boldsymbol\beta}$
+and $d = c - \mathbf g^{\mathsf T}\hat{\boldsymbol\beta}$; minimising $\mathbf v^{\mathsf T}\mathbf M\mathbf v$
+subject to $\mathbf g^{\mathsf T}\mathbf v = d$ with a Lagrange multiplier gives $\mathbf v = d\,\mathbf M^{-1}\mathbf g/
+(\mathbf g^{\mathsf T}\mathbf M^{-1}\mathbf g)$ and
+\begin{equation}
+  S_{\mathrm p}(c) = S(\hat{\boldsymbol\beta}) + \frac{d^2}{\mathbf g^{\mathsf T}\mathbf M^{-1}\mathbf g} ,
+  \label{eq:profile-derived}
+\end{equation}
+so that the profile interval is the $t$ interval of the delta method, since $s^2\mathbf g^{\mathsf T}\mathbf M^{-1}\mathbf g$
+is the delta-method variance of $g$.
+In the computation the constraint is replaced by a penalty $w\,(g(\boldsymbol\theta) - c)^2$ added to $S$.
+Minimising $\mathbf v^{\mathsf T}\mathbf M\mathbf v + w(\mathbf g^{\mathsf T}\mathbf v - d)^2$ gives
+$d^2/(\mathbf g^{\mathsf T}\mathbf M^{-1}\mathbf g + 1/w)$ instead of the last term of \cref{eq:profile-derived};
+with $w = 10^4 s^2/u_g^2$, where $u_g^2 = s^2\mathbf g^{\mathsf T}\mathbf M^{-1}\mathbf g$, the profile statistic is
+smaller by the relative amount $10^{-4}$.
+
 \noindent\emph{Bootstrap.}
-A residual bootstrap refits the model to $V(i_k; \hat{\boldsymbol\theta}) + r^*_k$, where the $r^*_k$ are drawn with
-replacement from the residuals scaled by $[N/(N - p)]^{1/2}$; the percentiles of the refitted parameters give
-intervals that need neither the linearisation nor normal errors \cite{Efron1994}.
+A residual bootstrap refits the model to $V(i_k; \hat{\boldsymbol\theta}) + e^*_k$, where the $e^*_k$ are drawn with
+replacement from the residuals scaled by $[N/(N - p)]^{1/2}$; the \num{2.5} and \num{97.5} percentiles of a refitted
+parameter, or of a quantity computed from the refitted parameters, give a \qty{95}{\percent} interval that needs
+neither the linearisation nor normal errors \cite{Efron1994}.
 
 \noindent\emph{Linear forms of the protocols.}
 With $\log_{10}\iO = \log_{10} i_{0,\mathrm{ref}} - \Ea/(R\ln 10)\,(1/T - 1/T_{\mathrm{ref}})$ (\cref{eq:arrhenius}),
@@ -911,7 +932,10 @@ squares.
 that is nearly linear within the confidence region.
 
 \noindent\emph{Numerical check.} For protocol 2a, the interval of $\Rmt$ from \cref{eq:covariance} equals the ordinary
-least-squares $t$ interval and its profile interval (\file{tests/test_cell_model.py}).
+least-squares $t$ interval and its profile interval (\file{tests/test_cell_model.py}); the profile of a contribution,
+computed with the penalty, equals its delta-method interval to within the relative amount $10^{-4}$, and the
+bootstrap percentiles agree with it within their sampling error (\file{tests/test_decomposition.py}).
+\Cref{eq:profile-derived} and the penalty form are verified symbolically in \file{tests/test_derivations_estimation.py}.
 
 % ---------------------------------------------------------------------------------------
 \subsection{DR-19}

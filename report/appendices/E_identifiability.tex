@@ -68,5 +68,26 @@ mean half-width and coverage of the main study at the reference design.
 \input{tables/generated/E-ID2_calibration}
 \input{tables/generated/E-ID2_reference}
 
-\todo[inline]{M3 (slice 3d): full correlation matrices, profile likelihoods and bootstrap distributions of the
-  decomposition.}
+\subsection{Uncertainty budget (ID-4)}
+\label{app:id4}
+
+The budget is implemented in \file{src/elyzer/decomposition.py} and run by \file{scripts/run_budget.py}; the bootstrap
+draws from fixed seeds.
+Each of the forms 2a, 2b and 2c was fitted to each temperature for the reference analysis and for four data variants:
+the cell temperature taken as the anode inlet or as the outlet temperature, the \ac{hfr} interpolated in current, and
+the mean \ac{hfr} raised by one standard error.
+For the reference fits, \num{\DecBootN} residual-bootstrap refits started from the estimate, and the profile likelihood
+of every contribution was computed on 41 values within four delta-method standard uncertainties of the estimate, with
+the penalty of \cref{app:dr18}.
+\Cref{tab:id4-methods} compares the three parameter intervals at \qty{2}{\ampere\per\centi\metre\squared}.
+Over all temperatures and current densities, for the forms 2a and 2c, which are close to linear in their parameters,
+the half-widths of the bootstrap and profile intervals differ
+from that of the covariance by at most \qty{\BudMethDevTwoaTwoc}{\percent}, and for 2b, whose parameters are correlated
+to \num{\DecTwobCorrMin} or more, by up to \qty{\BudMethDevTwob}{\percent}; the budget uses the widest of the three.
+\Cref{tab:id4-budget} gives the components at \qty{60}{\celsius}.
+The model-form components of $\etaact$ and $\etamt$ are equal and their effects opposite, so the two contributions are
+almost perfectly anticorrelated; an uncertainty of a quantity that depends on their sum, such as the electricity
+consumption, must be taken from the budget of $\etaact + \etamt$ and not from the two separately.
+
+\input{tables/generated/E-ID4_budget}
+\input{tables/generated/E-ID4_methods}

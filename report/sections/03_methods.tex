@@ -198,8 +198,26 @@ overpotential; a full-cell protocol attributes its kinetic term to the anode, as
 does.
 Every fit started from the parameters that the same model takes when fitted to noise-free data, and from
 \num{\IdTwoExtraStarts} further points drawn around them.
-\todo[inline]{M3 (slice 3d): bootstrap and profile likelihood of the contributions, model-form uncertainty, uncertainty
-  budget \cite{Efron1994,JCGM2008}.}
+
+The uncertainty of each loss contribution (ID-4) was assembled from three sources and combined following the Guide to
+the Expression of Uncertainty in Measurement \cite{JCGM2008}.
+The parameter component of a contribution in one model form was its standard uncertainty from the delta method,
+checked against a residual bootstrap with \num{\DecBootN} replicates \cite{Efron1994} and against the profile likelihood
+of the contribution itself (\cref{app:dr18}); the largest of the three, each half-width divided by its $t$ quantile,
+was used.
+The model-form component covers the forms that use the \ac{hfr} and describe the D1 curves
+(\cref{sec:methods-decomposition}): the value of a contribution was the midpoint of the forms and its component a
+rectangular distribution over their range, $u = (\max - \min)/\sqrt{12}$, because the data do not determine which form
+applies.
+The data components were the definition of the cell temperature (anode inlet or outlet instead of their mean) and the
+treatment of the \ac{hfr} (interpolated in current instead of averaged), each a rectangular distribution with the
+largest change as its half-width, and the scatter of the \ac{hfr} over the impedance points, propagated as one standard
+error of the mean.
+The components were combined in quadrature, and the expanded uncertainty is the combined standard uncertainty times the
+$t$ quantile for the Welch--Satterthwaite degrees of freedom, with infinite degrees of freedom for the rectangular
+components.
+Calibration errors of the current and of the impedance measurement, which the in-silico study showed a residual-based
+covariance cannot see, are not stated for D1 and are not included.
 
 \subsection{Voltage-loss decomposition protocol}
 \label{sec:methods-decomposition}
@@ -239,7 +257,21 @@ the four estimates $x_k$ with standard errors $s_k$ share one value \cite{Cochra
 
 \input{tables/generated/T-03_model_parameters}
 
-\todo[inline]{M3 (slice 3d): decomposition of the cell voltage into its contributions with uncertainty (WE-14).}
+The cell voltage of D1 was decomposed (WE-14) as $V = \Erev + \etaohm + \etaact + \etamt$ at 0.5, 1 and
+\qty{2}{\ampere\per\centi\metre\squared}, where $\etaohm = i\RHF$ with the mean \ac{hfr} of the temperature, $\etaact$ is
+the kinetic overpotential of a model and $\etamt$ its transport term, the mass-transport and unassigned loss of
+\cref{sec:methods-fit}; the reversible voltage and the cell temperature were interpolated in current along each curve.
+Three forms that use the \ac{hfr} were fitted to each temperature: one Tafel term with a linear (2a) or a saturating
+(2b) transport term, as in \cref{tab:model-parameters}, and a two-electrode form (2c) with a Tafel term for the anode,
+the Butler--Volmer term of the hydrogen evolution reaction with $\alphaa = \alphac = 0.5$ and a free exchange current
+density at each temperature, and a linear term.
+In 2c the activation overpotential is the sum of both electrode terms, and the linear term may become negative when the
+electrode terms account for more than the whole \ac{hfr}-free overpotential.
+The temperature effect (WE-15) was evaluated as the change of each contribution from \qty{40}{\celsius}, with the
+budget applied to the differences.
+For D9, the half-cells give the contributions of both electrodes directly, as the \ac{hfr}-free overpotentials of
+\cref{sec:methods-fit}; their expanded uncertainties are twice the published standard deviations of duplicated
+measurements, and the digitization adds less than \qty{0.1}{\milli\volt} (\cref{app:datasets}).
 
 \subsection{Energy, efficiency and heat calculations}
 \label{sec:methods-energy}

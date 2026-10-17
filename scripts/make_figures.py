@@ -13,6 +13,9 @@ Figure IDs follow report/figure_registry.md:
 * F-08  (WE-05) error of the Tafel, asinh and linear approximations against Butler-Volmer
 * F-09  (WE-11) remainder after the Tafel extrapolation: D1 with the best shape class, D9 split
         into the half-cells, Akaike weights of the three shape classes
+* F-10  (WE-14) overpotential breakdown of D1 vs current density with the range of the model forms and
+        the 95 % intervals of the budget (reads report/results/ID4_budget.csv, scripts/run_budget.py)
+* F-11  (WE-15) change of each contribution with temperature: D1 40 → 60 °C, D9 30 → 80 °C
 * F-12  (Module E, ID-3) profile likelihoods and correlation matrices of the fitting protocols (D1)
 * F-13  (ID-2) in-silico study: coverage and RMSE of four quantities per protocol and design
         (reads report/results/ID2_summary.csv, written by scripts/run_insilico.py)
@@ -38,7 +41,8 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import cell_model, datasets, fitting, ground_truth, kinetics, mass_transport, ohmic, thermo  # noqa: E402
+from elyzer import (cell_model, datasets, decomposition, fitting, ground_truth, kinetics, mass_transport,  # noqa: E402
+                    ohmic, thermo)
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -767,6 +771,119 @@ def fig_f14() -> None:
     plt.close(fig)
 
 
+def fig_f10() -> None:
+    """WE-14: the overpotential V - E_rev of D1 split into ohmic, activation and transport (and unassigned) losses,
+    at the midpoint of the model forms, with the range of the forms for the activation/transport boundary and the
+    95 % intervals of the budget at 0.5, 1 and 2 A/cm²."""
+    data, _, _ = _d1_protocols()
+    budget = pd.read_csv(RESULTS / "ID4_budget.csv").set_index(["curve", "i_A_cm2", "contribution"])
+    fig, axes = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 2.9), sharey=True, gridspec_kw={"wspace": 0.12})
+    i_grid = np.linspace(0.026, 2.0, 160)
+    rows = []
+    for ax, c in zip(axes, (40, 50, 60)):
+        g = fitting.curve_data(data, c).sort_values("i_A_cm2")
+        hfr = float(g["HFR_ohm_cm2"].mean())
+        at = cell_model.point(c, i_grid, np.interp(i_grid, g["i_A_cm2"], g["T_K"]),
+                              np.interp(i_grid, g["i_A_cm2"], g["E_rev_V"]), hfr)
+        act, mt = [], []
+        for form, model in decomposition.FORMS.items():
+            r = fitting.fit(model, g.reset_index(drop=True))
+            act.append(model.term(r.values, at, r.curves, "kinetic") + model.term(r.values, at, r.curves, "cathode"))
+            mt.append(model.term(r.values, at, r.curves, "transport"))
+        act, mt = 1e3 * np.array(act), 1e3 * np.array(mt)
+        ohm = 1e3 * hfr * i_grid
+        act_mid, mt_mid = 0.5 * (act.min(0) + act.max(0)), 0.5 * (mt.min(0) + mt.max(0))
+        ax.fill_between(i_grid, 0, ohm, color=BLUE, lw=0)
+        ax.fill_between(i_grid, ohm, ohm + act_mid, color=ORANGE, lw=0)
+        ax.fill_between(i_grid, ohm + act_mid, ohm + act_mid + mt_mid, color=AQUA, lw=0)
+        for y in (ohm, ohm + act_mid):
+            ax.plot(i_grid, y, color=pl.SURFACE, lw=1.2)
+        ax.fill_between(i_grid, ohm + act.min(0), ohm + act.max(0), color=pl.INK, alpha=0.16, lw=0)
+        for edge in (act.min(0), act.max(0)):
+            ax.plot(i_grid, ohm + edge, color=pl.INK_2, lw=0.6, linestyle=(0, (2.5, 1.5)))
+        measured = 1e3 * (g["V_cell_V"] - g["E_rev_V"])
+        ax.plot(g["i_A_cm2"], measured, linestyle="none", marker="o", markersize=3.2, markerfacecolor=pl.INK,
+                markeredgecolor=pl.SURFACE, markeredgewidth=0.6)
+        for i_star in decomposition.CURRENTS:
+            b = budget.loc[(c, i_star, "act")]
+            y = 1e3 * (hfr * i_star + b["value"])
+            ax.errorbar(i_star, y, yerr=1e3 * b["U"], color=pl.INK, elinewidth=1.0, capsize=2.5, capthick=1.0,
+                        linestyle="none")
+            rows.append({"T_set_C": c, "i_A_cm2": i_star, "ohmic_mV": 1e3 * hfr * i_star,
+                         "activation_mV": 1e3 * b["value"], "activation_U_mV": 1e3 * b["U"],
+                         "transport_mV": 1e3 * budget.loc[(c, i_star, "mt"), "value"],
+                         "transport_U_mV": 1e3 * budget.loc[(c, i_star, "mt"), "U"]})
+        rows.extend({"T_set_C": c, "i_A_cm2": x, "ohmic_mV": o, "activation_mid_mV": a, "transport_mid_mV": m,
+                     "activation_min_mV": lo, "activation_max_mV": hi}
+                    for x, o, a, m, lo, hi in zip(i_grid[::8], ohm[::8], act_mid[::8], mt_mid[::8], act.min(0)[::8],
+                                                   act.max(0)[::8]))
+        ax.set_xticks([0, 0.5, 1, 1.5, 2], ["0", "0.5", "1", "1.5", "2"])
+        ax.set(xlabel=r"Current density (A cm$^{-2}$)", xlim=(0, 2.05), ylim=(0, 900))
+        ax.set_title(f"({'abc'[(c - 40) // 10]})  {c} °C", loc="left", fontsize=8)
+    axes[0].set_ylabel(r"$V - E_{\mathrm{rev}}$ (mV)")
+    handles = [plt.Rectangle((0, 0), 1, 1, color=BLUE), plt.Rectangle((0, 0), 1, 1, color=ORANGE),
+               plt.Rectangle((0, 0), 1, 1, color=AQUA),
+               plt.Rectangle((0, 0), 1, 1, facecolor=pl.INK, alpha=0.16, edgecolor=pl.INK_2, linestyle="--", lw=0.6),
+               Line2D([0], [0], linestyle="none", marker="o", markersize=3.2, markerfacecolor=pl.INK,
+                      markeredgecolor=pl.SURFACE),
+               Line2D([0], [0], color=pl.INK, lw=1.0)]
+    labels = [r"Ohmic $i R_{\mathrm{HF}}$", "Activation", "Transport and unassigned",
+              "Activation/transport boundary, range of the model forms", "Measured",
+              "95 % interval of the activation overpotential"]
+    fig.legend(handles, labels, loc="upper center", ncols=3, bbox_to_anchor=(0.5, -0.04), fontsize=6.5,
+               handlelength=1.4, columnspacing=1.2)
+    pl.save(fig, "F-10_loss_breakdown", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
+WE15_D1 = (("E_rev", "Reversible voltage", pl.INK_MUTED), ("ohmic", "Ohmic", BLUE), ("act", "Activation", ORANGE),
+           ("mt", "Transport and unassigned", AQUA), ("act_mt", "Activation + transport", pl.SERIES[3]))
+WE15_D9 = (("E_rev", "Reversible voltage", pl.INK_MUTED), ("ohmic", "Ohmic", BLUE), ("anode", "Anode (HFR-free)", pl.SERIES[4]),
+           ("cathode", "Cathode (HFR-free)", pl.SERIES[5]))
+
+
+def _change_bars(ax, effect: pd.DataFrame, series, currents) -> list[dict]:
+    rows = []
+    width = 0.8 / len(series)
+    for k, i_star in enumerate(currents):
+        for j, (name, label, colour) in enumerate(series):
+            x = effect[(effect["i_A_cm2"] == i_star) & (effect["contribution"] == name)].iloc[0]
+            pos = k + (j - (len(series) - 1) / 2) * width
+            ax.bar(pos, 1e3 * x["value"], width=width * 0.9, color=colour, label=label if k == 0 else None)
+            ax.errorbar(pos, 1e3 * x["value"], yerr=1e3 * x["U"], color=pl.INK, elinewidth=0.9, capsize=1.8,
+                        capthick=0.9, linestyle="none")
+            rows.append({"i_A_cm2": i_star, "contribution": name, "change_mV": 1e3 * x["value"], "U_mV": 1e3 * x["U"]})
+    ax.axhline(0, color=pl.AXIS, lw=0.8)
+    ax.set_xticks(range(len(currents)), [f"{i:g}" for i in currents])
+    ax.tick_params(axis="x", length=0)
+    ax.grid(axis="x", visible=False)
+    ax.set_xlabel(r"Current density (A cm$^{-2}$)")
+    return rows
+
+
+def fig_f11() -> None:
+    """WE-15: change of every contribution with temperature, with 95 % intervals: D1 from 40 to 60 °C (budget of
+    ID-4) and D9 from 30 to 80 °C (half-cells)."""
+    forms = pd.read_csv(RESULTS / "ID4_forms.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    d1 = decomposition.temperature_effect(forms, eis.groupby("T_set_C").size())
+    pol9, hfr9 = datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True)
+    d9 = decomposition.d9_temperature_effect(decomposition.d9_breakdown(pol9, hfr9))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(pl.WIDTH_FULL, 2.9), gridspec_kw={"width_ratios": [3, 4], "wspace": 0.25})
+    rows = [{"dataset": "D1", **r} for r in _change_bars(a, d1, WE15_D1, decomposition.CURRENTS)]
+    rows += [{"dataset": "D9", **r} for r in _change_bars(b, d9, WE15_D9, decomposition.D9_CURRENTS)]
+    a.set(ylabel="Change of the contribution (mV)", ylim=(-90, 40))
+    a.set_title("(a)  D1, 40 → 60 °C", loc="left", fontsize=8)
+    b.set(ylim=(-280, 40))
+    b.set_title("(b)  D9, 30 → 80 °C", loc="left", fontsize=8)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c_) for *_, c_ in WE15_D1 + WE15_D9[2:]]
+    labels = [lab for _, lab, _ in WE15_D1 + WE15_D9[2:]]
+    fig.legend(handles, labels, loc="upper center", ncols=4, bbox_to_anchor=(0.5, -0.04), fontsize=6.5,
+               handlelength=1.2, columnspacing=1.0)
+    pl.save(fig, "F-11_temperature_effect", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 RESULTS = ROOT / "report" / "results"
 ID2_ROWS = (("1a", "1a"), ("1b", "1b"), ("2a", "2a"), ("2b", "2b"), ("3a", "3a"), ("3c", "3c"), ("H", "H"))
 ID2_GROUPS = (("Curve only", 0, 1), ("+ HFR", 2, 3), ("+ 3 temperatures", 4, 5), ("+ half-cells", 6, 6))
@@ -834,7 +951,8 @@ def fig_f13() -> None:
 
 def main() -> None:
     pl.apply_style()
-    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f12, fig_f13, fig_f14):
+    for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f10, fig_f11, fig_f12,
+                 fig_f13, fig_f14):
         make()
         print(f"done: {make.__name__}")
 
