@@ -208,5 +208,25 @@ the measured \ac{hfr} (\cref{tab:model-parameters}).
 
 \subsection{Performance metrics}
 \label{sec:theory-metrics}
-\todo[inline]{M4, WS1: efficiency definitions, specific electricity consumption, heat duty
-  (DR-15, DR-16).}
+
+By Faraday's law a cell that carries the current $I$ produces hydrogen at the rate $\etaF I/(nF)$, where the
+Faradaic efficiency $\etaF$ is the fraction of the charge whose hydrogen leaves the cell; the rest is lost when hydrogen
+permeates to the anode or oxygen permeates to the cathode and recombines there (\cref{app:dr15,app:dr16}).
+The electrical energy per kilogram of hydrogen, the \ac{sec}, is then
+\begin{equation}
+  \SEC = \frac{nFV}{\etaF M_{\ce{H2}}} = \cSEC\,\frac{V}{\etaF} ,
+  \qquad \cSEC = \qty{\SecPerVolt}{\kWh\per\kilo\gram\per\volt} ,
+  \label{eq:main-sec}
+\end{equation}
+whatever the number and area of the cells, so that every millivolt of cell voltage costs
+\qty{\SecPerVolt}{\Wh} per kilogram of hydrogen.
+The energy efficiency compares the heating value of the hydrogen with this energy: $\etaHHV = \etaF\EHHV/V$ on the basis
+of the higher heating value, with $\EHHV = \qty{\EtnStdLiquid}{\volt}$, and $\etaLHV = \etaF\ELHV/V$ on that of the
+lower, with $\ELHV = \qty{\EtnStdSteam}{\volt}$; the ratio $\EHHV/V$ alone is the voltage efficiency.
+The exergy efficiency $\etaex = \etaF\Erev/V$ compares the work with its reversible minimum instead.
+Because $V/\etaF = \Erev + \sum_k \eta_k + V(1 - \etaF)/\etaF$, each loss takes the share $100\,\etaF\eta_k/V$ of the
+electrical work, its efficiency points, and the shares of all losses, the Faradaic loss included, add up to 100 minus
+the exergy efficiency in percent (\cref{app:dr16}).
+The heat released, $q = i(V - \Etn)$ (\cref{eq:main-heat}), sets the cooling duty: a stack that consumes the power $P$
+rejects $P(1 - \Etn/V)$, so that at a given cell voltage its hydrogen output and its heat duty are both proportional to
+its power.

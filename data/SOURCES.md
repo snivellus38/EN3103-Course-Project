@@ -141,3 +141,36 @@ made public.
 - Record the figure, axis calibration and estimated ±mV / ±mA cm⁻² in a `LOG.md` next to the
   digitized files.
 - Never reproduce the published figure itself.
+
+## Reference values (Module F)
+
+Single values taken from documents, not datasets. They live as constants in
+`src/elyzer/efficiency.py`; the documents are not stored in the repository, so their checksums
+are recorded here. All three were retrieved on 2026-10-19.
+
+- **Gas permeation bound (Faradaic efficiency):** M. Bernt, J. Schröter, M. Möckl,
+  H. A. Gasteiger, J. Electrochem. Soc. 167 (2020) 124502,
+  doi:[10.1149/1945-7111/abaa68](https://doi.org/10.1149/1945-7111/abaa68), CC BY 4.0.
+  PDF from `https://iopscience.iop.org/article/10.1149/1945-7111/abaa68/pdf`, SHA256
+  `31b8674efbde720aa8f8eb9b1419cf297892898f249befdc19a8bc32356bf141`.
+  - Nafion 117 "referenced to a dry thickness of ≈178 μm"; 80 °C; H2 permeation
+    0.31 mA cm⁻² bar⁻¹ without current (article p. 4, Fig. 2c).
+  - "the H2 permeation rate at a pressure of 1 bar reaches a value of 3.3 mA cm⁻² at a current
+    density of 5 A cm⁻², which is ≈15 times higher than the expected value at this H2 partial
+    pressure that is measured at 0 A cm⁻²" (p. 5).
+  - O2 permeation: "iO2 in PFSA membranes is very similar to iH2 at equal partial pressures of O2
+    and H2", and it rises with current density as well (p. 8, with their Eq. 6 for the Faradaic
+    efficiency).
+- **Solar tariff, ₹2.48/kWh:** Central Electricity Regulatory Commission, order of
+  31 January 2025 in Petition No. 346/AT/2024 (SECI, 450 MW ISTS-connected solar PV,
+  Tranche XVI), paragraph 23, p. 15: adopted tariff 2.48 INR/kWh for both successful bidders.
+  `https://cercind.gov.in/2025/orders/346-AT-2024.pdf`, SHA256
+  `31c04887386ac76e76ee32f8908172423336b5bb5d04178c0b1ffbf4206d1f8b`. The trading margin
+  (₹0.07/kWh) and transmission charges are not included.
+- **Industrial grid tariff, ₹7.69/kWh:** Assam Electricity Regulatory Commission, tariff order
+  of 6 March 2026 (Petition No. 20/2025, tariff for FY 2026-27, effective 1 April 2026), tariff
+  schedule HT Category V(C), HT-II Industries above 150 kVA, Option 2: energy charge
+  Rs. 7.69/kWh for all consumption, fixed charge Rs. 360/kVA/month, no time-of-day tariff
+  (order p. 251, PDF p. 269). The schedule lists full-cost tariffs without taxes or duties.
+  Copy published by APDCL: `https://www.apdcl.org/website/docs/acts_and_rules/TariffOrderMarch26.pdf`,
+  SHA256 `db6b0e319ec1b7b87e2b55b92dc630b9cc4cc12e6030e18a531ea67997e1f5e0`.

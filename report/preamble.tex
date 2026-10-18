@@ -13,6 +13,10 @@
 }
 \DeclareSIUnit{\bar}{bar}
 \DeclareSIUnit{\decade}{dec}
+% energy as one unit symbol, so that \per\kWh gives kWh^-1 (with \kilo\watt\hour, \per would apply to kW only)
+\DeclareSIUnit{\kWh}{kWh}
+\DeclareSIUnit{\Wh}{Wh}
+\usepackage{tfrupee} % \rupee, the sign of the Indian rupee
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{graphicx}

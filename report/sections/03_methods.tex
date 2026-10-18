@@ -275,7 +275,35 @@ measurements, and the digitization adds less than \qty{0.1}{\milli\volt} (\cref{
 
 \subsection{Energy, efficiency and heat calculations}
 \label{sec:methods-energy}
-\todo[inline]{M4, WS1.}
+
+The \ac{sec} and the efficiencies of \cref{sec:theory-metrics} were evaluated for D1 from the measured cell voltage
+and, for the individual contributions, from the voltage-loss decomposition of \cref{sec:methods-decomposition} with its
+uncertainty budget.
+The Faradaic efficiency of the D1 stack was not measured, and it was bounded instead from the gas permeation that
+\textcite{Bernt2020} measured during the operation of a cell with a Nafion 117 membrane (dry thickness
+\qty{\PermeationThickness}{\micro\metre}) at \qty{80}{\celsius}.
+At a hydrogen partial pressure of \qty{1}{\bar}, its hydrogen permeation rose from
+\qty{\PermeationZero}{\milli\ampere\per\centi\metre\squared} without current to
+\qty{\PermeationBound}{\milli\ampere\per\centi\metre\squared} at \qty{5}{\ampere\per\centi\metre\squared}; the oxygen
+permeation, counted as the hydrogen it consumes, is very similar at equal partial pressures and also rises with
+current density \cite{Bernt2020}.
+D1 operated at temperatures \qtyrange{20}{40}{\kelvin} lower, at up to \qty{2}{\ampere\per\centi\metre\squared} and at
+\qtyrange{\DOnePartialMin}{\DOnePartialMax}{\bar} of each gas (\qty{1}{\bar} absolute on both sides).
+Twice the hydrogen value at \qty{5}{\ampere\per\centi\metre\squared}, scaled in inverse proportion to the thickness of
+\qty{127}{\micro\metre} assumed in the data authors' model of the stack (\cref{app:datasets}), was therefore taken as
+an upper bound for both gases together, $\ix \le \ixmax = \qty{\CrossoverBoundDOne}{\milli\ampere\per\centi\metre\squared}$;
+a thinner membrane would raise the bound in proportion.
+Within this bound $\ix$ was taken as uniformly distributed, a Type~B evaluation \cite{JCGM2008}, so that
+$\etaF = 1 - \ixmax/(2i)$ with the standard uncertainty $\ixmax/(2\sqrt3\,i)$.
+
+The electricity cost of each contribution was evaluated at two prices.
+The lower, \inr{\PriceSolar}\,\unit{\per\kWh}, is the tariff of new solar power, adopted in January 2025 for
+\qty{450}{\mega\watt} of photovoltaic plants connected to the interstate transmission system \cite{CERC2025}; the
+higher, \inr{\PriceGrid}\,\unit{\per\kWh}, is the energy charge of high-tension industrial consumers above
+\qty{150}{\kilo\volt\ampere} in Assam for 2026--27 without time-of-day tariff \cite{AERC2026}.
+Neither includes fixed charges, transmission or trading margins, taxes or duties; at any other price the costs scale in
+proportion.
+\todo[inline]{M4 slices 4b and 4c: heat and thermoneutral current density with uncertainty, scale-up, loss ledger.}
 
 \subsection{Software and reproducibility}
 \label{sec:methods-software}

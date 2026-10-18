@@ -25,6 +25,7 @@ COMMON_COLUMNS = ["source_id", "condition", "i_A_cm2", "V_cell_V", "T_C",
 
 D1_N_CELLS = 10
 D1_AREA_CM2 = 25.0
+D1_MODEL_MEMBRANE_UM = 127.0  # assumed in the data authors' model of the stack, not a measured specification
 D1_POLARIZATION_FILE = "Polarization_DataPoint_End10Mean.xlsx"
 D1_IMPEDANCE_FILE = "EIS_Polarization_DataPoint_End10Mean.xlsx"
 D1_TIME_SERIES_FILE = "Polarization_Data.xlsx"

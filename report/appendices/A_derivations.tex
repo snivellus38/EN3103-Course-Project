@@ -753,9 +753,143 @@ With the Tafel slope of D1 at \qty{60}{\celsius}, the coverage prefactor $RT/\al
 \qty{\MtDepletionSixty}{\milli\volt}.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-15 and DR-16}
+\subsection{DR-15: Faraday's law, specific electricity consumption and stack balances}
 \label{app:dr15}
-\todo[inline]{M4: DR-15 Faraday's law and \ac{sec}; DR-16 efficiency definitions.}
+
+At the cathode each molecule of hydrogen takes up $n = 2$ electrons, \ce{2H+ + 2e- -> H2}, so a current $I$ through a
+cell transfers the charge for $I/(nF)$ moles of hydrogen per second.
+Not all of it leaves the cell as product: hydrogen that permeates the membrane leaves with the oxygen, and oxygen that
+permeates to the cathode recombines there with hydrogen.
+With the Faradaic efficiency $\etaF$, the fraction of the charge whose hydrogen leaves the cathode (\cref{app:dr16}),
+the production rate of a cell is
+\begin{equation}
+  \dot n_{\ce{H2}} = \frac{\etaF I}{nF} .
+  \label{eq:faraday}
+\end{equation}
+In a stack of $\Ncell$ cells connected in series the same current flows through every cell.
+With the cell area $A_{\mathrm{cell}}$, the current density $i = I/A_{\mathrm{cell}}$ and the total active area
+$\Aact = \Ncell A_{\mathrm{cell}}$, the stack produces $\dot n = \Ncell\etaF I/(nF) = \etaF i\Aact/(nF)$ and consumes the
+electrical power $P = \Ncell VI$, where $V$ is the mean cell voltage.
+The electrical energy per unit mass of hydrogen, the \ac{sec}, is therefore
+\begin{equation}
+  \SEC = \frac{P}{M_{\ce{H2}}\,\dot n} = \frac{nFV}{\etaF M_{\ce{H2}}} = \cSEC\,\frac{V}{\etaF} ,
+  \qquad
+  \cSEC = \frac{nF}{M_{\ce{H2}}\cdot\qty{3.6}{\mega\joule\per\kWh}}
+  = \qty{\SecPerVolt}{\kWh\per\kilo\gram\per\volt} ,
+  \label{eq:sec}
+\end{equation}
+independent of the number and size of the cells; one millivolt costs \qty{\SecPerVolt}{\Wh} per kilogram of
+hydrogen.
+With the molar volume of an ideal gas at normal conditions (\qty{273.15}{\kelvin}, \qty{101.325}{\kilo\pascal}),
+$V_{\mathrm m} = RT_{\mathrm N}/p_{\mathrm N} = \qty{\MolarVolumeNormal}{\litre\per\mole}$, the consumption per cubic
+metre of hydrogen at normal conditions is $nFV/(\etaF V_{\mathrm m}) = c_{\mathrm N} V/\etaF$, with
+$c_{\mathrm N} = \qty{\SecNmThreePerVolt}{\kWh\per\cubic\metre\per\volt}$.
+Each mole of hydrogen splits one mole of water, so the stoichiometric water demand is $M_{\ce{H2O}}/M_{\ce{H2}} =
+\qty{\WaterPerHtwo}{\kilo\gram}$ per kilogram of hydrogen.
+
+For a stack that consumes the power $P$ with every cell at the operating point $(i, V)$, these balances and
+\cref{eq:heat-flux} give the active area, the hydrogen output and the heat released,
+\begin{equation}
+  \Aact = \frac{P}{Vi} , \qquad
+  \dot m_{\ce{H2}} = \frac{P}{\SEC} , \qquad
+  \dot Q = i\Aact\,(V - \Etn) = P\left(1 - \frac{\Etn}{V}\right) .
+  \label{eq:stack}
+\end{equation}
+A stream of liquid water that removes $\dot Q$ while it warms by $\Delta T$ needs the mass flow
+$\dot m_{\mathrm c} = \dot Q/(c_p\,\Delta T)$.
+The number of cells divides the area and the current between the cells but changes none of these totals.
+
+\noindent\emph{Assumptions.} All current passes through the electrolyte (no electronic short circuit); ideal gas at
+normal conditions; the water demand excludes water that leaves as vapour with the product gases; for $\dot Q$, the
+products leave the cell (permeated gas that recombines inside the cell releases its heat there as well).
+
+\noindent\emph{Numerical check.} At $V = \qty{1.8}{\volt}$ and $\etaF = 1$, $\SEC = \qty{\SecOneEight}{\kWh\per\kilo\gram}$
+(\qty{\SecNmThreeOneEight}{\kWh\per\cubic\metre} at normal conditions); at $V = \qty{\EtnStdLiquid}{\volt}$ it equals the higher
+heating value of hydrogen, \qty{\HhvKwhKg}{\kWh\per\kilo\gram} (\qty{\HhvMJkg}{\mega\joule\per\kilo\gram}).
+One ampere-hour produces \qty{\FaradayMgAh}{\milli\gram} of hydrogen.
+
+% ---------------------------------------------------------------------------------------
+\subsection{DR-16: Efficiency definitions and how they relate}
+\label{app:dr16}
+
+Per mole of hydrogen delivered, a cell consumes the electrical work $\Wel = nFV/\etaF$ (\cref{app:dr01,app:dr15}).
+An efficiency compares this work with an energy content of the product: its heating value, the energy released when it
+is burned, or the reversible work, the least work with which it can be made.
+
+\noindent\emph{Heating-value basis.}
+The higher heating value is the enthalpy of combustion of hydrogen to liquid water at \qty{25}{\celsius} and
+\qty{1}{\bar}, $\mathrm{HHV} = \DrH(\qty{298.15}{\kelvin}, \text{liquid}) = nF\EHHV$; the lower heating value refers to
+water vapour, $\mathrm{LHV} = nF\ELHV$.
+The voltages $\EHHV = \qty{\EtnStdLiquid}{\volt}$ and $\ELHV = \qty{\EtnStdSteam}{\volt}$ are the standard
+thermoneutral voltages of \cref{app:dr02,app:dr05}.
+The energy efficiency is
+\begin{equation}
+  \etaHHV = \frac{\mathrm{HHV}}{\Wel} =\etaF\,\frac{\EHHV}{V} = \frac{\qty{\HhvKwhKg}{\kWh\per\kilo\gram}}{\SEC} ,
+  \qquad
+  \etaLHV = \etaF\,\frac{\ELHV}{V} ,
+  \label{eq:eff-hhv}
+\end{equation}
+the product of the voltage efficiency $\etaV = \EHHV/V$ (or $\ELHV/V$) and the Faradaic efficiency \cite{Bernt2020}.
+A cell operated below $\EHHV/\etaF$ has $\etaHHV > 1$, because the surroundings supply part of the reaction enthalpy as
+heat (\cref{app:dr02}); a heating-value efficiency is a ratio of energies, not a measure of irreversibility.
+
+\noindent\emph{Faradaic efficiency.}
+Hydrogen is lost when it permeates to the anode, at the molar flux $J_{\ce{H2}}$ per unit area, and when oxygen
+permeating to the cathode at $J_{\ce{O2}}$ recombines with it, which consumes $2J_{\ce{O2}}$.
+Expressed as current densities, $i_{\ce{H2}} = 2FJ_{\ce{H2}}$ and $i_{\ce{O2}} = 4FJ_{\ce{O2}}$, the lost hydrogen
+corresponds to $\ix = i_{\ce{H2}} + i_{\ce{O2}}$, and
+\begin{equation}
+  \etaF = 1 - \frac{\ix}{i}
+  \label{eq:faradaic}
+\end{equation}
+\cite{Bernt2020}.
+Since $\ix$ depends mainly on the membrane, the partial pressures and the temperature, and less on the current
+density, the Faradaic efficiency falls at low current density.
+
+\noindent\emph{Exergy efficiency.}
+By \cref{app:dr01}, the least electrical work that produces one mole of hydrogen and half a mole of oxygen at the
+operating temperature and pressures from liquid water at the same temperature is $nF\Erev$.
+The exergy (second-law) efficiency is the ratio of this minimum to the actual work,
+\begin{equation}
+  \etaex = \frac{nF\Erev}{\Wel} =\etaF\,\frac{\Erev}{V} .
+  \label{eq:eff-ex}
+\end{equation}
+It neither charges the heat absorbed at the cell temperature in endothermic operation nor credits the heat rejected in
+exothermic operation.
+
+\noindent\emph{Shares of the electrical work.}
+With $V = \Erev + \sum_k \eta_k$ (\cref{app:dr07}), the work per mole of hydrogen delivered divides as
+\begin{equation}
+  \frac{V}{\etaF} = \Erev + \sum_k \eta_k + \DVF ,
+  \qquad
+  \DVF = \frac{V\,(1 - \etaF)}{\etaF} ,
+  \label{eq:work-shares}
+\end{equation}
+where $\DVF$ is the voltage equivalent of the Faradaic loss, the extra voltage that would cost the same work.
+Multiplied by $\cSEC$, each term is its contribution to the \ac{sec}; divided by $V/\etaF$, it is its share of the
+electrical work.
+The share of $\Erev$ is $\etaex$, and the shares of the losses, $\psik = 100\,\etaF\eta_k/V$ percentage points for an
+overpotential and $\psiF = 100\,(1 - \etaF)$ for the Faradaic loss, make up the rest:
+\begin{equation}
+  100 = 100\,\etaex + \sum_k \psik + \psiF .
+  \label{eq:points}
+\end{equation}
+These efficiency points add up because each is proportional to its term.
+The gain in efficiency from removing a loss does not: removing $\eta_k$ raises $\etaex$ from $\etaF\Erev/V$ to
+$\etaF\Erev/(V - \eta_k)$, by an amount that depends on the other losses.
+On the heating-value basis, $\etaHHV = \etaex + \etaF(\EHHV - \Erev)/V$: the heating-value efficiency exceeds the
+exergy efficiency by the share of the heating value that the reaction draws as heat, $T\DrS/(nF)$ at
+\qty{25}{\celsius} and \qty{1}{\bar}, together with the change of $\Erev$ with temperature and pressure.
+
+\noindent\emph{Assumptions.} Standard heating values at \qty{25}{\celsius} and \qty{1}{\bar} whatever the operating
+conditions; the reversible voltage at the operating temperature and pressures; gas permeation as the only Faradaic
+loss.
+
+\noindent\emph{Numerical check.} At \qty{1.8}{\volt} and $\etaF = 1$, $\etaHHV = \qty{\EffHhvOneEight}{\percent}$ and
+$\etaLHV = \qty{\EffLhvOneEight}{\percent}$; a voltage efficiency of \qty{70}{\percent} on the \ac{lhv} basis corresponds
+to \qty{\VoltLhvSeventy}{\volt}, as stated by \textcite{Bernt2020}.
+\Cref{eq:sec,eq:stack,eq:faradaic,eq:work-shares,eq:points} and the relation between $\etaHHV$ and $\etaex$ are verified
+symbolically in \file{tests/test_derivations_efficiency.py}.
 
 % ---------------------------------------------------------------------------------------
 \subsection{DR-17: Structural identifiability of the voltage model}
