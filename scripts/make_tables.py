@@ -16,6 +16,7 @@
 * E-ID4_budget.tex, E-ID4_methods.tex  uncertainty budget (ID-4; reads report/results/ID4_*.csv)
 * D-WE17_performance.tex, D-WE17_thermoneutral.tex, D-WE17_scale.tex  energy, efficiency, heat, thermoneutral
   current density and a 1 MW stack (WE-17; reads report/results/WE17_thermoneutral_budget.csv)
+* T-06_loss_ledger.tex, D-WE18_loss_ledger.tex  loss ledger at 60 °C and at 40/50 °C (WE-18)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -1173,6 +1174,86 @@ def table_we17_scale() -> str:
 """
 
 
+LEDGER_LABELS = {"E_rev": r"$\Erev$ (least work)", "ohmic": r"$\etaohm$", "act_mt": r"$\etaact + \etamt$",
+                 "act": r"\quad of which $\etaact$", "mt": r"\quad of which $\etamt$",
+                 "faradaic": r"Faradaic, $\DVF$", "total": r"Total, $V/\etaF$"}
+
+
+def _ledger_body(ledger: pd.DataFrame, temps) -> str:
+    lines = []
+    many = len(temps) > 1
+    for t in temps:
+        for j, i in enumerate(decomposition.CURRENTS):
+            g = ledger[(ledger["curve"] == t) & (ledger["i_A_cm2"] == i)].set_index("contribution")
+            for k, name in enumerate(LEDGER_LABELS):
+                r = g.loc[name]
+                if name == "faradaic":
+                    volt = f"{r['mV']:.1f} (0--{r['faradaic_max_mV']:.1f})"
+                else:
+                    volt = _mv(1e-3 * r["mV"], 1e-3 * r["U_mV"])
+                if many:
+                    head = (f"{t if j == 0 else ''} & {i:g}") if k == 0 else "&"
+                else:
+                    head = f"{i:g}" if k == 0 else ""
+                rule = (r"\cmidrule(l){3-9}" if many else r"\cmidrule(l){2-8}") if name == "total" else ""
+                cells = (f"{volt} & {r['kWh_kg']:.2f} & {r['points']:.1f} & {num(r['W_cm2'], '.2f')} & "
+                         f"{r['INR_kg_solar']:.1f} & {r['INR_kg_grid']:.1f}")
+                lines.append(f"{rule}{head} & {LEDGER_LABELS[name]} & {cells} \\\\")
+            lines.append(r"\addlinespace")
+    return "\n".join(lines[:-1])
+
+
+def _ledger_caption(where: str) -> str:
+    solar, grid = efficiency.PRICES["solar"].value, efficiency.PRICES["grid"].value
+    return (rf"Loss ledger of the D1 stack \cite{{Chen2026Zenodo}} per cell {where} (WE-18): every term of the electrical "
+            r"work per mole of hydrogen delivered, $V/\etaF = \Erev + \etaohm + (\etaact + \etamt) + \DVF$, as a voltage, "
+            r"as specific electricity consumption, as efficiency points (its share of the work; that of $\Erev$ is the "
+            r"exergy efficiency), as heat flux and as the cost of electricity at "
+            rf"\inr{{{solar:.2f}}}\,\unit{{\per\kWh}} \cite{{CERC2025}} and \inr{{{grid:.2f}}}\,\unit{{\per\kWh}} "
+            r"\cite{AERC2026}. The split of $\etaact + \etamt$ is listed but not added to the total. Expanded "
+            r"uncertainties (\qty{95}{\percent}) of the voltages; within a row every other column is proportional to the "
+            r"voltage and has the same relative uncertainty, except the heat of $\Erev$, which is the reversible heat "
+            r"$-i(\Etn - \Erev)$ absorbed by the reaction. The Faradaic term is the midpoint of its bound, whose range is "
+            r"given in brackets; its energy leaves with the lost hydrogen, not as heat.")
+
+
+def _ledger_table(temps, label: str, where: str) -> str:
+    pol, eis = _d1_raw()
+    ledger = energy.loss_ledger(pd.read_csv(RESULTS / "ID4_budget.csv"), pol, eis)
+    first = r"$T$ (\unit{\celsius}) & $i$" if len(temps) > 1 else r"$i$"
+    colspec = "rrlrrrrrr" if len(temps) > 1 else "rlrrrrrr"
+    units = r"& (\unit{\ampere\per\centi\metre\squared})" if len(temps) > 1 else r"(\unit{\ampere\per\centi\metre\squared})"
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{{_ledger_caption(where)}}}
+  \label{{{label}}}
+  \begin{{tabular}}{{{colspec}}}
+    \toprule
+    {first} & Term & Voltage & \ac{{sec}} & Points & Heat & \multicolumn{{2}}{{c}}{{Cost (\rupee\,\unit{{\per\kilo\gram}})}} \\
+    \cmidrule(l){{{7 + (len(temps) > 1)}-{8 + (len(temps) > 1)}}}
+    {units} & & (\unit{{\milli\volt}}) & (\unit{{\kWh\per\kilo\gram}}) & (\unit{{\percent}}) &
+      (\unit{{\watt\per\centi\metre\squared}}) & \inr{{{efficiency.PRICES['solar'].value:.2f}}}\,\unit{{\per\kWh}} &
+      \inr{{{efficiency.PRICES['grid'].value:.2f}}}\,\unit{{\per\kWh}} \\
+    \midrule
+{_ledger_body(ledger, temps)}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_t06() -> str:
+    """WE-18: the loss ledger at 60 °C (T-06, main text)."""
+    return _ledger_table((60,), "tab:t06", r"at \qty{60}{\celsius}")
+
+
+def table_we18() -> str:
+    """WE-18: the loss ledger at 40 and 50 °C (Appendix D)."""
+    return _ledger_table((40, 50), "tab:we18", r"at 40 and \qty{50}{\celsius}")
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -1204,6 +1285,8 @@ def main() -> None:
         "D-WE17_performance.tex": table_we17_performance(),
         "D-WE17_thermoneutral.tex": table_we17_thermoneutral(),
         "D-WE17_scale.tex": table_we17_scale(),
+        "T-06_loss_ledger.tex": table_t06(),
+        "D-WE18_loss_ledger.tex": table_we18(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

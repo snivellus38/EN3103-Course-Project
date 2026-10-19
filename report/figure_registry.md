@@ -26,7 +26,7 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-12 | Profile likelihoods (R_Ω of 1a/1b, Tafel slope of 2a/2b) and correlation matrices (1b, 2b, 3a) of the fitting protocols, D1 | `make_figures.py` → `F-12_profiles_correlations` | D1; ID-3 | §4.7 | Core (P1) | draft |
 | F-13 | Coverage of the 95 % intervals (colour class) and RMSE (numbers) of R_Ω, the anode, the total activation and the transport overpotential, per protocol (1a–3c, half-cells) and design (current range, point density, voltage noise only) | `run_insilico.py` → `make_figures.py` → `F-13_insilico_coverage` | synthetic; ID-2 | §4.7 | Core (P1) | draft |
 | F-14 | Inferred vs measured: R_Ω from polarization-only fits vs the measured HFR (D1, D9; profile intervals); Tafel slope of full-cell fits vs the anode half-cell (D9) | `make_figures.py` → `F-14_inferred_vs_measured` | D1, D9; ID-3 | §4.7 | Core (P1) | draft |
-| F-15 | Loss-ledger waterfall at 2 A cm⁻² (mV and kWh/kg) | — | WE-18 | §4.8 | Core (P3) | candidate |
+| F-15 | Loss-ledger waterfall from E_rev to V/η_F at 2 A cm⁻² and 60 °C (one mV axis; labels in mV, kWh/kg and ₹/kg at both prices; activation/transport boundary as the range of the model forms) | `make_figures.py` → `F-15_loss_ledger_waterfall` | D1; WE-18 | §4.8 | Core (P3) | draft |
 | F-16 | Heat flux by mechanism vs i at 60 °C (ohmic, HFR-free overpotential, reversible heat, latent heat of the vapour; net heat for dry and saturated gases) and the share of the power released as heat at 40/50/60 °C with the model-based thermoneutral current densities | `run_energy.py` → `make_figures.py` → `F-16_heat_partition` | D1; WE-17 | §4.8 | Core (P2) | draft |
 | F-17 | SEC vs i at 40/50/60 °C and HHV, LHV and exergy efficiencies at 60 °C, from the cell voltage with the range allowed by the gas-permeation bound; DOE targets to be overlaid with WE-20 (M5) | `make_figures.py` → `F-17_sec_efficiency` | D1; WE-17 (WE-20) | §4.8 | Core/Secondary | draft (core part) |
 | F-18 | Alkaline vs PEM breakdown; lab-to-stack scaling | — | D3; WE-16, 22 | §4.9 | Secondary | candidate |
@@ -49,7 +49,7 @@ equivalent).
 | T-05 | Fitted parameters with 95 % intervals: D1 protocols 1a–3e | `make_tables.py` → `T-05_protocols_d1.tex` | §4.7 | draft |
 | T-05b | D9 ground truth: HFR range, R_Ω of 1a/1b (profile intervals), Tafel slopes of the anode half-cell and of 1a/2a/2b, cathode share at 1 and 4 A cm⁻² | `make_tables.py` → `T-05_protocols_d9.tex` | §4.7 | draft |
 | T-05c | D2 cell-to-cell spread: protocol 1a per cell vs the authors' fits; SD, RMS standard error and Cochran's Q | `make_tables.py` → `T-05_protocols_d2.tex` | §4.7 | draft |
-| T-06 | Loss ledger at 0.5/1/2 A cm⁻² | — | §4.8 | candidate |
+| T-06 | Loss ledger at 0.5/1/2 A cm⁻², 60 °C: mV ± U, kWh/kg, efficiency points, W/cm², ₹/kg at ₹2.48 and ₹7.69 per kWh | `make_tables.py` → `T-06_loss_ledger.tex` | §4.8 | draft |
 | T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
 | T-08 | Benchmarks as equivalent cell voltages | — | §4.9 | candidate |
 | B-1 | Shomate coefficients | `make_tables.py` → `B-shomate_coefficients.tex` | App. B | draft |
@@ -70,3 +70,4 @@ equivalent).
 | D-WE17a | Energy, efficiency and heat of D1 at 0.5/1/2 A cm⁻² and 40/50/60 °C: V, η_F range, SEC, η_HHV, η_LHV, η_ex, q, q_sat with 95 % intervals | `make_tables.py` → `D-WE17_performance.tex` | App. D | draft |
 | D-WE17b | Thermoneutral current density, dry and saturated gases: interpolated and from the model forms with the budget components | `run_energy.py` → `make_tables.py` → `D-WE17_thermoneutral.tex` | App. D | draft |
 | D-WE17c | A 1 MW stack at the D1 operating points of 60 °C (1 and 2 A cm⁻²): area, hydrogen, water, heat, coolant | `make_tables.py` → `D-WE17_scale.tex` | App. D | draft |
+| D-WE18 | Loss ledger at 40 and 50 °C (as T-06) | `make_tables.py` → `D-WE18_loss_ledger.tex` | App. D | draft |

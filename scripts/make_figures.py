@@ -22,6 +22,7 @@ Figure IDs follow report/figure_registry.md:
         (reads report/results/ID2_summary.csv, written by scripts/run_insilico.py)
 * F-14  (ID-3) inferred vs measured: ohmic resistance from polarization curves vs the measured HFR
         (D1, D9); Tafel slope of full-cell fits vs the anode half-cell (D9)
+* F-15  (WE-18) loss-ledger waterfall at 2 A/cm² and 60 °C: mV, kWh/kg and ₹/kg of every term of V/η_F
 * F-16  (WE-17) heat flux of D1 by mechanism (60 °C) and the share of the power released as heat, with the
         model-based thermoneutral current densities
 * F-17  (WE-17) specific electricity consumption and energy/exergy efficiencies of D1, with the range that
@@ -1087,10 +1088,69 @@ def fig_f17() -> None:
     plt.close(fig)
 
 
+def fig_f15() -> None:
+    """WE-18: the loss ledger as a waterfall from E_rev to V/η_F at 2 A/cm² and 60 °C, in mV with the consumption and
+    cost of each step as labels (one voltage axis; kWh/kg and ₹/kg are proportional to it)."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    budget = pd.read_csv(RESULTS / "ID4_budget.csv")
+    ledger = energy.loss_ledger(budget, pol, eis)
+    g = ledger[(ledger["curve"] == 60) & (ledger["i_A_cm2"] == 2.0)].set_index("contribution")
+    act = budget.set_index(["curve", "i_A_cm2", "contribution"]).loc[(60, 2.0, "act")]
+    solar, grid = efficiency.PRICES["solar"].value, efficiency.PRICES["grid"].value
+    steps = [("E_rev", "Reversible\nvoltage", pl.INK_MUTED), ("ohmic", "Ohmic", BLUE),
+             ("act_mt", "Activation +\ntransport", ORANGE), ("faradaic", "Faradaic\n(bound)", AQUA)]
+    fig, ax = plt.subplots(figsize=(pl.WIDTH_FULL, 3.1))
+    bottom, rows = 0.0, []
+    for k, (name, label, color) in enumerate(steps):
+        r = g.loc[name]
+        height = r["mV"]
+        ax.bar(k, height, bottom=bottom, width=0.62, color=color, edgecolor=pl.SURFACE, lw=0.8)
+        top = bottom + height
+        if name == "faradaic":
+            ax.errorbar(k, top, yerr=[[height], [r["faradaic_max_mV"] - height]], color=pl.INK, elinewidth=1.0,
+                        capsize=3, capthick=1.0)
+        elif r["U_mV"] > 0:
+            ax.errorbar(k, top, yerr=r["U_mV"], color=pl.INK, elinewidth=1.0, capsize=3, capthick=1.0)
+        if name == "act_mt":  # the activation/transport boundary: midpoint and range of the model forms
+            lo, hi = bottom + 1e3 * act["low_form"], bottom + 1e3 * act["high_form"]
+            ax.fill_between([k - 0.31, k + 0.31], lo, min(hi, top), color=pl.INK, alpha=0.16, lw=0)
+            ax.plot([k - 0.31, k + 0.31], [bottom + 1e3 * act["value"]] * 2, color=pl.SURFACE, lw=1.2,
+                    linestyle=(0, (2.5, 1.5)))
+            ax.annotate("act./transport boundary:\nrange of the model forms", (k + 0.31, 0.5 * (lo + min(hi, top))),
+                        xytext=(k + 0.62, top - 330), fontsize=6.5, color=pl.INK_2, ha="left", va="center",
+                        arrowprops=dict(arrowstyle="-", color=pl.INK_2, lw=0.6))
+        if k < len(steps) - 1:
+            ax.plot([k + 0.31, k + 0.69], [top, top], color=pl.INK_2, lw=0.6, linestyle=(0, (1, 1.5)))
+        mv = f"≤ {r['faradaic_max_mV']:.0f} mV" if name == "faradaic" else f"{r['mV']:.0f} mV"
+        text = f"{mv}\n{r['kWh_kg']:.2f} kWh/kg\n₹{r['INR_kg_solar']:.1f}/kg\n₹{r['INR_kg_grid']:.1f}/kg"
+        ax.text(k, top + (r["faradaic_max_mV"] - height if name == "faradaic" else r["U_mV"]) + 25, text,
+                ha="center", va="bottom", fontsize=6.5, color=pl.INK_2)
+        rows.append({"step": name, "bottom_mV": bottom, "mV": r["mV"], "U_mV": r["U_mV"], "kWh_kg": r["kWh_kg"],
+                     "INR_kg_solar": r["INR_kg_solar"], "INR_kg_grid": r["INR_kg_grid"], "points": r["points"]})
+        bottom = top
+    t = g.loc["total"]
+    k = len(steps)
+    ax.bar(k, t["mV"], width=0.62, color=pl.INK, edgecolor=pl.SURFACE, lw=0.8)
+    ax.errorbar(k, t["mV"], yerr=t["U_mV"], color=pl.INK_2, elinewidth=1.0, capsize=3, capthick=1.0)
+    ax.text(k, t["mV"] + t["U_mV"] + 25, f"{t['mV']:.0f} mV\n{t['kWh_kg']:.1f} kWh/kg\n₹{t['INR_kg_solar']:.0f}/kg\n"
+            f"₹{t['INR_kg_grid']:.0f}/kg", ha="center", va="bottom", fontsize=6.5, color=pl.INK_2)
+    rows.append({"step": "total", "bottom_mV": 0.0, "mV": t["mV"], "U_mV": t["U_mV"], "kWh_kg": t["kWh_kg"],
+                 "INR_kg_solar": t["INR_kg_solar"], "INR_kg_grid": t["INR_kg_grid"], "points": 100.0})
+    ax.set_xticks(range(k + 1), [s[1] for s in steps] + [r"Total, $V/\eta_{\mathrm{F}}$"])
+    ax.tick_params(axis="x", length=0, labelcolor=pl.INK)
+    ax.grid(axis="x", visible=False)
+    ax.set(ylabel="Voltage per cell (mV)", ylim=(0, 2550), xlim=(-0.55, k + 0.55))
+    ax.set_title(f"D1 stack, 60 °C, 2 A cm$^{{-2}}$; costs at ₹{solar:.2f} and ₹{grid:.2f} per kWh", loc="left",
+                 fontsize=8)
+    pl.save(fig, "F-15_loss_ledger_waterfall", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
     for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f10, fig_f11, fig_f12,
-                 fig_f13, fig_f14, fig_f16, fig_f17):
+                 fig_f13, fig_f14, fig_f15, fig_f16, fig_f17):
         make()
         print(f"done: {make.__name__}")
 

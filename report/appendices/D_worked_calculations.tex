@@ -4,7 +4,7 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions (M4 slice 4d). WE-18: slice 4c.}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions (M4 slice 4d).}
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
@@ -327,3 +327,36 @@ times the delta-method half-widths, and the model forms agree with the interpola
 \input{tables/generated/D-WE17_performance}
 \input{tables/generated/D-WE17_thermoneutral}
 \input{tables/generated/D-WE17_scale}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-18: Loss ledger}
+\label{app:we18}
+
+\noindent\emph{Given.}
+The decomposition of WE-14 with its budget at 0.5, 1 and \qty{2}{\ampere\per\centi\metre\squared} and 40, 50 and
+\qty{60}{\celsius}; the Faradaic bound and the operating points of WE-17; electricity at \inr{\PriceSolar} and
+\inr{\PriceGrid} per \unit{\kWh} (\cref{sec:methods-energy}).
+
+\noindent\emph{Method.}
+\Cref{eq:work-shares,eq:points} with \cref{eq:sec}: each term of $V/\etaF$ times $\cSEC$ gives its contribution to the
+\ac{sec}, times $100\,\etaF/V$ its efficiency points, times the current density its heat flux (the reversible heat for
+$\Erev$, none for the Faradaic term), and its contribution to the \ac{sec} times the price its cost per kilogram;
+the uncertainties scale by the same factors (\cref{sec:methods-energy}).
+
+\noindent\emph{Calculation.}
+At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared}, the ohmic loss $\etaohm = \qty{\BudOhmTwoSixty}{\milli\volt}$
+gives $\cSEC\etaohm = \qty{\LedOhmTwoKwh}{\kWh\per\kilo\gram}$, $100\,\etaF\etaohm/V = \num{\LedOhmTwoPoints}$ points,
+$i\etaohm = \qty{\HeatOhmTwoSixty}{\watt\per\centi\metre\squared}$, and \inr{\LedOhmTwoSolar} or \inr{\LedOhmTwoGrid} per
+kilogram; the other terms follow in the same way.
+
+\noindent\emph{Result.}
+\Cref{tab:t06} gives the ledger at \qty{60}{\celsius} and \cref{tab:we18} at 40 and \qty{50}{\celsius};
+\cref{sec:results-energy} discusses them.
+
+\noindent\emph{Check.}
+At every operating point the terms add up to $V/\etaF$ in the voltage column, to the \ac{sec} of
+\cref{tab:we17-performance} and to 100 efficiency points, and their heat fluxes to $i(V - \Etn)$
+(\file{tests/test_energy.py}); \file{notebooks/06_efficiency_heat.ipynb} rebuilds the ledger at
+\qty{2}{\ampere\per\centi\metre\squared} by hand.
+
+\input{tables/generated/D-WE18_loss_ledger}

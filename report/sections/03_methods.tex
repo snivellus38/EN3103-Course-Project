@@ -326,7 +326,18 @@ The stack of \qty{\ScalePowerMW}{\mega\watt} follows from \cref{eq:stack} at the
 with a temperature rise of the coolant water of \qty{\ScaleDeltaT}{\kelvin}, a design choice, and its heat capacity
 from the Shomate data of liquid water (\qty{\WaterCpSixty}{\kilo\joule\per\kilo\gram\per\kelvin} at
 \qty{60}{\celsius}).
-\todo[inline]{M4 slice 4c: loss ledger.}
+
+The loss ledger (WE-18) expresses every term of \cref{eq:work-shares} at the operating points of the decomposition in
+five ways: as a voltage, as its contribution $\cSEC\eta_k$ to the specific consumption, as efficiency points
+$100\,\etaF\eta_k/V$ (\cref{eq:points}), as a heat flux and as the cost of electricity per kilogram of hydrogen at the two
+prices.
+Its terms are $\Erev$, $\etaohm$, $\etaact + \etamt$ and the Faradaic voltage $\DVF$.
+Because the activation and transport overpotentials are strongly anticorrelated (\cref{sec:results-identifiability}),
+the ledger adds their sum, with the budget of the sum, and lists the two parts for information only.
+The heat of $\Erev$ is the reversible heat $-i(\Etn - \Erev)$, and that of the Faradaic term is zero, because its
+energy leaves with the lost hydrogen.
+Within a row every entry is proportional to the voltage, so it has the same relative uncertainty; for the Faradaic term
+the range allowed by the bound is given.
 
 \subsection{Software and reproducibility}
 \label{sec:methods-software}

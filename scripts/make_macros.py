@@ -949,6 +949,32 @@ def energy_values() -> dict[str, str]:
     out["ScaleAreaRatio"] = f"{s.loc[1.0, 'area_m2'] / s.loc[2.0, 'area_m2']:.2f}"
     out["ScaleHtwoGainPct"] = f"{100 * (s.loc[1.0, 'h2_kg_h'] / s.loc[2.0, 'h2_kg_h'] - 1):.0f}"
     out["ScaleCoolantRatio"] = f"{s.loc[1.0, 'coolant_kg_s'] / s.loc[2.0, 'coolant_kg_s']:.2f}"
+    # loss ledger (WE-18)
+    ledger = energy.loss_ledger(budget, pol, eis).set_index(["curve", "i_A_cm2", "contribution"])
+    words = {"E_rev": "Erev", "ohmic": "Ohm", "act_mt": "ActMt", "act": "Act", "mt": "Mt", "faradaic": "Faradaic",
+             "total": "Total"}
+    for i in (0.5, 2.0):
+        for name, w in words.items():
+            r = ledger.loc[(60, i, name)]
+            tag = f"{w}{CURRENT_NAMES[i]}"
+            out[f"Led{tag}Kwh"] = f"{r['kWh_kg']:.2f}"
+            out[f"Led{tag}Points"] = f"{r['points']:.1f}"
+            out[f"Led{tag}Solar"] = f"{r['INR_kg_solar']:.1f}"
+            out[f"Led{tag}Grid"] = f"{r['INR_kg_grid']:.1f}"
+            out[f"Led{tag}GridU"] = f"{r['U_INR_kg_grid']:.1f}"
+    for i in (0.5, 2.0):
+        losses = ledger.loc[[(60, i, k) for k in ("ohmic", "act_mt", "faradaic")]]
+        out[f"LedLoss{CURRENT_NAMES[i]}Solar"] = f"{losses['INR_kg_solar'].sum():.1f}"
+        out[f"LedLoss{CURRENT_NAMES[i]}Grid"] = f"{losses['INR_kg_grid'].sum():.1f}"
+        eta_min = float(efficiency.faradaic_efficiency(i, energy.crossover_bound()))
+        out[f"LedFaradaicPointsMax{CURRENT_NAMES[i]}"] = f"{100 * (1 - eta_min):.1f}"
+    ohm_pts = [ledger.loc[(60, i, "ohmic"), "points"] for i in decomposition.CURRENTS]
+    _range(out, "LedOhmPoints", ohm_pts, ".1f")
+    out["LedActMtOhmRatioHalf"] = f"{ledger.loc[(60, 0.5, 'act_mt'), 'mV'] / ledger.loc[(60, 0.5, 'ohmic'), 'mV']:.1f}"
+    for label, price in efficiency.PRICES.items():
+        out[f"CostPerTenMv{label.capitalize()}"] = f"{10e-3 * efficiency.SEC_PER_VOLT * price.value:.2f}"
+    rel = ledger.xs("act_mt", level="contribution")
+    out["LedActMtRelUMax"] = f"{100 * (rel['U_mV'] / rel['mV']).max():.1f}"
     out["EnergyKNinetyFive"] = f"{energy.K95:.2f}"
     out["ScalePowerMW"] = f"{energy.SCALE_POWER_W / 1e6:g}"
     out["ScaleDeltaT"] = f"{energy.COOLANT_DELTA_T:g}"

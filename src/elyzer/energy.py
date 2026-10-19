@@ -231,6 +231,53 @@ def performance_at(budget: pd.DataFrame, pol: pd.DataFrame, eis: pd.DataFrame,
     return pd.DataFrame(rows)
 
 
+# --------------------------------------------------------------------------
+# Loss ledger (WE-18)
+# --------------------------------------------------------------------------
+
+LEDGER_ROWS = ("E_rev", "ohmic", "act_mt", "act", "mt", "faradaic")  # "act" and "mt" split "act_mt"
+LEDGER_SUM = ("E_rev", "ohmic", "act_mt", "faradaic")  # the terms that add up to V/η_F
+RECTANGULAR_K95 = 0.95 * np.sqrt(3.0)  # 95 % coverage factor of a rectangular distribution (half-width 0.95 a)
+
+
+def loss_ledger(budget: pd.DataFrame, pol: pd.DataFrame, eis: pd.DataFrame,
+                currents=decomposition.CURRENTS) -> pd.DataFrame:
+    """Every term of V/η_F at the operating points of the decomposition in mV, kWh/kg, efficiency points, W/cm² and
+    ₹/kg (``efficiency.ledger``), with the expanded uncertainties of the budget.
+
+    The terms are E_rev, η_ohm, η_act + η_mt (whose budget is small, as its parts are anticorrelated) and the Faradaic
+    voltage ΔV_F = V(1 - η_F)/η_F at the midpoint of the gas-permeation bound, with the 95 % half-width of its
+    rectangular distribution; η_act and η_mt are listed for information and are not added to the total. The heat of
+    E_rev is the reversible heat -i(E_tn - E_rev), that of the Faradaic loss zero (its energy leaves with the lost
+    hydrogen). The row "total" holds V/η_F with the uncertainty of the consumption (``performance_at``)."""
+    perf = performance_at(budget, pol, eis, currents).set_index(["curve", "i_A_cm2"])
+    b = budget.set_index(["curve", "i_A_cm2", "contribution"])
+    frames = []
+    for (c, i), op in perf.iterrows():
+        V, eta_F = op["V"], op["eta_F"]
+        v_F = float(efficiency.faradaic_voltage(V, eta_F))
+        v_F_max = float(efficiency.faradaic_voltage(V, op["eta_F_min"]))
+        # ΔV_F is monotonic in i_x: its rectangular half-width in the voltage, around the midpoint of the range
+        U_F = RECTANGULAR_K95 * (0.5 * v_F_max) / np.sqrt(3.0)
+        rows = {name: (float(b.loc[(c, i, name), "value"]), float(b.loc[(c, i, name), "U"]))
+                for name in ("E_rev", "ohmic", "act_mt", "act", "mt")}
+        rows["faradaic"] = (v_F, U_F)
+        heat = {"E_rev": (-(op["E_tn"] - op["E_rev"]), float(b.loc[(c, i, "E_rev"), "U"])), "faradaic": (0.0, 0.0)}
+        table = efficiency.ledger(rows, V, i, eta_F, heat=heat)
+        total = {"contribution": "total", "mV": 1e3 * V / eta_F, "U_mV": 1e3 * op["U_SEC_kWh_kg"] / efficiency.SEC_PER_VOLT,
+                 "kWh_kg": op["SEC_kWh_kg"], "U_kWh_kg": op["U_SEC_kWh_kg"], "points": 100.0, "U_points": 0.0,
+                 "W_cm2": op["q_W_cm2"], "U_W_cm2": op["U_q_W_cm2"]}
+        for label, price in efficiency.PRICES.items():
+            total[f"INR_kg_{label}"] = op["SEC_kWh_kg"] * price.value
+            total[f"U_INR_kg_{label}"] = op["U_SEC_kWh_kg"] * price.value
+        table = pd.concat([table, pd.DataFrame([total])], ignore_index=True)
+        table.insert(0, "i_A_cm2", i)
+        table.insert(0, "curve", c)
+        table["faradaic_max_mV"] = np.where(table["contribution"] == "faradaic", 1e3 * v_F_max, np.nan)
+        frames.append(table)
+    return pd.DataFrame(pd.concat(frames, ignore_index=True))
+
+
 def scale_up(budget: pd.DataFrame, pol: pd.DataFrame, eis: pd.DataFrame, power_W: float = SCALE_POWER_W,
              currents=SCALE_CURRENTS, curve=SCALE_CURVE, delta_T: float = COOLANT_DELTA_T) -> pd.DataFrame:
     """A stack of ``power_W`` at D1 operating points (``efficiency.scale_to_power``), with standard uncertainties

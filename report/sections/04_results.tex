@@ -734,7 +734,6 @@ At \qty{1}{\ampere\per\centi\metre\squared} the same power needs \num{\ScaleArea
 \qty{\ScaleHtwoGainPct}{\percent} more hydrogen, and the coolant removes only \qty{\ScaleHeatSatOne}{\kilo\watt}
 (\qty{\ScaleHeatSatFracOne}{\percent} of the power instead of \qty{\ScaleHeatSatFracTwo}{\percent}): the current density
 of operation sets the area, the efficiency and the cooling duty of a stack together.
-\todo[inline]{M4 slice 4c: loss ledger (WE-18, T-06, F-15).}
 
 \begin{figure}[htbp]
   \centering
@@ -760,6 +759,45 @@ of operation sets the area, the efficiency and the cooling duty of a stack toget
     \qty{60}{\celsius}; bars on the zero line: thermoneutral current densities of the model forms with their
     \qty{95}{\percent} intervals.}
   \label{fig:F16}
+\end{figure}
+
+\Cref{tab:t06,fig:F15} turn the decomposition into a loss ledger (WE-18).
+At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared}, the reversible voltage, the least work, takes
+\qty{\LedErevTwoPoints}{\percent} of the electrical work, which is the exergy efficiency.
+The ohmic loss takes \num{\LedOhmTwoPoints} percentage points, \qty{\LedOhmTwoKwh}{\kWh\per\kilo\gram} or
+\inr{\LedOhmTwoSolar} and \inr{\LedOhmTwoGrid} per kilogram at the two electricity prices; the \ac{hfr}-free
+overpotential takes \num{\LedActMtTwoPoints} points, \qty{\LedActMtTwoKwh}{\kWh\per\kilo\gram} or
+\inr{\LedActMtTwoSolar} and \inr{\LedActMtTwoGrid} per kilogram; and gas permeation at most
+\num{\LedFaradaicPointsMaxTwo} points.
+Of the electricity cost of \inr{\LedTotalTwoSolar} or \inr{\LedTotalTwoGrid} per kilogram, the losses account for
+\inr{\LedLossTwoSolar} or \inr{\LedLossTwoGrid}, and every \qty{10}{\milli\volt} of cell voltage costs
+\inr{\CostPerTenMvSolar} or \inr{\CostPerTenMvGrid} per kilogram.
+The ledger entries of the ohmic loss and of the \ac{hfr}-free overpotential are known to within
+\qty{\LedActMtRelUMax}{\percent}, but the split of the latter is not: at the grid price its activation part costs
+\inr{\LedActTwoGrid}${}\pm{}$\inr{\LedActTwoGridU} and its transport part \inr{\LedMtTwoGrid}${}\pm{}$\inr{\LedMtTwoGridU}
+per kilogram.
+The ledger can therefore price the \ac{hfr}-free overpotential, but polarization data and the \ac{hfr} cannot say
+whether that money is lost to kinetics or to transport.
+At \qty{0.5}{\ampere\per\centi\metre\squared} the \ac{hfr}-free overpotential is \num{\LedActMtOhmRatioHalf} times the
+ohmic loss; the ohmic share grows with the current density, from \num{\LedOhmPointsMin} points at 0.5 to
+\num{\LedOhmPointsMax} points at \qty{2}{\ampere\per\centi\metre\squared}, so that at high current density the ohmic
+resistance becomes a lever as large as all other losses together.
+\Cref{tab:we18} gives the ledger at 40 and \qty{50}{\celsius}.
+
+\input{tables/generated/T-06_loss_ledger}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-15_loss_ledger_waterfall}
+  \caption{Loss ledger of the D1 stack \cite{Chen2026Zenodo} at \qty{60}{\celsius} and
+    \qty{2}{\ampere\per\centi\metre\squared} as a waterfall from the reversible voltage to the electrical work per mole of
+    hydrogen delivered, $V/\etaF$ (WE-18, \cref{tab:t06}).
+    Each step is labelled with its voltage, its contribution to the specific electricity consumption and its cost at
+    \inr{\PriceSolar} and \inr{\PriceGrid} per \unit{\kWh}; error bars are the expanded uncertainties (\qty{95}{\percent})
+    and, for the Faradaic step, the range of the gas-permeation bound.
+    Within the activation and transport step, the dashed line marks the midpoint of the three model forms for the
+    boundary between the two and the shaded band their range.}
+  \label{fig:F15}
 \end{figure}
 
 \subsection{Secondary analyses}

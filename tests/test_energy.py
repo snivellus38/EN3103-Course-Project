@@ -102,6 +102,46 @@ def test_scale_up_balances(d1):
 
 
 @needs_budget
+def test_loss_ledger_closes(d1):
+    """WE-18: at every operating point the terms add up to V/η_F, the SEC, 100 points and the heat flux."""
+    pol, eis = d1
+    budget = pd.read_csv(BUDGET)
+    ledger = energy.loss_ledger(budget, pol, eis)
+    perf = energy.performance_at(budget, pol, eis).set_index(["curve", "i_A_cm2"])
+    for (c, i), g in ledger.groupby(["curve", "i_A_cm2"]):
+        g = g.set_index("contribution")
+        parts, total = g.loc[list(energy.LEDGER_SUM)], g.loc["total"]
+        for column in ("mV", "kWh_kg", "points", "W_cm2", "INR_kg_solar", "INR_kg_grid"):
+            assert parts[column].sum() == pytest.approx(total[column], rel=1e-12, abs=1e-12)
+        assert total["kWh_kg"] == pytest.approx(perf.loc[(c, i), "SEC_kWh_kg"])
+        assert total["W_cm2"] == pytest.approx(perf.loc[(c, i), "q_W_cm2"])
+        assert g.loc["E_rev", "points"] == pytest.approx(100 * perf.loc[(c, i), "eff_exergy"])
+        # the midpoints of the parts add up to that of the sum only approximately (WE-14 check)
+        assert g.loc["act", "mV"] + g.loc["mt", "mV"] == pytest.approx(g.loc["act_mt", "mV"], abs=2.5)
+        # the Faradaic term lies inside its bound, which is the ledger value of the lower edge of η_F
+        assert 0 < g.loc["faradaic", "mV"] < g.loc["faradaic", "faradaic_max_mV"]
+        assert g.loc["faradaic", "U_mV"] < 0.5 * g.loc["faradaic", "faradaic_max_mV"]
+
+
+@needs_budget
+def test_report_claims_of_the_ledger(d1):
+    """Report §4.8 (WE-18)."""
+    pol, eis = d1
+    led = energy.loss_ledger(pd.read_csv(BUDGET), pol, eis).set_index(["curve", "i_A_cm2", "contribution"])
+    x = led.loc[(60, 2.0)]
+    assert abs(x.loc["ohmic", "points"] - x.loc["act_mt", "points"]) < 3  # similar levers at 2 A/cm²
+    assert led.loc[(60, 0.5, "act_mt"), "mV"] > 3 * led.loc[(60, 0.5, "ohmic"), "mV"]
+    ohm = [led.loc[(60, i, "ohmic"), "points"] for i in (0.5, 1.0, 2.0)]
+    assert ohm[0] < ohm[1] < ohm[2]
+    for name in ("ohmic", "act_mt"):
+        rel = led.xs(name, level="contribution")
+        assert (rel["U_mV"] / rel["mV"] < 0.016).all()  # known to within 1.6 %
+    split = led[led.index.get_level_values("contribution").isin(["act", "mt"])]
+    assert (split["U_mV"] > 25).all()  # the split is not determined
+    assert (led.xs("faradaic", level="contribution")["points"] < 1).all()
+
+
+@needs_budget
 def test_report_claims_of_the_energy_section(d1):
     """Report §4.8 (WE-17): the operating points of the decomposition."""
     pol, eis = d1
