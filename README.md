@@ -42,6 +42,8 @@ python -I scripts/fetch_data.py      # download open datasets into data/raw/
 python scripts/process_data.py       # raw -> data/processed/ (per-cell schema)
 python scripts/run_insilico.py       # in-silico study (ID-2) -> report/results/ID2_*.csv (~3 min)
 python scripts/run_budget.py         # uncertainty budget (ID-4) -> report/results/ID4_*.csv (~3 min)
+python scripts/run_energy.py         # thermoneutral current density with its budget (WE-17)
+                                     #   -> report/results/WE17_*.csv (~10 min on 10 cores)
 pytest                               # unit tests and derivation checks
 python scripts/make_figures.py       # report/figures/generated/
 python scripts/make_tables.py        # report/tables/generated/

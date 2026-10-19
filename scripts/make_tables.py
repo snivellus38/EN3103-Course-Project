@@ -14,6 +14,8 @@
 * E-ID2_calibration.tex, E-ID2_reference.tex  in-silico study (ID-2; reads report/results/ID2_summary.csv)
 * D-WE14_d1.tex, D-WE14_d9.tex, D-WE15.tex  decomposition and temperature effect (WE-14, WE-15)
 * E-ID4_budget.tex, E-ID4_methods.tex  uncertainty budget (ID-4; reads report/results/ID4_*.csv)
+* D-WE17_performance.tex, D-WE17_thermoneutral.tex, D-WE17_scale.tex  energy, efficiency, heat, thermoneutral
+  current density and a 1 MW stack (WE-17; reads report/results/WE17_thermoneutral_budget.csv)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -29,8 +31,8 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import (cell_model, datasets, decomposition, fitting, ground_truth, identifiability, insilico, kinetics,
-                    mass_transport, ohmic, thermo)
+from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth, identifiability,
+                    insilico, kinetics, mass_transport, ohmic, thermo)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -1029,6 +1031,148 @@ def table_id2_reference() -> str:
 """
 
 
+def _d1_raw() -> tuple[pd.DataFrame, pd.DataFrame]:
+    return pd.read_csv(PROCESSED / "D1_polarization.csv"), pd.read_csv(PROCESSED / "D1_impedance.csv")
+
+
+def _pm_plain(value: float, U: float, fmt: str) -> str:
+    return f"${value:{fmt}} \\pm {U:{fmt}}$"
+
+
+def table_we17_performance() -> str:
+    """WE-17: specific consumption, efficiencies and heat of D1 at the operating points of WE-14."""
+    pol, eis = _d1_raw()
+    p = energy.performance_at(pd.read_csv(RESULTS / "ID4_budget.csv"), pol, eis)
+    lines = []
+    for t, g in p.groupby("curve"):
+        for k, (_, r) in enumerate(g.iterrows()):
+            label = f"{t}" if k == 0 else ""
+            lines.append(
+                f"{label} & {r['i_A_cm2']:g} & {_mv(r['V'], r['U_V'], 0)} & "
+                f"{100 * r['eta_F_min']:.1f}--100 & {_pm_plain(r['SEC_kWh_kg'], r['U_SEC_kWh_kg'], '.1f')} & "
+                f"{_pm_plain(100 * r['eff_HHV'], 100 * r['U_eff_HHV'], '.1f')} & "
+                f"{_pm_plain(100 * r['eff_LHV'], 100 * r['U_eff_LHV'], '.1f')} & "
+                f"{_pm_plain(100 * r['eff_exergy'], 100 * r['U_eff_exergy'], '.1f')} & "
+                f"{_pm_plain(r['q_W_cm2'], r['U_q_W_cm2'], '.3f')} & {_pm_plain(r['q_sat_W_cm2'], r['U_q_sat_W_cm2'], '.3f')} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{3pt}}
+  \caption{{Energy, efficiency and heat of the D1 stack \cite{{Chen2026Zenodo}} per cell at the operating points of
+    \cref{{tab:we14-d1}} (WE-17).
+    The cell voltage is $\Erev + \etaohm + (\etaact + \etamt)$ from the decomposition; the Faradaic efficiency lies in
+    the range given by the gas-permeation bound of \cref{{sec:methods-energy}}, whose midpoint is used.
+    Expanded uncertainties (\qty{{95}}{{\percent}}) combine those of the voltage and of the Faradaic efficiency; the heat
+    fluxes for dry ($q$) and water-saturated ($q_{{\mathrm{{sat}}}}$) product gases depend on the voltage only.}}
+  \label{{tab:we17-performance}}
+  \begin{{tabular}}{{rrrrrrrrrr}}
+    \toprule
+    $T$ & $i$ & $V$ & $\etaF$ & $\SEC$ & $\etaHHV$ & $\etaLHV$ & $\etaex$ & $q$ & $q_{{\mathrm{{sat}}}}$ \\
+    (\unit{{\celsius}}) & (\unit{{\ampere\per\centi\metre\squared}}) & (\unit{{\milli\volt}}) & (\unit{{\percent}}) &
+      (\unit{{\kWh\per\kilo\gram}}) & (\unit{{\percent}}) & (\unit{{\percent}}) & (\unit{{\percent}}) &
+      (\unit{{\watt\per\centi\metre\squared}}) & (\unit{{\watt\per\centi\metre\squared}}) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we17_thermoneutral() -> str:
+    """WE-17: thermoneutral current densities of D1, interpolated between measured points and from the model forms
+    with their budget."""
+    pol, _ = _d1_raw()
+    summary = thermo.regime_summary(pol)
+    summary["curve"] = summary["condition"].map(pol.groupby("condition")["T_set_C"].first())
+    summary = summary.set_index("curve")
+    b = pd.read_csv(RESULTS / "WE17_thermoneutral_budget.csv").set_index(["curve", "contribution"])
+    lines = []
+    for name, (label, e_col, i_col) in {"i_tn": ("dry", "E_tn_V", "i_tn_A_cm2"),
+                                        "i_tn_sat": ("saturated", "E_tn_sat_V", "i_tn_sat_A_cm2")}.items():
+        for k, t in enumerate((40, 50, 60)):
+            r, s = b.loc[(t, name)], summary.loc[t]
+            comps = " & ".join(f"{1e3 * r[x]:.1f}" for x in ("u_param", "u_model", "u_temperature", "u_hfr_treatment",
+                                                            "u_hfr_scatter"))
+            lines.append(f"{label if k == 0 else ''} & {t} & {s[e_col]:.3f} & {1e3 * s[i_col]:.1f} & "
+                         f"${1e3 * r['value']:.1f} \\pm {1e3 * r['U']:.1f}$ & "
+                         f"{1e3 * r['low_form']:.1f}--{1e3 * r['high_form']:.1f} & {comps} \\\\")
+        lines.append(r"\addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \scriptsize
+  \setlength{{\tabcolsep}}{{3.5pt}}
+  \caption{{Thermoneutral current density of the D1 stack \cite{{Chen2026Zenodo}} for dry and for water-saturated
+    product gases (WE-17): interpolated between the two measured points that bracket the crossing, and from the three
+    model forms of \cref{{tab:we14-d1}} as the midpoint of the forms with its expanded uncertainty (\qty{{95}}{{\percent}}),
+    the range of the forms and the standard-uncertainty components of the budget of
+    \cref{{sec:methods-identifiability}}: parameter, model form, cell temperature, \ac{{hfr}} treatment and \ac{{hfr}}
+    scatter. $\Etn$ at the mean cell temperature; current densities in \unit{{\milli\ampere\per\centi\metre\squared}}.}}
+  \label{{tab:we17-thermoneutral}}
+  \begin{{tabular}}{{lrrrrrrrrrr}}
+    \toprule
+    & & & & \multicolumn{{2}}{{c}}{{Model forms}} & \multicolumn{{5}}{{c}}{{Components $u$}} \\
+    \cmidrule(lr){{5-6}} \cmidrule(lr){{7-11}}
+    Gases & $T$ (\unit{{\celsius}}) & $\Etn$ (\unit{{\volt}}) & Interpolated & $\itn$ & Range & param. & form & $T$ &
+      \acs{{hfr}} & scatter \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we17_scale() -> str:
+    """WE-17: a 1 MW stack at the D1 operating points of 60 °C."""
+    pol, eis = _d1_raw()
+    s = energy.scale_up(pd.read_csv(RESULTS / "ID4_budget.csv"), pol, eis)
+    rows = [
+        (r"Cell voltage $V$ (\unit{\milli\volt})", lambda r: _mv(r["V"], energy.K95 * r["u_V"], 0)),
+        (r"Faradaic efficiency $\etaF$ (\unit{\percent})",
+         lambda r: f"{100 * efficiency.faradaic_efficiency(r['i_A_cm2'], energy.crossover_bound()):.1f}--100"),
+        (r"\Ac{sec} (\unit{\kWh\per\kilo\gram})", lambda r: _pm_plain(r["sec_kWh_kg"], energy.K95 * r["u_sec_kWh_kg"], ".2f")),
+        (r"Energy efficiency $\etaHHV$ (\unit{\percent})",
+         lambda r: _pm_plain(100 * r["eff_HHV"], 100 * energy.K95 * r["u_eff_HHV"], ".1f")),
+        (r"Active area $\Aact$ (\unit{\metre\squared})", lambda r: _pm_plain(r["area_m2"], energy.K95 * r["u_area_m2"], ".2f")),
+        (r"Hydrogen (\unit{\kilo\gram\per\hour})", lambda r: _pm_plain(r["h2_kg_h"], energy.K95 * r["u_h2_kg_h"], ".2f")),
+        (r"Hydrogen (\unit{\cubic\metre\per\hour} at normal conditions)", lambda r: f"{r['h2_Nm3_h']:.0f}"),
+        (r"Water split (\unit{\kilo\gram\per\hour})", lambda r: f"{r['water_kg_h']:.0f}"),
+        (r"Heat released, dry gases (\unit{\kilo\watt})",
+         lambda r: _pm_plain(1e-3 * r["heat_W"], 1e-3 * energy.K95 * r["u_heat_W"], ".1f")),
+        (r"Heat to the coolant, saturated gases (\unit{\kilo\watt})",
+         lambda r: _pm_plain(1e-3 * r["heat_sat_W"], 1e-3 * energy.K95 * r["u_heat_sat_W"], ".1f")),
+        (r"Share of the power released as heat, dry; saturated (\unit{\percent})",
+         lambda r: f"{100 * r['heat_fraction']:.1f}; {100 * r['heat_sat_fraction']:.1f}"),
+        (rf"Coolant water for $\Delta T = \qty{{{energy.COOLANT_DELTA_T:g}}}{{\kelvin}}$ (\unit{{\kilo\gram\per\second}})",
+         lambda r: _pm_plain(r["coolant_kg_s"], energy.K95 * r["u_coolant_kg_s"], ".2f")),
+    ]
+    body = "\n".join(f"    {label} & " + " & ".join(f(r) for _, r in s.iterrows()) + r" \\" for label, f in rows)
+    heads = " & ".join(rf"\qty{{{i:g}}}{{\ampere\per\centi\metre\squared}}" for i in s["i_A_cm2"])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \small
+  \caption{{A stack of \qty{{{energy.SCALE_POWER_W / 1e6:g}}}{{\mega\watt}} with every cell at an operating point of the
+    D1 stack at \qty{{{energy.SCALE_CURVE}}}{{\celsius}} (WE-17, \cref{{eq:stack}}): totals over all cells, whose number
+    and size do not change them. Expanded uncertainties (\qty{{95}}{{\percent}}) from the cell voltage and the Faradaic
+    efficiency; the hydrogen and water flows use the midpoint of the Faradaic efficiency, and the heat assumes that the
+    products leave the cell. With saturated product gases the latent heat of the vapour leaves with the gases, so the
+    coolant removes the smaller heat.}}
+  \label{{tab:we17-scale}}
+  \begin{{tabular}}{{lrr}}
+    \toprule
+    Quantity & {heads} \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -1057,6 +1201,9 @@ def main() -> None:
         "D-WE15.tex": table_we15(),
         "E-ID4_budget.tex": table_id4_budget(),
         "E-ID4_methods.tex": table_id4_methods(),
+        "D-WE17_performance.tex": table_we17_performance(),
+        "D-WE17_thermoneutral.tex": table_we17_thermoneutral(),
+        "D-WE17_scale.tex": table_we17_scale(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

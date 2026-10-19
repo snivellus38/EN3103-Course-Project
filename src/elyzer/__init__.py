@@ -16,6 +16,8 @@ Modules map onto the project plan (plan.md, section 3):
 * ``ground_truth``   ID-3: protocols tested against D9 half-cells and HFR; cell-to-cell spread of D2
 * ``decomposition``  ID-4, WE-14, WE-15: voltage-loss breakdown with its uncertainty budget
 * ``efficiency``     Module F: specific consumption, efficiencies, Faradaic bound, heat duty, scale-up, loss ledger
+* ``energy``         WE-17, WE-18: energy, efficiency and heat of the D1 stack; thermoneutral current density with its
+                     budget; a 1 MW stack
 """
 
 __version__ = "0.1.0"

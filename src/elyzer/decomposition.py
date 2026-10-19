@@ -198,15 +198,17 @@ def _parameter_u(row: pd.Series) -> float:
 def budget(results: pd.DataFrame, n_hfr: pd.Series) -> pd.DataFrame:
     """The uncertainty budget of every contribution at every temperature and current density.
 
-    ``results`` is the output of ``run``; ``n_hfr`` the number of impedance points per temperature (degrees of
-    freedom n - 1 of the HFR scatter)."""
+    ``results`` is the output of ``run`` (or rows of the same layout for another quantity of the fits, such as the
+    thermoneutral current density of ``energy``); ``n_hfr`` the number of impedance points per temperature (degrees
+    of freedom n - 1 of the HFR scatter). Quantities with a delta-method interval (column ``hw_cov``) get a parameter
+    component; the others (E_rev, the ohmic loss) are fixed by the data."""
     rows = []
     ref = results[results["variant"] == "reference"]
     for (curve, i, name), g in ref.groupby(["curve", "i_A_cm2", "contribution"]):
         values = g.set_index("form")["value"]
         value = 0.5 * (values.min() + values.max())
         u_model = (values.max() - values.min()) / np.sqrt(12.0)
-        if name in ("act", "mt", "act_mt"):
+        if "hw_cov" in g and g["hw_cov"].notna().all():
             per_form = g.set_index("form").apply(_parameter_u, axis=1)
             u_param = float(per_form.max())
             dof_param = float(g.set_index("form").loc[per_form.idxmax(), "dof"])

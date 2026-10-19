@@ -4,8 +4,9 @@ Figure IDs follow report/figure_registry.md:
 
 * F-02  E°_rev(T) and E_tn(T) at 1 bar, 0-1000 °C; error of shortcut formulas
 * F-03  Pressure and wet-gas dependence of E_rev at 80 °C
-* F-04  (preview of WE-17) measured D1 curves against E_rev and E_tn;
-        model-free thermoneutral current densities
+* F-04  (WE-17) measured D1 curves against E_rev and E_tn; thermoneutral current densities interpolated
+        between points and from the model forms with 95 % intervals (reads
+        report/results/WE17_thermoneutral_budget.csv, written by scripts/run_energy.py)
 * F-05  Operating-regime map in the (T, V) plane
 * F-06  (WE-10) D1 HFR vs temperature: membrane/remainder split, identifiability of the
         activation energy, equivalent membrane thickness
@@ -21,6 +22,10 @@ Figure IDs follow report/figure_registry.md:
         (reads report/results/ID2_summary.csv, written by scripts/run_insilico.py)
 * F-14  (ID-3) inferred vs measured: ohmic resistance from polarization curves vs the measured HFR
         (D1, D9); Tafel slope of full-cell fits vs the anode half-cell (D9)
+* F-16  (WE-17) heat flux of D1 by mechanism (60 °C) and the share of the power released as heat, with the
+        model-based thermoneutral current densities
+* F-17  (WE-17) specific electricity consumption and energy/exergy efficiencies of D1, with the range that
+        the gas-permeation bound of the Faradaic efficiency allows
 
 Usage::
 
@@ -41,14 +46,15 @@ import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
 
-from elyzer import (cell_model, datasets, decomposition, fitting, ground_truth, kinetics, mass_transport,  # noqa: E402
-                    ohmic, thermo)
+from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth,  # noqa: E402
+                    kinetics, mass_transport, ohmic, thermo)
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "report" / "figures" / "generated"
 PROCESSED = ROOT / "data" / "processed"
+RESULTS = ROOT / "report" / "results"
 
 BLUE, ORANGE, AQUA = pl.SERIES[:3]
 
@@ -170,9 +176,17 @@ def _d1_conditions(pol: pd.DataFrame) -> list[str]:
                   key=lambda c: pol.loc[pol["condition"] == c, "T_set_C"].iloc[0])
 
 
+CONTROL_WORDS = {"i_tn": "dry gases", "i_tn_sat": "saturated gases"}
+
+
 def fig_f04() -> None:
+    """Regime map of D1 (WE-17): the measured curves against E_rev and E_tn, with the thermoneutral crossings
+    interpolated between measured points and those of the model forms with their 95 % intervals (reads
+    report/results/WE17_thermoneutral_budget.csv, written by scripts/run_energy.py)."""
     pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
     summary = thermo.regime_summary(pol).set_index("condition")
+    itn = pd.read_csv(RESULTS / "WE17_thermoneutral_budget.csv").set_index(["curve", "contribution"])
+    rows = []
     conds = _d1_conditions(pol)
     fig, (a, b) = plt.subplots(1, 2, figsize=(pl.WIDTH_FULL, 2.8),
                                gridspec_kw={"width_ratios": [1.3, 1], "wspace": 0.28})
@@ -205,10 +219,17 @@ def fig_f04() -> None:
         b.axhline(s["E_tn_sat_V"], color=color, lw=0.9)
         b.text(0.445, s["E_tn_sat_V"] - 0.002, rf"$E_{{\mathrm{{tn,sat}}}}$ {label}", ha="right",
                va="top", fontsize=6.5, color=pl.INK_2)
-        for i_tn, e in ((s["i_tn_A_cm2"], s["E_tn_V"]), (s["i_tn_sat_A_cm2"], s["E_tn_sat_V"])):
+        c = int(g["T_set_C"].iloc[0])
+        for name, (i_tn, e) in (("i_tn", (s["i_tn_A_cm2"], s["E_tn_V"])),
+                                ("i_tn_sat", (s["i_tn_sat_A_cm2"], s["E_tn_sat_V"]))):
+            m = itn.loc[(c, name)]
+            b.errorbar(m["value"], e, xerr=m["U"], fmt="none", ecolor=color, elinewidth=1.3, capsize=2.5,
+                       capthick=1.1, zorder=4)
             if np.isfinite(i_tn):
                 b.plot(i_tn, e, linestyle="none", color=color, marker="D", markersize=5,
                        markeredgecolor=pl.SURFACE, markeredgewidth=0.8, zorder=5)
+            rows.append({"T_set_C": c, "control_volume": CONTROL_WORDS[name], "E_tn_V": e,
+                         "i_tn_interpolated_A_cm2": i_tn, "i_tn_model_A_cm2": m["value"], "i_tn_model_U_A_cm2": m["U"]})
 
     a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="Cell voltage (V)", xlim=(0, 2.1),
           ylim=(1.1, 2.15))
@@ -220,10 +241,12 @@ def fig_f04() -> None:
            color=pl.INK_2)
     b.set(xlabel=r"Current density (A cm$^{-2}$)", xlim=(0, 0.45), ylim=(1.43, 1.60))
     b.legend(handles=[Line2D([0], [0], linestyle="none", marker="D", markersize=5, color=pl.INK_2,
-                             markeredgecolor=pl.SURFACE, label="Thermoneutral crossing")],
-             loc="lower right")
+                             markeredgecolor=pl.SURFACE, label="Interpolated"),
+                      Line2D([0], [0], color=pl.INK_2, lw=1.3, marker="|", markersize=5,
+                             label="Model forms, 95 %")],
+             loc="lower right", title="Crossing", title_fontsize=7, fontsize=6.5)
     b.set_title("(b)  Thermoneutral crossings at low current", loc="left", fontsize=8)
-    pl.save(fig, "F-04_D1_regimes_preview", OUT, summary.reset_index())
+    pl.save(fig, "F-04_D1_regimes", OUT, pd.DataFrame(rows))
     plt.close(fig)
 
 
@@ -884,8 +907,7 @@ def fig_f11() -> None:
     plt.close(fig)
 
 
-RESULTS = ROOT / "report" / "results"
-ID2_ROWS = (("1a", "1a"), ("1b", "1b"), ("2a", "2a"), ("2b", "2b"), ("3a", "3a"), ("3c", "3c"), ("H", "H"))
+ID2_ROWS =(("1a", "1a"), ("1b", "1b"), ("2a", "2a"), ("2b", "2b"), ("3a", "3a"), ("3c", "3c"), ("H", "H"))
 ID2_GROUPS = (("Curve only", 0, 1), ("+ HFR", 2, 3), ("+ 3 temperatures", 4, 5), ("+ half-cells", 6, 6))
 ID2_CASES = (("i1", "bench", "1"), ("i2", "bench", "2"), ("i4", "bench", "4"), ("n10", "bench", "10"),
              ("n38", "bench", "38"), ("i2", "voltage", "2"), ("i4", "voltage", "4"))
@@ -949,10 +971,126 @@ def fig_f13() -> None:
     plt.close(fig)
 
 
+def _measured_performance() -> pd.DataFrame:
+    if "performance" not in _FITS:
+        _FITS["performance"] = energy.measured_performance(pd.read_csv(PROCESSED / "D1_polarization.csv"),
+                                                          pd.read_csv(PROCESSED / "D1_impedance.csv"))
+    return _FITS["performance"]
+
+
+def fig_f16() -> None:
+    """WE-17: heat flux of D1 split by mechanism at 60 °C, and the share of the electrical power released as heat at
+    every temperature, with the model-based thermoneutral current densities."""
+    perf = _measured_performance()
+    itn = pd.read_csv(RESULTS / "WE17_thermoneutral_budget.csv").set_index(["curve", "contribution"])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(pl.WIDTH_FULL, 2.9), gridspec_kw={"width_ratios": [1.15, 1], "wspace": 0.3})
+    g = perf[perf["T_set_C"] == 60].sort_values("i_A_cm2")
+    i = g["i_A_cm2"].to_numpy()
+    ohm, rest = g["q_ohmic_W_cm2"].to_numpy(), g["q_rest_W_cm2"].to_numpy()
+    rev, latent = g["q_reversible_W_cm2"].to_numpy(), g["q_latent_W_cm2"].to_numpy()
+    a.fill_between(i, 0, ohm, color=BLUE, lw=0)
+    a.fill_between(i, ohm, ohm + rest, color=ORANGE, lw=0)
+    a.fill_between(i, rev, 0, color=pl.INK_MUTED, alpha=0.45, lw=0)
+    a.fill_between(i, rev + latent, rev, color=AQUA, alpha=0.55, lw=0)
+    a.plot(i, ohm, color=pl.SURFACE, lw=1.0)
+    a.plot(i, g["q_W_cm2"], color=pl.INK, lw=1.4)
+    a.plot(i, g["q_sat_W_cm2"], color=pl.INK, lw=1.2, linestyle=(0, (3, 1.5)))
+    a.axhline(0, color=pl.INK_2, lw=0.6)
+    a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel=r"Heat flux (W cm$^{-2}$)", xlim=(0, 2.05), ylim=(-1.0, 1.6))
+    a.set_title("(a)  Heat by mechanism, 60 °C", loc="left", fontsize=8)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=BLUE), plt.Rectangle((0, 0), 1, 1, color=ORANGE),
+               plt.Rectangle((0, 0), 1, 1, color=pl.INK_MUTED, alpha=0.45),
+               plt.Rectangle((0, 0), 1, 1, color=AQUA, alpha=0.55),
+               Line2D([0], [0], color=pl.INK, lw=1.4), Line2D([0], [0], color=pl.INK, lw=1.2, linestyle=(0, (3, 1.5)))]
+    labels = [r"Ohmic, $i^2R_{\mathrm{HF}}$", r"HFR-free overpotential, $i\,(\eta_{\mathrm{act}}+\eta_{\mathrm{mt}})$",
+              r"Reversible heat absorbed, $-i\,T\Delta_{\mathrm{r}}S/nF$", "Latent heat of the vapour",
+              r"Net heat, dry gases: $i\,(V-E_{\mathrm{tn}})$", r"Net heat, saturated gases: $i\,(V-E_{\mathrm{tn,sat}})$"]
+    a.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=1, fontsize=6.5, handlelength=1.6)
+    rows = [{"T_set_C": 60, "i_A_cm2": x, "ohmic_W_cm2": o, "hfr_free_W_cm2": r, "reversible_W_cm2": v,
+             "latent_W_cm2": la, "net_dry_W_cm2": q, "net_saturated_W_cm2": qs}
+            for x, o, r, v, la, q, qs in zip(i, ohm, rest, rev, latent, g["q_W_cm2"], g["q_sat_W_cm2"])]
+
+    for k, (c, g) in enumerate(perf.groupby("T_set_C")):
+        g = g.sort_values("i_A_cm2")
+        power = g["i_A_cm2"] * g["V_cell_V"]
+        color = pl.ORDINAL_BLUE[k]
+        b.plot(g["i_A_cm2"], 100 * g["q_W_cm2"] / power, color=color, lw=1.2, label=f"{c} °C", **pl.MARKER)
+        b.plot(g["i_A_cm2"], 100 * g["q_sat_W_cm2"] / power, color=color, lw=1.0, linestyle=(0, (3, 1.5)))
+        for name in ("i_tn", "i_tn_sat"):
+            m = itn.loc[(c, name)]
+            b.errorbar(m["value"], 0, xerr=m["U"], fmt="none", ecolor=color, elinewidth=1.3, capsize=2.5, capthick=1.1,
+                       zorder=5)
+        rows.extend({"T_set_C": c, "i_A_cm2": x, "heat_share_dry_pct": 100 * q / p, "heat_share_saturated_pct": 100 * qs / p}
+                    for x, q, qs, p in zip(g["i_A_cm2"], g["q_W_cm2"], g["q_sat_W_cm2"], power))
+    b.axhline(0, color=pl.INK_2, lw=0.6)
+    b.set_xscale("log")
+    b.xaxis.set_major_formatter(ScalarFormatter())
+    b.set_xticks([0.03, 0.1, 0.3, 1, 2], ["0.03", "0.1", "0.3", "1", "2"])
+    b.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel="Heat released / electrical power (%)", xlim=(0.022, 2.3),
+          ylim=(-12, 30))
+    b.set_title("(b)  Share of the power released as heat", loc="left", fontsize=8)
+    handles, labels = b.get_legend_handles_labels()
+    handles += [Line2D([0], [0], color=pl.INK_2, lw=1.2), Line2D([0], [0], color=pl.INK_2, lw=1.0, linestyle=(0, (3, 1.5))),
+                Line2D([0], [0], color=pl.INK_2, lw=1.3, marker="|", markersize=5)]
+    labels += ["Dry gases", "Saturated gases", r"$i_{\mathrm{tn}}$ of the model forms, 95 % interval"]
+    b.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5, columnspacing=1.0,
+             handlelength=1.6)
+    pl.save(fig, "F-16_heat_partition", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
+def fig_f17() -> None:
+    """WE-17: specific electricity consumption of D1 at every temperature, and the energy and exergy efficiencies at
+    60 °C, from the cell voltage (η_F = 1) with the range that the gas-permeation bound allows."""
+    perf = _measured_performance()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(pl.WIDTH_FULL, 2.8), gridspec_kw={"wspace": 0.3})
+    rows = []
+    for k, (c, g) in enumerate(perf.groupby("T_set_C")):
+        g = g.sort_values("i_A_cm2")
+        color = pl.ORDINAL_BLUE[k]
+        if c == 60:
+            a.fill_between(g["i_A_cm2"], g["SEC_V_kWh_kg"], g["SEC_bound_kWh_kg"], color=color, alpha=0.18, lw=0)
+        a.plot(g["i_A_cm2"], g["SEC_V_kWh_kg"], color=color, lw=1.2, label=f"{c} °C", **pl.MARKER)
+        rows.extend({"T_set_C": c, "i_A_cm2": x, "SEC_eta_F_1_kWh_kg": s, "SEC_bound_kWh_kg": sb}
+                    for x, s, sb in zip(g["i_A_cm2"], g["SEC_V_kWh_kg"], g["SEC_bound_kWh_kg"]))
+    a.axhline(efficiency.HHV_KWH_KG, color=pl.INK_2, lw=0.8, linestyle=(0, (3, 1.5)))
+    a.text(0.11, efficiency.HHV_KWH_KG - 0.25, f"HHV, {efficiency.HHV_KWH_KG:.1f} kWh/kg", ha="left", va="top",
+           fontsize=6.5, color=pl.INK_2)
+    handles, labels = a.get_legend_handles_labels()
+    handles.append(plt.Rectangle((0, 0), 1, 1, color=pl.ORDINAL_BLUE[2], alpha=0.18))
+    labels.append("Permeation range, 60 °C")
+    a.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5, columnspacing=1.0)
+    a.set_yticks([36, 40, 44, 48, 52, 56])
+    a.set_title("(a)  Specific electricity consumption", loc="left", fontsize=8)
+
+    g = perf[perf["T_set_C"] == 60].sort_values("i_A_cm2")
+    for key, label, color in (("eff_HHV", "Energy, HHV", BLUE), ("eff_LHV", "Energy, LHV", ORANGE),
+                              ("eff_exergy", "Exergy", AQUA)):
+        b.fill_between(g["i_A_cm2"], 100 * g[f"{key}_bound"], 100 * g[f"{key}_V"], color=color, alpha=0.2, lw=0)
+        b.plot(g["i_A_cm2"], 100 * g[f"{key}_V"], color=color, lw=1.2, label=label, **pl.MARKER)
+        rows.extend({"T_set_C": 60, "i_A_cm2": x, f"{key}_eta_F_1_pct": 100 * v, f"{key}_bound_pct": 100 * vb}
+                    for x, v, vb in zip(g["i_A_cm2"], g[f"{key}_V"], g[f"{key}_bound"]))
+    b.axhline(100, color=pl.INK_2, lw=0.6)
+    handles, labels = b.get_legend_handles_labels()
+    handles.append(plt.Rectangle((0, 0), 1, 1, color=pl.INK_MUTED, alpha=0.25))
+    labels.append("Permeation range")
+    b.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5, columnspacing=1.0)
+    b.set_title("(b)  Efficiencies, 60 °C", loc="left", fontsize=8)
+    for ax in (a, b):
+        ax.set_xscale("log")
+        ax.xaxis.set_major_formatter(ScalarFormatter())
+        ax.set_xticks([0.03, 0.1, 0.3, 1, 2], ["0.03", "0.1", "0.3", "1", "2"])
+        ax.set(xlabel=r"Current density (A cm$^{-2}$)", xlim=(0.022, 2.3))
+    a.set(ylabel=r"SEC (kWh kg$^{-1}$)", ylim=(36, 58))
+    b.set(ylabel="Efficiency (%)", ylim=(40, 105))
+    pl.save(fig, "F-17_sec_efficiency", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
     for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f10, fig_f11, fig_f12,
-                 fig_f13, fig_f14):
+                 fig_f13, fig_f14, fig_f16, fig_f17):
         make()
         print(f"done: {make.__name__}")
 

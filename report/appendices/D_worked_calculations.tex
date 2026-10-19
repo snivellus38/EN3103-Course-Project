@@ -4,7 +4,7 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions. Further core items: WE-17, 18 (M4).}
+\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions (M4 slice 4d). WE-18: slice 4c.}
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
@@ -277,3 +277,53 @@ from the same fits as the budget of WE-14 (\file{notebooks/05_decomposition.ipyn
 hand).
 
 \input{tables/generated/D-WE15}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-17: Hydrogen output, heat, efficiencies and thermoneutral current density of the stack; a 1 MW stack}
+\label{app:we17}
+
+\noindent\emph{Given.}
+The D1 polarization curves at 40, 50 and \qty{60}{\celsius} with the cell temperature and pressures of every point and
+the mean \ac{hfr} of each temperature; the decomposition of WE-14 with its budget; the bound
+$\ix \le \qty{\CrossoverBoundDOne}{\milli\ampere\per\centi\metre\squared}$ on the current density lost by gas permeation
+(\cref{sec:methods-energy}); for the scale-up, a power of \qty{\ScalePowerMW}{\mega\watt} and a temperature rise of the
+coolant water of \qty{\ScaleDeltaT}{\kelvin}.
+
+\noindent\emph{Method.}
+\Cref{eq:sec,eq:stack,eq:eff-hhv,eq:eff-ex} at the operating points of WE-14, with the cell voltage
+$V = \Erev + \etaohm + (\etaact + \etamt)$ and the midpoint of the Faradaic bound; the heat partition of
+\cref{eq:heat-partition} for dry and for water-saturated product gases; and the thermoneutral current density
+interpolated between measured points and from the three model forms with the budget of
+\cref{sec:methods-identifiability} (\cref{sec:methods-energy}).
+
+\noindent\emph{Calculation.}
+At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared}, $V = \qty{\VopVoltTwoSixty}{\volt}$ and $\etaF$ lies
+between \qty{\EtaFMinTwo}{\percent} and \qty{100}{\percent}, with the midpoint \qty{\EtaFMidTwo}{\percent}.
+Then $\SEC = \cSEC V/\etaF = \qty{\SecTwoSixty +- \SecTwoSixtyU}{\kWh\per\kilo\gram}$,
+$\etaHHV = \etaF\EHHV/V = \qty{\EffHhvTwoSixty +- \EffHhvTwoSixtyU}{\percent}$ and
+$\etaex = \etaF\Erev/V = \qty{\EffExTwoSixty +- \EffExTwoSixtyU}{\percent}$.
+With $\Etn = \qty{\EtnOpTwoSixty}{\volt}$ and $\Etnsat = \qty{\EtnSatOpTwoSixty}{\volt}$ at the cell temperature, the heat
+flux is $q = i(V - \Etn) = \qty{\QTwoSixty}{\watt\per\centi\metre\squared}$, or
+$q_{\mathrm{sat}} = \qty{\QSatTwoSixty}{\watt\per\centi\metre\squared}$ with saturated gases.
+A stack of \qty{\ScalePowerMW}{\mega\watt} at this point has $\Aact = P/(Vi) = \qty{\ScaleAreaTwo}{\metre\squared}$,
+produces $P/\SEC = \qty{\ScaleHtwoTwo}{\kilo\gram\per\hour}$ of hydrogen and rejects
+$P(1 - \Etn/V) = \qty{\ScaleHeatTwo}{\kilo\watt}$, or $P(1 - \Etnsat/V) = \qty{\ScaleHeatSatTwo}{\kilo\watt}$ to the
+coolant, whose flow is $\dot m_{\mathrm c} = \dot Q/(c_p\Delta T) = \qty{\ScaleCoolantTwo}{\kilo\gram\per\second}$.
+
+\noindent\emph{Result.}
+\Cref{tab:we17-performance} lists the consumption, efficiencies and heat fluxes at all operating points,
+\cref{tab:we17-thermoneutral} the thermoneutral current densities and \cref{tab:we17-scale} the
+\qty{\ScalePowerMW}{\mega\watt} stack at 1 and \qty{2}{\ampere\per\centi\metre\squared};
+\cref{sec:results-thermo,sec:results-energy} discuss them.
+
+\noindent\emph{Check.}
+At every measured point the three parts of the heat partition add up to $i(V - \Etn)$ to rounding error, and the stack
+quantities satisfy $\Aact iV = P$, $\dot m_{\ce{H2}}\,\SEC = P$ and $\dot Q = P(1 - \Etn/V)$ (\file{tests/test_energy.py}).
+At the model-based thermoneutral current density, the fitted voltage equals the thermoneutral voltage to within
+\qty{1}{\nano\volt}; the bootstrap and profile intervals of $\itn$ are \numrange{\ItnMethRatioMin}{\ItnMethRatioMax}
+times the delta-method half-widths, and the model forms agree with the interpolated crossings within their intervals.
+\file{notebooks/06_efficiency_heat.ipynb} repeats the calculation above by hand.
+
+\input{tables/generated/D-WE17_performance}
+\input{tables/generated/D-WE17_thermoneutral}
+\input{tables/generated/D-WE17_scale}

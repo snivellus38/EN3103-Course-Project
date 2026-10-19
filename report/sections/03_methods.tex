@@ -303,7 +303,30 @@ higher, \inr{\PriceGrid}\,\unit{\per\kWh}, is the energy charge of high-tension 
 \qty{150}{\kilo\volt\ampere} in Assam for 2026--27 without time-of-day tariff \cite{AERC2026}.
 Neither includes fixed charges, transmission or trading margins, taxes or duties; at any other price the costs scale in
 proportion.
-\todo[inline]{M4 slices 4b and 4c: heat and thermoneutral current density with uncertainty, scale-up, loss ledger.}
+
+The heat flux of every measured point was split with \cref{eq:heat-partition} into the ohmic heat $i^2\RHF$, the heat
+of the \ac{hfr}-free overpotential $i(V - \Erev - i\RHF)$ and the reversible heat absorbed, $-i(\Etn - \Erev)$, for dry
+product gases; when the gases leave saturated with vapour, the latent heat $i(\Etnsat - \Etn)$ leaves with them, and
+the heat that a coolant removes is $i(V - \Etnsat)$ (\cref{app:dr06}).
+The thermoneutral current density was obtained in two ways: by linear interpolation between the two measured points
+that bracket the crossing, and from each of the three model forms of \cref{sec:methods-decomposition} as the current
+density at which the fitted voltage, with the cell temperature and $\Erev$ interpolated in current along the curve,
+equals $\Etn$ or $\Etnsat$ at that temperature.
+The uncertainty of the model-based value followed from the budget of \cref{sec:methods-identifiability} applied to this
+implicit function of the parameters: delta method, residual bootstrap and profile likelihood, the range of the forms
+and the data variants.
+At the operating points of the decomposition (0.5, 1 and \qty{2}{\ampere\per\centi\metre\squared}) the cell voltage was
+$\Erev + \etaohm + (\etaact + \etamt)$, the sum whose parts the budget determines; its standard uncertainty was taken
+as the quadrature sum of the three budgets, an upper bound, because the temperature variants move $\Erev$ and the
+fitted overpotentials in opposite directions.
+Quantities that combine the voltage and the Faradaic efficiency carry both uncertainties, with relative components
+added in quadrature and the coverage factor \num{\EnergyKNinetyFive} of the budget for components without finite
+degrees of freedom.
+The stack of \qty{\ScalePowerMW}{\mega\watt} follows from \cref{eq:stack} at the operating points of \qty{60}{\celsius},
+with a temperature rise of the coolant water of \qty{\ScaleDeltaT}{\kelvin}, a design choice, and its heat capacity
+from the Shomate data of liquid water (\qty{\WaterCpSixty}{\kilo\joule\per\kilo\gram\per\kelvin} at
+\qty{60}{\celsius}).
+\todo[inline]{M4 slice 4c: loss ledger.}
 
 \subsection{Software and reproducibility}
 \label{sec:methods-software}

@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import (cell_model, datasets, decomposition, efficiency, fitting, ground_truth, identifiability, insilico,
-                    kinetics, mass_transport, ohmic, thermo)
+from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth, identifiability,
+                    insilico, kinetics, mass_transport, ohmic, thermo)
 from elyzer.constants import FARADAY, M_H2, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -859,10 +859,108 @@ def efficiency_values() -> dict[str, str]:
     return out
 
 
+CURRENT_NAMES = {0.5: "Half", 1.0: "One", 2.0: "Two"}
+
+
+def energy_values() -> dict[str, str]:
+    """WE-17: thermoneutral current densities with their budget, performance at the WE-14 operating points, the
+    heat partition, the D1 stack and the 1 MW stack (reads report/results/WE17_*.csv and ID4_budget.csv)."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    budget = pd.read_csv(ROOT / "report" / "results" / "ID4_budget.csv")
+    itn = pd.read_csv(ROOT / "report" / "results" / "WE17_thermoneutral_budget.csv").set_index(["curve", "contribution"])
+    summary = thermo.regime_summary(pol)
+    summary["curve"] = summary["condition"].map(pol.groupby("condition")["T_set_C"].first())
+    summary = summary.set_index("curve")
+    out: dict[str, str] = {}
+    dev, dev_sat, ratio = [], [], []
+    for t, w in WORDS.items():
+        for name, key, column in (("i_tn", "Itn", "i_tn_A_cm2"), ("i_tn_sat", "ItnSat", "i_tn_sat_A_cm2")):
+            r = itn.loc[(t, name)]
+            out[f"{key}Model{w}"] = f"{r['value']:.3f}"
+            out[f"{key}Model{w}U"] = f"{r['U']:.3f}"
+            (dev if name == "i_tn" else dev_sat).append(abs(r["value"] - summary.loc[t, column]))
+        ratio.append(itn.loc[(t, "i_tn_sat"), "value"] / itn.loc[(t, "i_tn"), "value"])
+    out["ItnDevMax"] = f"{1e3 * max(dev):.1f}"
+    out["ItnSatDevMax"] = f"{1e3 * max(dev_sat):.1f}"
+    _range(out, "ItnRatio", ratio, ".1f")
+    out["ItnUMax"] = f"{max(itn.xs('i_tn', level='contribution')['U']):.3f}"
+    out["ItnSatUMax"] = f"{max(itn.xs('i_tn_sat', level='contribution')['U']):.3f}"
+    forms = pd.read_csv(ROOT / "report" / "results" / "WE17_thermoneutral_forms.csv")
+    ref = forms[forms["variant"] == "reference"]
+    ratios = []
+    for lo, hi in (("boot_low", "boot_high"), ("prof_low", "prof_high")):
+        ratios += list(np.maximum(ref["value"] - ref[lo], ref[hi] - ref["value"]) / ref["hw_cov"])
+    out["ItnMethRatioMin"], out["ItnMethRatioMax"] = f"{min(ratios):.2f}", f"{max(ratios):.2f}"
+
+    perf = energy.performance_at(budget, pol, eis).set_index(["curve", "i_A_cm2"])
+    for (t, i), r in perf.iterrows():
+        tag = f"{CURRENT_NAMES[i]}{WORDS[t]}"
+        out[f"Sec{tag}"], out[f"Sec{tag}U"] = f"{r['SEC_kWh_kg']:.1f}", f"{r['U_SEC_kWh_kg']:.1f}"
+        out[f"EffHhv{tag}"], out[f"EffHhv{tag}U"] = f"{100 * r['eff_HHV']:.1f}", f"{100 * r['U_eff_HHV']:.1f}"
+        out[f"EffLhv{tag}"], out[f"EffLhv{tag}U"] = f"{100 * r['eff_LHV']:.1f}", f"{100 * r['U_eff_LHV']:.1f}"
+        out[f"EffEx{tag}"], out[f"EffEx{tag}U"] = f"{100 * r['eff_exergy']:.1f}", f"{100 * r['U_eff_exergy']:.1f}"
+        out[f"Q{tag}"], out[f"QSat{tag}"] = f"{r['q_W_cm2']:.2f}", f"{r['q_sat_W_cm2']:.2f}"
+        out[f"Vop{tag}"] = f"{1e3 * r['V']:.0f}"
+    for i in (0.5, 1.0, 2.0):
+        eta_min = float(efficiency.faradaic_efficiency(i, energy.crossover_bound()))
+        out[f"EtaFMin{CURRENT_NAMES[i]}"] = f"{100 * eta_min:.1f}"
+        out[f"FaradaicSecMax{CURRENT_NAMES[i]}"] = f"{100 * (1 / eta_min - 1):.1f}"
+    i_low = pol["i_A_cm2"].min()
+    out["EtaFMinLowest"] = f"{100 * float(efficiency.faradaic_efficiency(i_low, energy.crossover_bound())):.0f}"
+    sec_two = [perf.loc[(t, 2.0), "SEC_kWh_kg"] for t in WORDS]
+    out["SecTwoRise"] = f"{sec_two[0] - sec_two[2]:.1f}"
+
+    # heat partition at 2 A/cm² and 60 °C, from the decomposition (the measured points give the same within mV)
+    b = budget.set_index(["curve", "i_A_cm2", "contribution"])
+    op = perf.loc[(60, 2.0)]
+    i = 2.0
+    out["HeatOhmTwoSixty"] = f"{i * b.loc[(60, i, 'ohmic'), 'value']:.2f}"
+    out["HeatRestTwoSixty"] = f"{i * b.loc[(60, i, 'act_mt'), 'value']:.2f}"
+    out["HeatRevTwoSixty"] = f"{i * (op['E_tn'] - op['E_rev']):.2f}"
+    out["HeatLatentTwoSixty"] = f"{i * (op['E_tn_sat'] - op['E_tn']):.2f}"
+    out["HeatFracTwoSixty"] = f"{100 * (1 - op['E_tn'] / op['V']):.0f}"
+    out["HeatSatFracTwoSixty"] = f"{100 * (1 - op['E_tn_sat'] / op['V']):.0f}"
+    out["HeatOhmShareTwoSixty"] = f"{100 * b.loc[(60, i, 'ohmic'), 'value'] / (op['V'] - op['E_rev']):.0f}"
+    out["EtnOpTwoSixty"] = f"{op['E_tn']:.4f}"
+    out["EtnSatOpTwoSixty"] = f"{op['E_tn_sat']:.4f}"
+    out["VopVoltTwoSixty"] = f"{op['V']:.4f}"
+    out["EtaFMidTwo"] = f"{100 * op['eta_F']:.2f}"
+    # the ten-cell D1 stack at that point
+    area = datasets.D1_N_CELLS * datasets.D1_AREA_CM2
+    out["StackPowerTwoSixty"] = f"{area * i * op['V']:.0f}"
+    out["StackHtwoTwoSixty"] = f"{3600e3 * float(efficiency.hydrogen_rate(area * i, op['eta_F'])) * M_H2:.1f}"
+    out["StackHeatTwoSixty"] = f"{area * i * (op['V'] - op['E_tn']):.0f}"
+    out["StackHeatSatTwoSixty"] = f"{area * i * (op['V'] - op['E_tn_sat']):.0f}"
+
+    s = energy.scale_up(budget, pol, eis).set_index("i_A_cm2")
+    for i, r in s.iterrows():
+        tag = CURRENT_NAMES[i]
+        out[f"ScaleArea{tag}"] = f"{r['area_m2']:.1f}"
+        out[f"ScaleHtwo{tag}"] = f"{r['h2_kg_h']:.1f}"
+        out[f"ScaleHtwo{tag}U"] = f"{energy.K95 * r['u_h2_kg_h']:.1f}"
+        out[f"ScaleNmThree{tag}"] = f"{r['h2_Nm3_h']:.0f}"
+        out[f"ScaleWater{tag}"] = f"{r['water_kg_h']:.0f}"
+        out[f"ScaleHeat{tag}"] = f"{1e-3 * r['heat_W']:.0f}"
+        out[f"ScaleHeatSat{tag}"] = f"{1e-3 * r['heat_sat_W']:.0f}"
+        out[f"ScaleCoolant{tag}"] = f"{r['coolant_kg_s']:.1f}"
+        out[f"ScaleHeatSatFrac{tag}"] = f"{100 * r['heat_sat_fraction']:.0f}"
+        out[f"ScaleSec{tag}"] = f"{r['sec_kWh_kg']:.1f}"
+    out["ScaleAreaRatio"] = f"{s.loc[1.0, 'area_m2'] / s.loc[2.0, 'area_m2']:.2f}"
+    out["ScaleHtwoGainPct"] = f"{100 * (s.loc[1.0, 'h2_kg_h'] / s.loc[2.0, 'h2_kg_h'] - 1):.0f}"
+    out["ScaleCoolantRatio"] = f"{s.loc[1.0, 'coolant_kg_s'] / s.loc[2.0, 'coolant_kg_s']:.2f}"
+    out["EnergyKNinetyFive"] = f"{energy.K95:.2f}"
+    out["ScalePowerMW"] = f"{energy.SCALE_POWER_W / 1e6:g}"
+    out["ScaleDeltaT"] = f"{energy.COOLANT_DELTA_T:g}"
+    out["WaterCpSixty"] = f"{1e-3 * float(efficiency.water_heat_capacity(s.loc[2.0, 'T_K'])):.2f}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
               **mass_transport_values(), **identifiability_values(), **decomposition_values(),
-              **insilico_values(), **ground_truth_values(), **budget_values(), **efficiency_values()}
+              **insilico_values(), **ground_truth_values(), **budget_values(), **efficiency_values(),
+              **energy_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

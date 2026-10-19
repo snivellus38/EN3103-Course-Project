@@ -15,7 +15,7 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-01 | Schematic of a PEM cell with the voltage ladder | diagram (TikZ), `figures/diagrams/` | — | §1 or §2 | Core | candidate |
 | F-02 | E°rev(T) and Etn(T), 0–1000 °C at 1 bar; error of shortcut formulas | `make_figures.py` → `F-02_reversible_thermoneutral_vs_T` | NIST; WE-02 | §4.1 | Core | draft |
 | F-03 | Erev vs pressure, balanced vs differential, dry vs wet gases (80 °C) | `make_figures.py` → `F-03_pressure_wet_gas` | NIST, IAPWS; WE-03 | §4.1 | Core | draft |
-| F-04 | Operating-regime map (i, V) with D1 curves; thermoneutral crossings (dry and saturated gases) | `make_figures.py` → `F-04_D1_regimes_preview` | D1; preview of WE-17 | §4.1 | Core (P2) | draft (model-free preview) |
+| F-04 | Operating-regime map (i, V) with D1 curves; thermoneutral crossings (dry and saturated gases), interpolated and from the model forms with 95 % intervals | `run_energy.py` → `make_figures.py` → `F-04_D1_regimes` | D1; WE-17 | §4.1 | Core (P2) | draft |
 | F-05 | Operating-regime map (T, V), PEM to SOEC | `make_figures.py` → `F-05_regime_map_T_V` | NIST, D1; WE-04 | §4.1 | Core (P2) | draft |
 | F-06 | D1 HFR vs T: membrane/remainder split, remainder vs assumed activation energy, equivalent membrane thickness vs λ | `make_figures.py` → `F-06_hfr_temperature` | D1; WE-10 (D9 after digitization) | §4.2 | Core | draft |
 | F-07 | Tafel analysis: D1 HFR-free overpotential; D9 anode vs full cell at 80 °C; D9 Arrhenius plot of i0 | `make_figures.py` → `F-07_tafel_analysis` | D1, D9; WE-06 | §4.3 | Core | draft |
@@ -27,8 +27,8 @@ status. The final selection (main text, appendix or dropped) follows the instruc
 | F-13 | Coverage of the 95 % intervals (colour class) and RMSE (numbers) of R_Ω, the anode, the total activation and the transport overpotential, per protocol (1a–3c, half-cells) and design (current range, point density, voltage noise only) | `run_insilico.py` → `make_figures.py` → `F-13_insilico_coverage` | synthetic; ID-2 | §4.7 | Core (P1) | draft |
 | F-14 | Inferred vs measured: R_Ω from polarization-only fits vs the measured HFR (D1, D9; profile intervals); Tafel slope of full-cell fits vs the anode half-cell (D9) | `make_figures.py` → `F-14_inferred_vs_measured` | D1, D9; ID-3 | §4.7 | Core (P1) | draft |
 | F-15 | Loss-ledger waterfall at 2 A cm⁻² (mV and kWh/kg) | — | WE-18 | §4.8 | Core (P3) | candidate |
-| F-16 | Heat generation split by mechanism vs i | — | WE-17 | §4.8 | Core (P2) | candidate |
-| F-17 | SEC and HHV/LHV efficiency vs i with DOE targets | — | WE-17, 20 | §4.8 | Core/Secondary | candidate |
+| F-16 | Heat flux by mechanism vs i at 60 °C (ohmic, HFR-free overpotential, reversible heat, latent heat of the vapour; net heat for dry and saturated gases) and the share of the power released as heat at 40/50/60 °C with the model-based thermoneutral current densities | `run_energy.py` → `make_figures.py` → `F-16_heat_partition` | D1; WE-17 | §4.8 | Core (P2) | draft |
+| F-17 | SEC vs i at 40/50/60 °C and HHV, LHV and exergy efficiencies at 60 °C, from the cell voltage with the range allowed by the gas-permeation bound; DOE targets to be overlaid with WE-20 (M5) | `make_figures.py` → `F-17_sec_efficiency` | D1; WE-17 (WE-20) | §4.8 | Core/Secondary | draft (core part) |
 | F-18 | Alkaline vs PEM breakdown; lab-to-stack scaling | — | D3; WE-16, 22 | §4.9 | Secondary | candidate |
 | F-19 | Pressure trade-off: Nernst penalty vs mass-transport gain | — | D7; WE-12 | §4.9 | Secondary | candidate |
 | F-20 | Sensitivity (tornado / Sobol) | — | WE-21 | §4.9 | Secondary | candidate |
@@ -67,3 +67,6 @@ equivalent).
 | E-ID4b | Covariance, bootstrap and profile intervals of the contributions at 2 A cm⁻² | `make_tables.py` → `E-ID4_methods.tex` | App. E | draft |
 | E-ID2a | Calibration of the covariance intervals: coverage per protocol and parameter with correctly specified models (ID-2, part A) | `make_tables.py` → `E-ID2_calibration.tex` | App. E | draft |
 | E-ID2b | Bias, RMSE, mean half-width and coverage per protocol at the reference design (ID-2, part B) | `make_tables.py` → `E-ID2_reference.tex` | App. E | draft |
+| D-WE17a | Energy, efficiency and heat of D1 at 0.5/1/2 A cm⁻² and 40/50/60 °C: V, η_F range, SEC, η_HHV, η_LHV, η_ex, q, q_sat with 95 % intervals | `make_tables.py` → `D-WE17_performance.tex` | App. D | draft |
+| D-WE17b | Thermoneutral current density, dry and saturated gases: interpolated and from the model forms with the budget components | `run_energy.py` → `make_tables.py` → `D-WE17_thermoneutral.tex` | App. D | draft |
+| D-WE17c | A 1 MW stack at the D1 operating points of 60 °C (1 and 2 A cm⁻²): area, hydrogen, water, heat, coolant | `make_tables.py` → `D-WE17_scale.tex` | App. D | draft |
