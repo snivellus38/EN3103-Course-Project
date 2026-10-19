@@ -142,6 +142,24 @@ def test_report_claims_of_the_ledger(d1):
 
 
 @needs_budget
+def test_report_claims_of_the_discussion(d1):
+    """Report §5.2 and §5.3: the HFR-free share stays nearly constant while the ohmic share grows; the D1 HFR exceeds the
+    resistance of a Nafion 117 membrane; at 30 bar the saturated thermoneutral voltage approaches the dry one."""
+    from elyzer import ohmic
+
+    pol, eis = d1
+    led = energy.loss_ledger(pd.read_csv(BUDGET), pol, eis).set_index(["curve", "i_A_cm2", "contribution"])
+    rest = [led.loc[(60, i, "act_mt"), "points"] for i in (0.5, 1.0, 2.0)]
+    assert max(rest) - min(rest) < 1.5
+    hfr60 = eis.loc[eis["T_set_C"] == 60, "HFR_ohm_cm2"].mean()
+    T = float(pol.loc[pol["T_set_C"] == 60, "T_C"].mean()) + 273.15
+    assert hfr60 > ohmic.membrane_asr(ohmic.NAFION_THICKNESS_UM["N117"], ohmic.LAMBDA_LIQUID, T)
+    T80 = 353.15
+    assert abs(thermo.thermoneutral_voltage_saturated(T80, 30.0, 30.0) - thermo.thermoneutral_voltage(T80)) < 0.01
+    assert thermo.thermoneutral_voltage_saturated(T80) - thermo.thermoneutral_voltage(T80) > 0.2
+
+
+@needs_budget
 def test_report_claims_of_the_energy_section(d1):
     """Report §4.8 (WE-17): the operating points of the decomposition."""
     pol, eis = d1

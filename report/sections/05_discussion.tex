@@ -1,18 +1,91 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\todo[inline]{\textbf{What polarization curves can and cannot reveal} (P1): classification of
-  each contribution as identifiable, conditionally identifiable or not identifiable;
-  minimal-measurement recommendation (ID-5).}
+\subsection{What polarization curves can and cannot reveal}
+\label{sec:discussion-identifiability}
 
-\todo[inline]{\textbf{The thermoneutral voltage as a design quantity} (P2): dependence of the
-  thermoneutral crossing on temperature and on the control volume (dry versus saturated
-  product gases); implications for heat management of low-temperature stacks versus
-  solid oxide cells.}
+The structural analysis, the in-silico study and the ground-truth tests of \cref{sec:results-identifiability} lead to
+one classification of the loss contributions (ID-5, \cref{tab:t07}).
+A polarization curve with the cell temperature determines the reversible voltage, which is computed rather than
+fitted, and the total overpotential, but not how the overpotential divides.
+The ohmic resistance is the clearest case.
+The common simplified model placed it \qtyrange{\DecOneaBiasMin}{\DecOneaBiasMax}{\milli\ohm\centi\metre\squared} above
+the measured \ac{hfr} of D1, a saturating transport term moved it
+\qtyrange{\DecOnebBiasMin}{\DecOnebBiasMax}{\milli\ohm\centi\metre\squared} below, and in both cases the intervals
+excluded the measurement.
+Neither the residuals nor the information criterion revealed the error, since the better fit gave the worse
+decomposition, and in silico more points only narrowed the intervals around the biased values.
+An ohmic resistance fitted to a polarization curve is therefore no measurement of the ohmic loss; the \ac{hfr} is.
 
-\todo[inline]{\textbf{Engineering interpretation} (P3): which losses dominate electricity
-  consumption and heat, and which design levers recover the most voltage.}
+With the \ac{hfr}, the reversible voltage, the ohmic loss and the \ac{hfr}-free overpotential are known to within a few
+millivolts at every current density of D1, and so are the consumption, the efficiencies and the heat that follow from
+them (\cref{sec:results-energy}).
+The division of the \ac{hfr}-free overpotential is not: three forms that describe the curves equally well, one of them
+with the electrode kinetics of the reference-electrode cell, place the boundary between activation and transport
+\qtyrange{\BudActRangeTwoMin}{\BudActRangeTwoMax}{\milli\volt} apart at \qty{2}{\ampere\per\centi\metre\squared}, and the
+model form carries most of the variance of the budget.
+The attribution to the electrodes is equally open.
+The half-cells of D9 show that a full-cell analysis books the cathode, which carries
+\qtyrange{\DNineGtCathOnePctMin}{\DNineGtCathOnePctMax}{\percent} of the \ac{hfr}-free overpotential at
+\qty{1}{\ampere\per\centi\metre\squared} and \qtyrange{\DNineGtCathFourPctMin}{\DNineGtCathFourPctMax}{\percent} at
+\qty{4}{\ampere\per\centi\metre\squared}, on the anode or as transport, and that the apparent Tafel slope of the cell
+exceeds that of the anode.
+Half-cell curves against a reference electrode resolve both divisions in silico, to an RMSE of
+\qtyrange{\IdTwoHRmseMin}{\IdTwoHRmseMax}{\milli\volt}; the calibration errors of the current and the \ac{hfr}, which a
+covariance computed from the residuals cannot see, then set the uncertainty.
 
-\todo[inline]{\textbf{Comparison with literature} and \textbf{limitations}: open data only,
-  unknown membrane and loadings for D1, cell-temperature definition, digitization
-  uncertainty, model-form assumptions.}
+For a target of a few millivolts per contribution, the minimal measurement set follows (\cref{tab:t07}).
+The polarization curve with the cell temperature and pressures gives the reversible voltage, the consumption, the
+efficiencies and the thermoneutral current density, the last only together with a stated control volume.
+The \ac{hfr} at each temperature adds the ohmic loss and the \ac{hfr}-free overpotential, which is all that the loss
+ledger needs.
+Half-cell curves against a reference electrode add the split between the electrodes and, with an independent
+description of one electrode, the split between activation and transport.
+Where the bound on the Faradaic loss is wider than the target, for example below about
+\qty{0.5}{\ampere\per\centi\metre\squared}, where it reaches \qty{\FaradaicSecMaxHalf}{\percent} of the consumption,
+gas analysis or a permeation measurement is needed, because polarization data contain no information about it.
+Exchange current densities and activation energies from full-cell data remain apparent properties of the cell.
+
+\input{tables/generated/T-07_minimal_measurements}
+
+\subsection{The thermoneutral voltage as a design quantity}
+\label{sec:discussion-thermoneutral}
+
+The D1 stack passes its thermoneutral voltage at
+\qtyrange{\ItnModelForty}{\ItnModelSixty}{\ampere\per\centi\metre\squared} for dry gases and at
+\qtyrange{\ItnSatModelForty}{\ItnSatModelSixty}{\ampere\per\centi\metre\squared} for saturated gases
+(\cref{sec:results-thermo}), and it rejects heat over almost its entire operating range.
+Two observations make the thermoneutral current density a design quantity rather than a fixed property of the stack.
+First, it rises with temperature, because the endothermic window $T\DrS/(nF)$ widens while the losses fall.
+Second, the control volume changes it by a factor of \numrange{\ItnRatioMin}{\ItnRatioMax}, more than the model and
+data uncertainties together.
+The factor grows with temperature as the product gases at ambient pressure carry more vapour, and it would almost vanish
+at \qty{30}{\bar}, where $\Etnsat$ approaches $\Etn$ (\cref{app:dr06}).
+For heat management the quantity that matters is the heat the coolant must remove: with saturated gases it is
+\qty{\HeatSatFracTwoSixty}{\percent} of the power at \qty{2}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius}, and
+\qty{\ScaleHeatSatFracOne}{\percent} at \qty{1}{\ampere\per\centi\metre\squared} (\cref{tab:we17-scale}).
+A solid oxide cell at \qty{800}{\celsius}, in contrast, reaches $\Etn$ only at \qty{\EtnSOEC}{\volt} and can be operated
+thermoneutrally (WE-04, \cref{fig:F05}).
+
+\subsection{Engineering interpretation}
+\label{sec:discussion-engineering}
+
+The loss ledger (\cref{tab:t06}) shows where the electricity goes.
+At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared}, the least work takes \qty{\LedErevTwoPoints}{\percent}
+of the electrical energy and is fixed by the operating temperature and pressures; the ohmic loss and the \ac{hfr}-free
+overpotential take \num{\LedOhmTwoPoints} and \num{\LedActMtTwoPoints} points, and gas permeation less than one.
+Every \qty{10}{\milli\volt} of cell voltage costs \inr{\CostPerTenMvSolar} per kilogram of hydrogen with solar
+electricity and \inr{\CostPerTenMvGrid} with industrial grid electricity, so the ohmic loss alone costs
+\inr{\LedOhmTwoSolar} or \inr{\LedOhmTwoGrid} per kilogram.
+Because the ohmic share grows with current density while that of the \ac{hfr}-free overpotential stays nearly
+constant, the ohmic resistance is the main lever at high current density.
+Replacing Nafion 117 by NR212 would save \qty{\EtaOhmSavingSixty}{\milli\volt} at \qty{2}{\ampere\per\centi\metre\squared}
+and \qty{60}{\celsius}, worth \inr{\WeEightSavingSolar} or \inr{\WeEightSavingGrid} per kilogram, at the price of
+\num{\CrossoverRatio} times the gas permeation (WE-08).
+The \ac{hfr} of D1 exceeds even the membrane resistance of Nafion 117 (\cref{sec:results-ohmic}), so its contacts and
+other resistances are a lever of their own.
+At low current density the \ac{hfr}-free overpotential dominates, and how its cost divides between catalyst activity
+and transport cannot be decided from these data (\cref{sec:discussion-identifiability}).
+
+\todo[inline]{\textbf{Comparison with literature} and \textbf{limitations} (M7): open data only, unknown membrane and
+  loadings for D1, cell-temperature definition, digitization uncertainty, model-form assumptions.}

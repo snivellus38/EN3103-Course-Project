@@ -46,6 +46,9 @@ LHV_KWH_KG = SEC_PER_VOLT * E_LHV  # kWh/kg (33.3)
 H2_PERMEATION_BOUND = 3.3e-3  # A/cm²
 H2_PERMEATION_NO_CURRENT = 0.31e-3  # A/cm² per bar of H2
 PERMEATION_BOUND_THICKNESS_UM = 178.0
+# the same measurement for Nafion 212 (dry thickness 51 µm): 1.10 mA cm⁻² bar⁻¹ without current
+H2_PERMEATION_NO_CURRENT_N212 = 1.10e-3  # A/cm² per bar of H2
+PERMEATION_THICKNESS_N212_UM = 51.0
 
 
 @dataclass(frozen=True)

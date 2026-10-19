@@ -17,6 +17,7 @@
 * D-WE17_performance.tex, D-WE17_thermoneutral.tex, D-WE17_scale.tex  energy, efficiency, heat, thermoneutral
   current density and a 1 MW stack (WE-17; reads report/results/WE17_thermoneutral_budget.csv)
 * T-06_loss_ledger.tex, D-WE18_loss_ledger.tex  loss ledger at 60 °C and at 40/50 °C (WE-18)
+* T-07_minimal_measurements.tex  identifiability of each contribution and the minimal measurement set (ID-5)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -1254,6 +1255,76 @@ def table_we18() -> str:
     return _ledger_table((40, 50), "tab:we18", r"at 40 and \qty{50}{\celsius}")
 
 
+T07_ROWS = (
+    (r"Reversible voltage $\Erev$", r"identifiable: computed from $T$ and $p$, not fitted",
+     r"\cref{app:dr04}", r"cell temperature and pressures",
+     r"$\pm\qty{\SynErevUMax}{\milli\volt}$, from the definition of the cell temperature"),
+    (r"Ohmic loss $i\RO$",
+     r"not identifiable: \qtyrange{\DecOneaBiasMin}{\DecOneaBiasMax}{\milli\ohm\centi\metre\squared} above the \ac{hfr} "
+     r"(1a) or \qtyrange{\DecOnebBiasMin}{\DecOnebBiasMax}{\milli\ohm\centi\metre\squared} below it (1b), with intervals "
+     r"that exclude it", r"\cref{tab:protocols-d1}; \cref{fig:F13,fig:F14}", r"\ac{hfr} at each temperature",
+     r"$\pm\qty{\SynOhmUMax}{\milli\volt}$"),
+    (r"\Ac{hfr}-free overpotential $\etaact + \etamt$", r"conditionally: $V - \Erev - i\RO$, known once $\RO$ is",
+     r"\cref{tab:id4-budget}", r"\ac{hfr}", r"$\pm$\qtyrange{\BudActMtUMin}{\BudActMtUMax}{\milli\volt}"),
+    (r"Activation and transport separately",
+     r"not identifiable, even with the \ac{hfr}: the forms differ by "
+     r"\qtyrange{\BudActRangeTwoMin}{\BudActRangeTwoMax}{\milli\volt} at \qty{2}{\ampere\per\centi\metre\squared}, and the "
+     r"model form carries \qtyrange{\BudModelShareMin}{\BudModelShareMax}{\percent} of the variance",
+     r"\cref{tab:id4-budget}; \cref{fig:F13}",
+     r"half-cell curves against an \ac{re}, or an independent description of one electrode",
+     r"RMSE \qtyrange{\IdTwoHRmseMin}{\IdTwoHRmseMax}{\milli\volt} in silico; with the \ac{hfr} alone "
+     r"$\pm$\qtyrange{\BudActUMin}{\BudActUMax}{\milli\volt}"),
+    (r"Anode and cathode", r"not identifiable: two Tafel terms are dependent ($\gamma = \IdGammaTwoTafel$)",
+     r"\cref{tab:id1,tab:protocols-d9}", r"\ac{re}", r"measured in D9, $\pm\qty{\DNineSplitUMax}{\milli\volt}$"),
+    (r"Tafel slope",
+     r"identifiable as an apparent slope of the cell, which exceeds that of the anode by "
+     r"\qtyrange{\DNineGtExcessTwobMin}{\DNineGtExcessOneaMax}{\milli\volt\per\decade}",
+     r"\cref{tab:protocols-d9}", r"\ac{re}", r"anode: $\pm\qty{\DNineGtBanodeUMax}{\milli\volt\per\decade}$"),
+    (r"Exchange current density, activation energy",
+     r"conditionally: $\log_{10}\iO$ extrapolated over \num{\DOneTafelDecadesSixty} decades (D1, \qty{60}{\celsius}); "
+     r"$\Ea$ apparent, set by the choice of a constant slope or transfer coefficient",
+     r"\cref{tab:id1,tab:protocols-d1}", r"half-cell curves over temperature",
+     r"D9 anode: $\Ea$ to $\pm\qty{\DNineEaOerU}{\kilo\joule\per\mole}$"),
+    (r"Membrane and other resistances",
+     r"not identifiable from the \ac{hfr} over temperature unless $\Easig$ is known ($\gamma = \IdGammaHfrSplit$)",
+     r"\cref{tab:id1}; \cref{sec:results-ohmic}", r"independent $\Easig$ or membrane conductivity",
+     r"$\Rx$ to $\pm\qty{\SplitRxU}{\ohm\centi\metre\squared}$ for a given $\Easig$"),
+    (r"Thermoneutral current density",
+     r"identifiable from the curve; the control volume changes it by a factor of \numrange{\ItnRatioMin}{\ItnRatioMax}",
+     r"\cref{tab:we17-thermoneutral}", r"a stated control volume",
+     r"$\pm\qty{\ItnSatUMax}{\ampere\per\centi\metre\squared}$ or better"),
+    (r"\Ac{sec}, efficiencies, heat", r"identifiable from the voltage, except for the Faradaic efficiency",
+     r"\cref{tab:we17-performance}",
+     r"gas analysis or a permeation measurement where the bound is too wide (it adds up to "
+     r"\qty{\FaradaicSecMaxHalf}{\percent} at \qty{0.5}{\ampere\per\centi\metre\squared})",
+     r"\ac{sec} $\pm\qty{\SecTwoSixtyU}{\kWh\per\kilo\gram}$ at \qty{2}{\ampere\per\centi\metre\squared}, \qty{60}{\celsius}"),
+)
+
+
+def table_t07() -> str:
+    """ID-5: identifiability of each contribution from polarization curves alone and the minimal measurement set (T-07).
+    The entries cite the macros of the results, so the table updates with them."""
+    body = "\n".join(" & ".join(row) + r" \\ \addlinespace[2pt]" for row in T07_ROWS)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{What polarization curves reveal, and what has to be measured besides (ID-5): for each contribution or
+    derived quantity, whether a polarization curve alone determines it, the evidence of this study, the smallest
+    additional measurement that does, and the uncertainty reached with it here (\qty{{95}}{{\percent}} intervals or, for
+    the in-silico result, the RMSE).}}
+  \label{{tab:t07}}
+  \begin{{tabularx}}{{\textwidth}}{{@{{}}>{{\raggedright\arraybackslash}}p{{2.4cm}} >{{\raggedright\arraybackslash}}X
+      >{{\raggedright\arraybackslash}}p{{2.0cm}} >{{\raggedright\arraybackslash}}p{{2.6cm}} >{{\raggedright\arraybackslash}}p{{2.9cm}}@{{}}}}
+    \toprule
+    Quantity & From the polarization curve alone & Evidence & Minimal addition & Then known to \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabularx}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -1287,6 +1358,7 @@ def main() -> None:
         "D-WE17_scale.tex": table_we17_scale(),
         "T-06_loss_ledger.tex": table_t06(),
         "D-WE18_loss_ledger.tex": table_we18(),
+        "T-07_minimal_measurements.tex": table_t07(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

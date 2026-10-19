@@ -1,7 +1,7 @@
 # Project Plan: "Where Do the Volts Go?"
 ### Reversible and thermoneutral voltage, plus the activation, ohmic and mass-transport overpotentials of water electrolyzers, with worked calculations on real data
 
-> **Status:** Approved v0.5 (2026-10-12). Implementation has started with the first slice (§12).
+> **Status:** Approved v0.5 (2026-10-12), amended 2026-10-18: the four-eyes review rule is replaced by a review that the author records, and costs are stated in rupees only (`docs/decisions.md`).
 > **Where this lives:** `plan.md` at the repository root. Changes to scope or decisions are recorded in `docs/decisions.md`.
 > **How to use this plan:** it is the reference for scope, priorities and milestones. Propose changes through a pull request.
 
@@ -66,7 +66,7 @@ V_cell(i, T, p) = E_rev(T, p) + η_act,an(i) + η_act,cat(i) + i·R_Ω + η_mt(i
 |---|---|---|
 | **P1** Identifiability and uncertainty | §4 (ID-1…ID-5), Module E; WE-06, 10, 11, 14, 15 | Table of identifiable parameter combinations; synthetic-recovery maps; polarization-only vs HFR-constrained vs global fits on D1; inferred anode/cathode split tested against reference-electrode data (D9); loss shares with 95 % intervals; a minimal-measurement recommendation |
 | **P2** Thermoneutral voltage as a design tool | Module A, Module F; WE-01…04, WE-17 | E_rev and E_tn as functions of (T, p), fully derived; operating-regime maps with measured curves overlaid; thermoneutral current density of the real stack; heat split by loss mechanism; scaling of the heat duty |
-| **P3** Engineering translation | Module F; WE-17, WE-18 | A "loss ledger": each contribution in mV, kWh/kg, efficiency points, W/cm² and ₹/kg ($/kg), with uncertainty propagated from P1 |
+| **P3** Engineering translation | Module F; WE-17, WE-18 | A "loss ledger": each contribution in mV, kWh/kg, efficiency points, W/cm² and ₹/kg, with uncertainty propagated from P1 |
 
 **Secondary extensions (where suitable data exist):** electrochemical vs mechanical compression (WE-25); lab-to-stack comparison (WE-16); basic DC–AC/EIS consistency (WE-24a).
 
@@ -177,7 +177,7 @@ Each module follows the same path: theory → calculator (code) → worked examp
 
 ### Module F: Efficiency, energy, heat and cost (Core; serves P2 and P3)
 - **Theory:** DR-15…16. Efficiency definitions side by side (HHV/LHV energy, voltage, Faradaic, exergy); SEC = 26.59·V/η_F kWh/kg.
-- **Loss ledger:** each contribution in mV, kWh/kg, efficiency points, W/cm² of heat and ₹/kg ($/kg) at stated electricity prices, with the uncertainty from §4 propagated through.
+- **Loss ledger:** each contribution in mV, kWh/kg, efficiency points, W/cm² of heat and ₹/kg at stated electricity prices, with the uncertainty from §4 propagated through.
 - **Heat:** stack heat duty, coolant flow, thermoneutral current density, and scaling to 1 MW.
 - **Secondary:** benchmarks (DOE targets, datasheets; WE-20). **Deferred:** partial-load crossover (WE-19).
 
@@ -229,7 +229,7 @@ Each module follows the same path: theory → calculator (code) → worked examp
 | WE-15 | Temperature effect (40–60 °C; 30–80 °C): which contribution changes most? | D1, D9 | **Core** | P1 |
 | WE-16 | Lab to stack: 3-electrode → cell → 17-cell stack | D3 | Secondary | — |
 | WE-17 | H₂ production, heat, efficiencies and thermoneutral current density of the real stack; scaled 1 MW stack | D1 + model | **Core** | P2, P3 |
-| WE-18 | Loss ledger: each contribution in mV, kWh/kg, efficiency points, W/cm², ₹/kg and $/kg, with uncertainty | WE-14 | **Core** | P3 |
+| WE-18 | Loss ledger: each contribution in mV, kWh/kg, efficiency points, W/cm² and ₹/kg, with uncertainty | WE-14 | **Core** | P3 |
 | WE-19 | Partial-load Faradaic efficiency from crossover; minimum safe load | literature | Deferred | — |
 | WE-20 | Datasheets and DOE targets as equivalent cell voltages; the voltage budget for 1.8 V @ 3 A/cm² | DOE, datasheets | Secondary | P3 |
 | WE-21 | Sensitivity of V at 2 A/cm² to the model parameters | model | Secondary | — |
@@ -359,7 +359,7 @@ report/
 - **M0:** the full skeleton compiles, with every heading and appendix slot in place and `\todo{}` placeholders.
 - **Progressive drafting:** Methods are drafted as each method is built, and Results are added as each result is validated. The Introduction and Discussion are finalised last.
 - **Figure selection:** final selection follows the instructor's later guidance. Because the figure registry tracks status, moving items between the main text and the appendix needs no restructuring.
-- **Review rounds:** a technical check (four-eyes on every equation and number), then a language and style pass by the report editor. Each review milestone is tagged in git.
+- **Review rounds:** a technical check of every equation and number, recorded in `docs/verification_log.md`, then a language and style pass by the report editor. Each review milestone is tagged in git.
 
 ### 8.5 Candidate figures and tables (seed for `figure_registry.md`)
 This is a starting list so you have something concrete to steer. Every item begins with status *candidate*; you decide main text vs appendix vs drop later.
@@ -438,7 +438,7 @@ ajaysir/
 | **WS5** Report, integration and communication | LaTeX skeleton, STYLE.md, bibliography, figure registry, results macros, explorer, slides, problem set | — | Compiles Appendix D | Front matter, appendices, Discussion coordination |
 
 - **Staffing:** the team assigns members to workstreams itself. With 6 or more members, split WS5 into a report editor and an explorer/slides lead, or pair two members on WS4, which is the largest workstream.
-- **Four-eyes rule:** a member from another workstream checks every derivation, worked example and figure, logged in `docs/verification_log.md`.
+- **Review rule** (amended 2026-10-18): every derivation, worked example and figure is reviewed with independent means (hand calculations, symbolic tests, published values, the number audit) and the review is logged in `docs/verification_log.md` by whoever does the work; the earlier four-eyes requirement was removed by the team lead.
 - **Shared interfaces:** `constants.py`, `notation.tex` and the processed-data schema change only through pull requests.
 - **Git workflow:** a private GitHub repository with a protected `main` branch, feature branches, and pull requests with at least one reviewer.
   - Notebook outputs are stripped before commit (nbstripout).
@@ -463,7 +463,7 @@ A milestone closes only when its exit criteria are met. The durations are indica
 | Milestone | Work | Report | Exit criteria | Indicative |
 |---|---|---|---|---|
 | **M0** Kick-off and setup | Assign roles; create the repository; set up the environment and LaTeX toolchain; acquire D1, D2, D3; agree the D9 digitization protocol; feasibility checks | Skeleton compiles; STYLE.md; bibliography seeded | Data inventory with licenses; skeleton builds; protocols agreed | ~1 wk |
-| **M1** Thermodynamics and thermal framework | Module A, DR-01…07, WE-01…04; D1 in the schema | §2.1–2.2, App. A (thermo), §3.1–3.2 | Reference tests pass within 1 mV; derivations four-eyes checked | ~1 wk |
+| **M1** Thermodynamics and thermal framework | Module A, DR-01…07, WE-01…04; D1 in the schema | §2.1–2.2, App. A (thermo), §3.1–3.2 | Reference tests pass within 1 mV; derivations reviewed | ~1 wk |
 | **M2** Loss physics | Modules B–D, DR-08…14, WE-05, 06, 08, 10, 11; ID-1 | §2.3–2.5, §3.3 | Calculators tested; HFR, Tafel and residual extraction run on D1 and D9 | ~2 wk |
 | **M3** Decomposition and identifiability | Module E (three protocols), ID-2…ID-4, WE-14, 15 | §3.4–3.5, §4.2–4.7 | Every contribution has a 95 % interval; ground-truth tests (D1 HFR, D9 half-cells) done | ~2 wk |
 | **M4** Engineering translation = **Core gate** | Module F, WE-17, 18, ID-5 | §4.1, §4.8 | Definition of Done (§14.1) met for all 13 core items; **checkpoint with the instructor** | ~1 wk |
@@ -476,13 +476,13 @@ A milestone closes only when its exit criteria are met. The durations are indica
 ## 14. Verification
 
 ### 14.1 Definition of Done (each core item)
-1. The derivation is complete in Appendix A form, SymPy-verified, and checked by a member from another workstream.
+1. The derivation is complete in Appendix A form, SymPy-verified and reviewed.
 2. The code lives in `src/elyzer/` with passing unit tests. Notebooks and the report contain no hard-coded results.
 3. The worked example exists in both forms: notebook (Given → Find → Solution → Check → Insight) and formal Appendix D.
 4. Figures and tables are generated by scripts and registered in `figure_registry.md`.
 5. Uncertainty is stated wherever it applies.
 6. The relevant report section is updated, with numbers drawn from `results_macros.tex`.
-7. The four-eyes sign-off is logged in `docs/verification_log.md`.
+7. The review is logged in `docs/verification_log.md`.
 
 ### 14.2 Project-level success criteria
 - **Decomposition:** all three overpotentials are quantified for D1 at 40/50/60 °C with 95 % intervals. The decomposition closes: the components sum to the measured voltage, the fit residuals show no systematic trend, and the RMSE per cell is reported.
@@ -519,7 +519,7 @@ A milestone closes only when its exit criteria are met. The durations are indica
 | Ambiguous cell-temperature definition | Treat it as an uncertainty source in ID-4 |
 | Pressure series missing from the open D1 release | Pressure work (secondary) uses digitized Zuo et al. figures and reported onset voltages, clearly flagged |
 | Losses cannot be separated from polarization curves alone | Report this as a finding (P1); use HFR, multi-temperature and half-cell data |
-| Coordinating 5+ people | Defined interfaces, PR reviews, weekly sync, decision log, four-eyes rule |
+| Coordinating 5+ people | Defined interfaces, PR reviews, weekly sync, decision log, review log |
 | The report drifting into a list of calculations | Anchor the narrative on RQ1–RQ4; worked examples go in Appendix D; the editor role owns the narrative |
 | Scope creep (more likely with no deadline) | Completion gates M4 and M6; Definition of Done; every addition recorded in the decision log |
 | LaTeX toolchain on Windows (biber, latexmk) | Check at M0; fallback build script |

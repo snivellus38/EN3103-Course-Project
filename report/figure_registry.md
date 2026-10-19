@@ -50,7 +50,7 @@ equivalent).
 | T-05b | D9 ground truth: HFR range, R_Ω of 1a/1b (profile intervals), Tafel slopes of the anode half-cell and of 1a/2a/2b, cathode share at 1 and 4 A cm⁻² | `make_tables.py` → `T-05_protocols_d9.tex` | §4.7 | draft |
 | T-05c | D2 cell-to-cell spread: protocol 1a per cell vs the authors' fits; SD, RMS standard error and Cochran's Q | `make_tables.py` → `T-05_protocols_d2.tex` | §4.7 | draft |
 | T-06 | Loss ledger at 0.5/1/2 A cm⁻², 60 °C: mV ± U, kWh/kg, efficiency points, W/cm², ₹/kg at ₹2.48 and ₹7.69 per kWh | `make_tables.py` → `T-06_loss_ledger.tex` | §4.8 | draft |
-| T-07 | Minimal-measurement recommendation (ID-5) | — | §5 | candidate |
+| T-07 | Identifiability of each contribution from polarization curves alone, the minimal additional measurement and the uncertainty it reaches (ID-5) | `make_tables.py` → `T-07_minimal_measurements.tex` | §5.1 | draft |
 | T-08 | Benchmarks as equivalent cell voltages | — | §4.9 | candidate |
 | B-1 | Shomate coefficients | `make_tables.py` → `B-shomate_coefficients.tex` | App. B | draft |
 | D-WE05 | Butler–Volmer vs Tafel, asinh and linear forms at 0.1/1/2 A cm⁻² (D9 parameters, 80 °C) | `make_tables.py` → `D-WE05_kinetic_approximations.tex` | App. D | draft |

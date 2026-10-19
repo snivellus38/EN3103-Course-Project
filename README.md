@@ -49,6 +49,7 @@ python scripts/make_figures.py       # report/figures/generated/
 python scripts/make_tables.py        # report/tables/generated/
 python scripts/make_macros.py        # report/results/results_macros.tex
 python scripts/build_report.py       # report/build/main.pdf
+python scripts/audit_numbers.py      # notebooks: quoted numbers in the outputs; report: no typed results
 ```
 
 Downloaded data are treated as untrusted: they are only parsed, never executed,

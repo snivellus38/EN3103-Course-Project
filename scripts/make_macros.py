@@ -44,6 +44,7 @@ def thermo_values() -> dict[str, str]:
         "DeltaHStdSteam": f"{thermo.reaction_enthalpy(T0, 'gas') / 1e3:.2f}",
         "DeltaGStdSteam": f"{thermo.reaction_gibbs(T0, 'gas') / 1e3:.2f}",
         "DeltaCpStdLiquid": f"{(thermo.heat_capacity('H2', T0) + 0.5 * thermo.heat_capacity('O2', T0) - thermo.heat_capacity('H2O(l)', T0)):.1f}",
+        "EtnSlopeStd": f"{1e3 * (thermo.heat_capacity('H2', T0) + 0.5 * thermo.heat_capacity('O2', T0) - thermo.heat_capacity('H2O(l)', T0)) / thermo.NF:.2f}",
         "ErevSlopeStd": f"{1e3 * thermo.reversible_voltage_slope(T0):.3f}",
         "TwoF": f"{2 * FARADAY:.1f}",
         "ErevEightyC": f"{thermo.reversible_voltage_standard(T80):.3f}",
@@ -71,7 +72,26 @@ def thermo_values() -> dict[str, str]:
         # pressure effect on liquid water (Poynting term) from 1 to 30 bar at 80 °C:
         # V_m Δp/(nF) with V_m = M/ρ, ρ(80 °C) = 971.8 kg/m^3
         "PoyntingThirtyBar": f"{1e3 * (18.01528e-3 / 971.8) * 29e5 / thermo.NF:.2f}",
+        # WE-01: steam against liquid water at 25 °C; WE-04: the solid oxide cell at 800 °C, 1.1 V and 1 A/cm²
+        "EtnLiquidSteamDiff": f"{thermo.thermoneutral_voltage(T0) - thermo.thermoneutral_voltage(T0, 'gas'):.3f}",
+        "ErevLiquidSteamDiff": f"{thermo.reversible_voltage_standard(T0) - thermo.reversible_voltage_standard(T0, 'gas'):.3f}",
+        "HvapStd": f"{thermo.vaporisation_enthalpy(T0) / 1e3:.1f}",
+        "SoecWindow": f"{thermo.reversible_heat_voltage(T_soec, 'gas'):.3f}",
+        "SoecHeatOneOne": f"{float(thermo.heat_flux(1.1, 1.0, thermo.thermoneutral_voltage(T_soec, 'gas'))):.2f}",
+        "SoecHeatAbsorbed": f"{-float(thermo.heat_flux(1.1, 1.0, thermo.thermoneutral_voltage(T_soec, 'gas'))):.2f}",
+        "JanafDevMax": f"{janaf_deviation_max():.2f}",
     }
+
+
+def janaf_deviation_max() -> float:
+    """Largest deviation of the Shomate voltages from the NIST-JANAF formation data of table T-02, mV."""
+    from make_tables import JANAF  # the reference values of T-02 (scripts/ is on the path when run as a script)
+
+    worst = 0.0
+    for _, water, T, dfh, dfg in JANAF:
+        worst = max(worst, abs(1e3 * (thermo.reversible_voltage_standard(T, water) + dfg / thermo.NF)),
+                    abs(1e3 * (thermo.thermoneutral_voltage(T, water) + dfh / thermo.NF)))
+    return worst
 
 
 def d1_values() -> dict[str, str]:
@@ -855,7 +875,37 @@ def efficiency_values() -> dict[str, str]:
         "DOnePartialMax": f"{max(partial):.2f}",
         "PriceSolar": f"{efficiency.PRICES['solar'].value:.2f}",
         "PriceGrid": f"{efficiency.PRICES['grid'].value:.2f}",
+        # WE-08 against the measurement of Bernt et al. (2020): permeation of Nafion 212 and 117 at 80 °C
+        "PermeationZeroNTwoOneTwo": f"{1e3 * efficiency.H2_PERMEATION_NO_CURRENT_N212:.2f}",
+        "PermeationThicknessNTwoOneTwo": f"{efficiency.PERMEATION_THICKNESS_N212_UM:.0f}",
+        "PermeationRatioBernt": f"{efficiency.H2_PERMEATION_NO_CURRENT_N212 / efficiency.H2_PERMEATION_NO_CURRENT:.1f}",
+        "PermeationThicknessRatioBernt": f"{efficiency.PERMEATION_BOUND_THICKNESS_UM / efficiency.PERMEATION_THICKNESS_N212_UM:.1f}",
     }
+    # WE-08 in ledger terms: the ohmic saving of NR212 against Nafion 117 at 2 A/cm² and 60 °C
+    saving = 1e-3 * float(ohmic_saving_sixty())
+    out["WeEightSavingKwh"] = f"{efficiency.SEC_PER_VOLT * saving:.1f}"
+    out["WeEightSavingSolar"] = f"{efficiency.SEC_PER_VOLT * saving * efficiency.PRICES['solar'].value:.1f}"
+    out["WeEightSavingGrid"] = f"{efficiency.SEC_PER_VOLT * saving * efficiency.PRICES['grid'].value:.1f}"
+    return out
+
+
+def ohmic_saving_sixty() -> float:
+    """WE-08: ohmic overpotential of Nafion 117 minus that of NR212 at 2 A/cm² and 60 °C, mV (as ohmic_values)."""
+    T = celsius_to_kelvin(60.0)
+    eta = {k: ohmic.ohmic_overpotential(2.0, ohmic.membrane_asr(ohmic.NAFION_THICKNESS_UM[k], ohmic.LAMBDA_LIQUID, T))
+           for k in ("N117", "NR212")}
+    return 1e3 * (eta["N117"] - eta["NR212"])
+
+
+def synthesis_values() -> dict[str, str]:
+    """ID-5 (T-07) and the Discussion: the largest uncertainties that the measurements of this study reach."""
+    budget = pd.read_csv(ROOT / "report" / "results" / "ID4_budget.csv")
+    out = {"SynErevUMax": f"{1e3 * budget.loc[budget['contribution'] == 'E_rev', 'U'].max():.1f}",
+           "SynOhmUMax": f"{1e3 * budget.loc[budget['contribution'] == 'ohmic', 'U'].max():.0f}"}
+    act = budget[(budget["i_A_cm2"] == 2.0) & (budget["contribution"] == "act")]
+    _range(out, "BudActRangeTwo", 1e3 * (act["high_form"] - act["low_form"]), ".0f")
+    br = decomposition.d9_breakdown(datasets.load_d9_polarization(D9), datasets.load_d9_hfr(D9, with_4A=True))
+    out["DNineSplitUMax"] = f"{1e3 * br.loc[br['contribution'].isin(['anode', 'cathode']), 'U'].max():.0f}"
     return out
 
 
@@ -986,7 +1036,7 @@ def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
               **mass_transport_values(), **identifiability_values(), **decomposition_values(),
               **insilico_values(), **ground_truth_values(), **budget_values(), **efficiency_values(),
-              **energy_values()}
+              **energy_values(), **synthesis_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

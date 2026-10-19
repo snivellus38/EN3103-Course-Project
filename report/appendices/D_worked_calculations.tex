@@ -4,7 +4,125 @@
 % Each worked example follows: Given -> Method -> Calculation -> Result -> Check.
 % Notebook versions (Given -> Find -> Solution -> Check -> Insight) are in notebooks/.
 
-\todo[inline]{WE-01 to WE-04 (notebook 01): formal versions (M4 slice 4d).}
+% ---------------------------------------------------------------------------------------
+\subsection{WE-01: Standard reversible and thermoneutral voltages}
+\label{app:we01}
+
+\noindent\emph{Given.}
+The standard enthalpies of formation and standard entropies of \ce{H2}, \ce{O2} and water (liquid and vapour) at
+\qty{298.15}{\kelvin} and $\pstd = \qty{1}{\bar}$ (CODATA key values, NIST Chemistry WebBook \cite{NISTWebBook});
+$n = 2$ and the Faraday constant.
+
+\noindent\emph{Method.}
+\Cref{app:dr01,app:dr02,app:dr05}: $\DrH = -\Delta_{\mathrm f}H^{\circ}(\ce{H2O})$,
+$\DrS = S^{\circ}(\ce{H2}) + \tfrac12 S^{\circ}(\ce{O2}) - S^{\circ}(\ce{H2O})$, $\DrG = \DrH - T\DrS$, and
+$\Erevstd = \DrG/(nF)$, $\Etn = \DrH/(nF)$.
+
+\noindent\emph{Calculation.}
+For liquid water, $\DrH = \qty{\DeltaHStdLiquid}{\kilo\joule\per\mole}$ and
+$\DrS = \qty{\DeltaSStdLiquid}{\joule\per\mole\per\kelvin}$, so that $\DrG = \qty{\DeltaGStdLiquid}{\kilo\joule\per\mole}$;
+with $nF = \qty{\TwoF}{\coulomb\per\mole}$, $\Erevstd = \qty{\ErevStdLiquid}{\volt}$ and $\Etn = \qty{\EtnStdLiquid}{\volt}$.
+For steam, $\DrH = \qty{\DeltaHStdSteam}{\kilo\joule\per\mole}$ and $\DrG = \qty{\DeltaGStdSteam}{\kilo\joule\per\mole}$
+give $\Erevstd = \qty{\ErevStdSteam}{\volt}$ and $\Etn = \qty{\EtnStdSteam}{\volt}$.
+
+\noindent\emph{Result.}
+\qty{\ErevStdLiquid}{\volt} and \qty{\EtnStdLiquid}{\volt} for liquid water (the latter the \ac{hhv} per $nF$),
+\qty{\ErevStdSteam}{\volt} and \qty{\EtnStdSteam}{\volt} for steam (\ac{lhv} basis); between $\Erevstd$ and $\Etn$, a
+window of $T\DrS/(nF) = \qty{\TdSnFRef}{\volt}$ for liquid water, the cell absorbs heat.
+
+\noindent\emph{Check.}
+The values from the Shomate polynomials of \file{src/elyzer/thermo.py} agree with the NIST-JANAF formation data to
+within \qty{\JanafDevMax}{\milli\volt} (\cref{tab:reference-values}).
+The thermoneutral voltages of steam and liquid water differ by \qty{\EtnLiquidSteamDiff}{\volt}, the enthalpy of
+vaporisation (\qty{\HvapStd}{\kilo\joule\per\mole}) per $nF$, whereas the reversible voltages differ by only
+\qty{\ErevLiquidSteamDiff}{\volt}, the Gibbs energy of vaporisation; \file{notebooks/01_thermodynamics.ipynb} repeats the
+calculation from the tabulated formation data.
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-02: Temperature dependence, shortcut formulas and the wet-gas correction}
+\label{app:we02}
+
+\noindent\emph{Given.}
+The Shomate coefficients of \ce{H2}, \ce{O2} and water (\cref{app:thermodata}); the saturation pressure of water from
+\ac{iapws}-IF97; product gases at \qty{80}{\celsius} and \qty{1}{\bar}.
+
+\noindent\emph{Method.}
+\Cref{app:dr03}: $(\partial\Erev/\partial T)_p = -\DrS/(nF)$, with $\DrH(T)$ and $\DrS(T)$ from the integrated heat
+capacities; three shortcut formulas compared with the exact result between 25 and \qty{100}{\celsius}; the wet-gas
+correction of \cref{app:dr04} with $p_{\ce{H2}} = p_{\ce{O2}} = p - \psat$.
+
+\noindent\emph{Calculation.}
+At \qty{25}{\celsius}, $-\DrS/(nF) = \qty{\ErevSlopeStd}{\milli\volt\per\kelvin}$.
+At \qty{80}{\celsius}, $\Erevstd = \qty{\ErevEightyC}{\volt}$ and $\Etn = \qty{\EtnEightyC}{\volt}$, so the endothermic
+window widens from \qty{\TdSnFRef}{\volt} to \qty{\TdSnFEightyC}{\volt}.
+With $\psat = \qty{\PsatEightyC}{\bar}$ and $RT/(nF) = \qty{\RTnFEightyC}{\milli\volt}$, the dilution of both gases by
+vapour shifts the reversible voltage by
+$\tfrac32 (RT/nF)\ln[(p - \psat)/\pstd] = \qty{\WetGasShiftEightyC}{\milli\volt}$.
+
+\noindent\emph{Result.}
+\Cref{fig:F02} shows both voltages from 0 to \qty{1000}{\celsius}.
+Between 25 and \qty{100}{\celsius} the empirical fit of \textcite{LeRoy1980} deviates by at most
+\qty{\LeRoyMaxErr}{\milli\volt}, the first-order expansion by \qty{\LinearGHMaxErr}{\milli\volt}, and a constant slope of
+\qty{0.9}{\milli\volt\per\kelvin} by \qty{\LinearNineMaxErr}{\milli\volt}; the wet-gas correction at \qty{80}{\celsius}
+and \qty{1}{\bar} is \qty{\WetGasShiftEightyC}{\milli\volt}.
+
+\noindent\emph{Check.}
+The temperature coefficient equals $-\DrS/(nF)$ with $\DrS$ from WE-01, and the Shomate and \ac{iapws}-IF97 data give
+consistent boiling points (\cref{app:dr05}); \file{tests/test_thermo.py} checks the coefficient, the wet-gas shift and
+the shortcut errors, and \file{notebooks/01_thermodynamics.ipynb} the hand values.
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-03: Pressure dependence of the reversible voltage}
+\label{app:we03}
+
+\noindent\emph{Given.}
+\qty{80}{\celsius}; cathode at 3, 5 or \qty{30}{\bar}, anode at \qty{1}{\bar} (differential) or at the cathode
+pressure (balanced); dry or water-saturated product gases.
+
+\noindent\emph{Method.}
+The Nernst equation, \cref{eq:main-nernst} (\cref{app:dr04}), relative to $\Erevstd$ at \qty{80}{\celsius} and
+\qty{1}{\bar}.
+
+\noindent\emph{Calculation.}
+With $RT/(nF) = \qty{\RTnFEightyC}{\milli\volt}$, dry differential operation at \qty{30}{\bar} adds
+$(RT/nF)\ln 30 = \qty{\NernstDiffThirtyBar}{\milli\volt}$, and balanced operation
+$\tfrac32 (RT/nF)\ln 30 = \qty{\NernstBalThirtyBar}{\milli\volt}$.
+
+\noindent\emph{Result.}
+\Cref{fig:F03} gives all pressures for dry and saturated gases; the penalty of pressurised operation grows only with
+the logarithm of the pressure, and the wet-gas correction fades as the pressure rises.
+
+\noindent\emph{Check.}
+The compression of liquid water itself (Poynting term) would change the reversible voltage by only
+\qty{\PoyntingThirtyBar}{\milli\volt} between 1 and \qty{30}{\bar} and is neglected; \file{tests/test_thermo.py} checks
+the \qty{30}{\bar} shift and the wet-gas values against the hand results of \file{notebooks/01_thermodynamics.ipynb}.
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-04: Solid oxide electrolysis at 800 °C}
+\label{app:we04}
+
+\noindent\emph{Given.}
+Steam electrolysis at \qty{1073.15}{\kelvin} and \qty{1}{\bar} with unit activities; a cell at \qty{1.1}{\volt} and
+\qty{1}{\ampere\per\centi\metre\squared}.
+
+\noindent\emph{Method.}
+The gas-phase reaction properties (\cref{app:dr01,app:dr02,app:dr03}) and the heat flux $q = i(V - \Etn)$
+(\cref{eq:heat-flux}).
+
+\noindent\emph{Calculation.}
+$\Erevstd = \qty{\ErevSOEC}{\volt}$ and $\Etn = \qty{\EtnSOEC}{\volt}$, an endothermic window of
+\qty{\SoecWindow}{\volt}; at \qty{1.1}{\volt} and \qty{1}{\ampere\per\centi\metre\squared},
+$q = \qty{\SoecHeatOneOne}{\watt\per\centi\metre\squared}$.
+
+\noindent\emph{Result.}
+At \qty{1.1}{\volt} the cell absorbs \qty{\SoecHeatAbsorbed}{\watt\per\centi\metre\squared}, which must be supplied
+from outside, and it operates thermoneutrally at \qty{\EtnSOEC}{\volt} (\cref{fig:F05}), whereas a \ac{pem} cell at
+\qty{60}{\celsius} passes its thermoneutral voltage already at the low current densities of
+\cref{sec:results-thermo}.
+
+\noindent\emph{Check.}
+Linear interpolation of the NIST-JANAF table between 1000 and \qty{1100}{\kelvin} agrees with both voltages to within
+a fraction of a millivolt (\cref{tab:reference-values}, \file{tests/test_thermo.py}).
 
 % ---------------------------------------------------------------------------------------
 \subsection{WE-05: Activation overpotential from the Butler--Volmer equation and its approximations}
@@ -114,6 +232,8 @@ $i\,\etaohm$ falls in the same proportion.
 In exchange, the hydrogen crossover through NR212 is \num{\CrossoverRatio} times that through
 Nafion 117, which lowers the Faradaic efficiency, most strongly at low current density
 \cite{Schalenbach2013}.
+At \qty{60}{\celsius} the saving is worth \qty{\WeEightSavingKwh}{\kWh\per\kilo\gram}, \inr{\WeEightSavingSolar} or
+\inr{\WeEightSavingGrid} per kilogram of hydrogen at the electricity prices of \cref{sec:methods-energy}.
 
 \noindent\emph{Check.}
 With $\lambda = \LambdaVapour$ instead of \LambdaLiquid{}, every resistance rises by the
@@ -121,6 +241,11 @@ factor \num{\DryWetAsrRatio}, the ratio of the two conductivities, and the ranki
 membranes is unchanged.
 The resistances of the thicker membranes are of the same order as the measured \ac{hfr} of the
 D1 stack (\cref{sec:results-ohmic}).
+The inverse scaling of the crossover with thickness agrees with a measurement: at \qty{80}{\celsius} and without
+current, \textcite{Bernt2020} found hydrogen permeation rates of \qty{\PermeationZeroNTwoOneTwo}{\milli\ampere\per\centi\metre\squared}
+and \qty{\PermeationZero}{\milli\ampere\per\centi\metre\squared} per bar for Nafion 212 and 117, a ratio of
+\num{\PermeationRatioBernt}, equal to the inverse ratio of their dry thicknesses
+(\qty{\PermeationThicknessNTwoOneTwo}{\micro\metre} and \qty{\PermeationThickness}{\micro\metre}).
 
 \input{tables/generated/D-WE08_membranes}
 
