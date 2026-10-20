@@ -15,8 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth, identifiability,
-                    insilico, kinetics, mass_transport, ohmic, thermo)
+from elyzer import (benchmarks, cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth,
+                    heat_balance, identifiability, impedance, insilico, kinetics, mass_transport, ohmic, pressure, thermo)
 from elyzer.constants import FARADAY, M_H2, R_GAS, celsius_to_kelvin
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1032,11 +1032,187 @@ def energy_values() -> dict[str, str]:
     return out
 
 
+D7 = ROOT / "data" / "digitized" / "D7"
+RAW_D1 = ROOT / "data" / "raw" / "D1"
+PRESSURE_WORDS = {3.0: "Three", 5.0: "Five", 30.0: "Thirty"}
+STAGE_WORDS = {1: "One", 2: "Two", 3: "Three"}
+
+
+def secondary_values() -> dict[str, str]:
+    """M5: WE-24a (DC-AC consistency), WE-12 (cathode pressure, D7), WE-25 (compression), WE-20 (DOE targets and the
+    voltage budget) and WE-26 (measured heat balance)."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    out: dict[str, str] = {}
+    # WE-24a
+    kin = kinetics.d1_kinetic_overpotential(pol, eis)
+    b = kinetics.tafel_table(kin, "T_set_C", TAFEL_I_MAX).set_index("T_set_C")["b_V_dec"].to_dict()
+    fits = impedance.form_fits(pol, eis)
+    pts = impedance.dcac_points(pol, eis, b, fits)
+    top = pts.loc[pts.groupby("T_set_C")["i_A_cm2"].idxmax()]
+    low = pts.loc[pts.groupby("T_set_C")["i_A_cm2"].idxmin()]
+    out["DcacN"] = f"{len(pts)}"
+    _range(out, "DcacClosure", list(pts["closure_q"]) + list(pts["closure_s"]), ".2f")
+    _range(out, "DcacClosureQ", pts["closure_q"], ".2f")
+    _range(out, "DcacClosureS", pts["closure_s"], ".2f")
+    _range(out, "DcacRpolTop", 1e3 * top["R_pol_ohm_cm2"], ".0f")
+    _range(out, "DcacRpolLow", 1e3 * low["R_pol_ohm_cm2"], ".0f")
+    _range(out, "DcacRtafelLow", 1e3 * low["R_tafel_ohm_cm2"], ".0f")
+    _range(out, "DcacExcessLow", 1e3 * low["excess_ohm_cm2"], ".0f")
+    _range(out, "DcacExcessTop", 1e3 * top["excess_ohm_cm2"], ".0f")
+    _range(out, "DcacTwoaTop", top["R_pol_2a_ohm_cm2"] / top["R_pol_ohm_cm2"], ".2f")
+    for form in ("2a", "2b", "2c"):
+        _range(out, f"DcacTwo{form[1]}Ratio", pts[f"R_pol_{form}_ohm_cm2"] / pts["R_pol_ohm_cm2"], ".2f")
+    shares = impedance.increment_shares(pol, eis).set_index("T_set_C")
+    for c, word in WORDS.items():
+        out[f"DcacShare{word}"] = f"{100 * shares.loc[c, 'share_dc']:.1f}"
+    _range(out, "DcacShareAc", 100 * shares["share_ac"], ".1f")
+    _range(out, "DcacEtaLow", 1e3 * shares["eta_low_V"], ".0f")
+    _range(out, "DcacIncrement", 1e3 * (shares["dV_V"] - shares["ohmic_dc_V"]), ".0f")
+    out["DcacILow"] = f"{impedance.I_LOW:.1f}"
+    out["ZuoHfrShare"] = f"{100 * impedance.ZUO_HFR_SHARE:.1f}"
+    out["ZuoCtShare"] = f"{100 * impedance.ZUO_CT_SHARE:.1f}"
+    # the worked point of Appendix D: the last impedance point at 60 °C
+    w = top[top["T_set_C"] == 60].iloc[0]
+    out.update({"DcacTopISixty": f"{w['i_A_cm2']:.2f}", "DcacTopHfrSixty": f"{1e3 * w['HFR_ohm_cm2']:.1f}",
+                "DcacTopRpolSixty": f"{1e3 * w['R_pol_ohm_cm2']:.1f}",
+                "DcacTopSlopeSixty": f"{1e3 * w['dVdi_q_ohm_cm2']:.1f}",
+                "DcacTopClosureSixty": f"{w['closure_q']:.3f}", "DcacTopTafelSixty": f"{1e3 * w['R_tafel_ohm_cm2']:.1f}",
+                "DcacTopExcessSixty": f"{1e3 * w['excess_ohm_cm2']:.1f}",
+                "DcacTopTwoaSixty": f"{1e3 * w['R_pol_2a_ohm_cm2']:.1f}",
+                "DcacTopTwobSixty": f"{1e3 * w['R_pol_2b_ohm_cm2']:.1f}",
+                "DcacTopTwocSixty": f"{1e3 * w['R_pol_2c_ohm_cm2']:.1f}"})
+    s60 = shares.loc[60]
+    out.update({"DcacRiseSixty": f"{1e3 * s60['dV_V']:.1f}", "DcacOhmRiseSixty": f"{1e3 * s60['ohmic_dc_V']:.1f}",
+                "DcacIEndSixty": f"{s60['i_end_A_cm2']:.3f}"})
+    # WE-12
+    d7_pol, d7_hfr = datasets.load_d7(D7)
+    eff = pressure.pressure_effect(d7_pol, d7_hfr)
+    T60 = celsius_to_kelvin(datasets.D7_PRESSURE_SERIES_T_C)
+    out["PressOnsetCurrent"] = f"{pressure.I_ONSET:.2f}"
+    out["PressTopCurrent"] = f"{max(pressure.COMPARE_CURRENTS):.2f}"
+    first = d7_pol.sort_values("i_A_cm2").groupby("p_cat_bar").first()
+    for p, word in {1.0: "One", 3.0: "Three", 5.0: "Five"}.items():
+        out[f"PressOnsetV{word}"] = f"{first.loc[p, 'V_cell_V']:.3f}"
+    for p, word in ((3.0, "Three"), (5.0, "Five")):
+        g = eff[eff["p_cat_bar"] == p].set_index("i_A_cm2")
+        out[f"PressNernst{word}"] = f"{1e3 * pressure.nernst_shift(T60, p):.1f}"
+        out[f"PressNernstGauge{word}"] = f"{1e3 * pressure.nernst_shift(T60, p + pressure.P_ATM, 1 + pressure.P_ATM):.1f}"
+        out[f"PressOnsetDv{word}"] = f"{1e3 * g.loc[pressure.I_ONSET, 'dV_V']:.1f}"
+        out[f"PressOnsetRest{word}"] = f"{1e3 * g.loc[pressure.I_ONSET, 'd_rest_V']:.1f}"
+        top_i = max(pressure.COMPARE_CURRENTS)
+        out[f"PressDvTop{word}"] = f"{1e3 * g.loc[top_i, 'dV_V']:.1f}"
+        out[f"PressOhmTop{word}"] = f"{1e3 * g.loc[top_i, 'd_ohmic_V']:.1f}"
+        out[f"PressRestTop{word}"] = f"{1e3 * g.loc[top_i, 'd_rest_V']:.1f}"
+        out[f"PressRestSix{word}"] = f"{1e3 * g.loc[0.6, 'd_rest_V']:.1f}"
+        # the same as decreases (positive numbers), for sentences that say "fell by"
+        out[f"PressDvDropTop{word}"] = f"{-1e3 * g.loc[top_i, 'dV_V']:.1f}"
+        out[f"PressOhmDropTop{word}"] = f"{-1e3 * g.loc[top_i, 'd_ohmic_V']:.1f}"
+        out[f"PressRestDropTop{word}"] = f"{-1e3 * g.loc[top_i, 'd_rest_V']:.1f}"
+        out[f"PressRestDropSix{word}"] = f"{-1e3 * g.loc[0.6, 'd_rest_V']:.1f}"
+    above = eff[eff["i_A_cm2"] > pressure.I_ONSET]
+    _range(out, "PressHfrChange", 1e3 * above["dHFR_ohm_cm2"], ".1f")
+    _range(out, "PressHfrDrop", -1e3 * above["dHFR_ohm_cm2"], ".1f")
+    out["PressInterpMax"] = f"{1e3 * np.max(np.abs(above['dV_V'] - above['dV_linear_V'])):.1f}"
+    out["PressDupScatter"] = f"{1e3 * pressure.duplicate_scatter(d7_pol[d7_pol['p_cat_bar'] == 1.0]):.1f}"
+    out["PressPsatSixty"] = f"{thermo.saturation_pressure(T60):.3f}"
+    out["PressRTnFSixty"] = f"{1e3 * R_GAS * T60 / (2 * FARADAY):.2f}"
+    # D1 against the same stack type in the tests of Zuo et al. (60 °C, 1 bar; HFR at 1 A/cm²)
+    _, d7_hfr_t = datasets.load_d7(D7, "temperature")
+    hfr_at = lambda h, i: float(np.interp(i, h["i_A_cm2"], h["HFR_ohm_cm2"]))  # noqa: E731
+    zuo60 = d7_hfr[d7_hfr["p_cat_bar"] == 1.0]
+    out["ZuoHfrOneSixty"] = f"{hfr_at(zuo60, 1.0):.3f}"
+    out["ZuoHfrOneForty"] = f"{hfr_at(d7_hfr_t[d7_hfr_t['T_C'] == 40.0], 1.0):.3f}"
+    i_cmp = max(pressure.COMPARE_CURRENTS)
+    g60 = pol[pol["T_set_C"] == 60].sort_values("i_A_cm2")
+    v_d1 = float(np.interp(i_cmp, g60["i_A_cm2"], g60["V_cell_V"]))
+    v_zuo = pressure.voltage_at(d7_pol[d7_pol["p_cat_bar"] == 1.0], i_cmp)
+    hfr_d1 = float(eis.loc[eis["T_set_C"] == 60, "HFR_ohm_cm2"].mean())
+    d_ohm = i_cmp * (hfr_d1 - hfr_at(zuo60, i_cmp))
+    out["CmpVDOne"] = f"{v_d1:.3f}"
+    out["CmpVZuo"] = f"{v_zuo:.3f}"
+    out["CmpDv"] = f"{1e3 * (v_d1 - v_zuo):.0f}"
+    out["CmpDohm"] = f"{1e3 * d_ohm:.0f}"
+    out["CmpDrest"] = f"{1e3 * (v_d1 - v_zuo - d_ohm):.0f}"
+    out["CmpHfrRatioMin"] = f"{min(float(eis.loc[eis['T_set_C'] == 40, 'HFR_ohm_cm2'].mean()) / hfr_at(d7_hfr_t[d7_hfr_t['T_C'] == 40.0], 1.0), hfr_d1 / hfr_at(zuo60, 1.0)):.2f}"
+    out["CmpHfrRatioMax"] = f"{max(float(eis.loc[eis['T_set_C'] == 40, 'HFR_ohm_cm2'].mean()) / hfr_at(d7_hfr_t[d7_hfr_t['T_C'] == 40.0], 1.0), hfr_d1 / hfr_at(zuo60, 1.0)):.2f}"
+    out["PressVcellTopOne"] = f"{pressure.voltage_at(d7_pol[d7_pol['p_cat_bar'] == 1.0], max(pressure.COMPARE_CURRENTS)):.4f}"
+    out["PressVcellTopFive"] = f"{pressure.voltage_at(d7_pol[d7_pol['p_cat_bar'] == 5.0], max(pressure.COMPARE_CURRENTS)):.4f}"
+    # WE-25
+    comp = pressure.compression_table(T60).set_index("p2_bar")
+    out["CompGammaSixty"] = f"{pressure.heat_capacity_ratio_h2(T60):.3f}"
+    for p2, word in ((5.0, "Five"), (30.0, "Thirty")):
+        r = comp.loc[p2]
+        out[f"CompIso{word}"] = f"{1e3 * r['iso_V']:.1f}"
+        out[f"CompIsoJ{word}"] = f"{pressure.isothermal_work(T60, 1.0, p2):.0f}"
+        out[f"CompOneStageJ{word}"] = f"{pressure.isentropic_work(T60, 1.0, p2, 1):.0f}"
+        out[f"CompIsoKwh{word}"] = f"{r['iso_kWh_kg']:.2f}"
+        out[f"CompSat{word}"] = f"{1e3 * r['nernst_sat_V']:.1f}"
+        for n, nword in STAGE_WORDS.items():
+            out[f"Comp{nword}Stage{word}"] = f"{1e3 * r[f'isentropic_{n}_V']:.1f}"
+            out[f"Comp{nword}StagePct{word}"] = f"{100 * (r[f'isentropic_{n}_ratio'] - 1):.0f}"
+    # WE-20
+    targets = {"Status": benchmarks.DOE_TARGETS[0], "Target": benchmarks.DOE_TARGETS[1],
+               "Ultimate": benchmarks.DOE_TARGETS[2]}
+    bud = benchmarks.voltage_budget(pol, eis, fits=fits).set_index("name")
+    out["BenchCrossoverPct"] = f"{100 * benchmarks.DOE_CROSSOVER_LOSS:.1f}"
+    for word, tgt in targets.items():
+        r = bud.loc[tgt.name]
+        out[f"Bench{word}I"] = f"{tgt.i_A_cm2:.1f}"
+        out[f"Bench{word}V"] = f"{tgt.V:.1f}"
+        out[f"Bench{word}Sec"] = f"{tgt.sec_kWh_kg:.0f}"
+        out[f"Bench{word}Lhv"] = f"{tgt.lhv_pct:.0f}"
+        out[f"Bench{word}Veq"] = f"{r['V_eq']:.3f}"
+        out[f"Bench{word}VeqX"] = f"{r['V_eq_crossover']:.3f}"
+        out[f"Bench{word}Allowed"] = f"{1e3 * r['allowed_V']:.0f}"
+        out[f"Bench{word}Ohm"] = f"{1e3 * r['ohmic_V']:.0f}"
+        out[f"Bench{word}RestMin"] = f"{1e3 * r['rest_min_V']:.0f}"
+        out[f"Bench{word}RestMax"] = f"{1e3 * r['rest_max_V']:.0f}"
+        out[f"Bench{word}VdMin"] = f"{r['V_D1_min']:.3f}"
+        out[f"Bench{word}VdMax"] = f"{r['V_D1_max']:.3f}"
+        if r["HFR_needed_max"] > 0:  # the ultimate target cannot be met by the HFR at all
+            out[f"Bench{word}HfrMin"] = f"{r['HFR_needed_min']:.3f}"
+            out[f"Bench{word}HfrMax"] = f"{r['HFR_needed_max']:.3f}"
+            out[f"Bench{word}HfrCutMin"] = f"{100 * (1 - r['HFR_needed_max'] / r['HFR_ohm_cm2']):.0f}"
+            out[f"Bench{word}HfrCutMax"] = f"{100 * (1 - r['HFR_needed_min'] / r['HFR_ohm_cm2']):.0f}"
+    out["BenchErevSixty"] = f"{bud['E_rev_V'].iloc[0]:.3f}"
+    gap = benchmarks.gap_to_status(pol)
+    for c, word in WORDS.items():
+        out[f"BenchGap{word}"] = f"{1e3 * gap[c]:.0f}"
+    # WE-26
+    bal = heat_balance.balance(datasets.d1_step_ends(RAW_D1))
+    frac = heat_balance.incremental_fraction(bal)
+    end = heat_balance.end_state(bal).set_index("T_set_C")
+    for control, word in (("dry", "Dry"), ("saturated", "Sat")):
+        f = frac[frac["control"] == control].set_index("T_set_C")
+        _range(out, f"HeatFrac{word}", f["slope"], ".2f")
+        for c, cword in WORDS.items():
+            out[f"HeatFrac{word}{cword}"] = f"{f.loc[c, 'slope']:.2f}"
+            out[f"HeatFrac{word}{cword}U"] = f"{f.loc[c, 'slope_hw']:.2f}"
+    dry = frac[frac["control"] == "dry"]
+    _range(out, "HeatIntercept", -dry["intercept_W"], ".0f")
+    _range(out, "HeatRate", end["dTout_dt_K_min"], ".2f")
+    _range(out, "HeatDtDry", end["dT_dry_K"], ".1f")
+    _range(out, "HeatDtSat", end["dT_sat_K"], ".1f")
+    _range(out, "HeatDtLatent", end["dT_latent_K"], ".2f")
+    _range(out, "HeatMcp", end["mcp_W_K"], ".0f")
+    _range(out, "HeatOutIn", end["T_out_minus_in_K"], ".2f")
+    out["HeatDtLatentSixty"] = f"{end.loc[60, 'dT_latent_K']:.2f}"
+    out["HeatLatentSixtyW"] = f"{end.loc[60, 'Q_latent_W']:.0f}"
+    out["HeatPredSixtyW"] = f"{end.loc[60, 'Q_pred_W']:.0f}"
+    out["HeatIMin"] = f"{heat_balance.I_MIN_SLOPE:.1f}"
+    out["HeatRunMinutes"] = f"{bal.groupby('T_set_C')['t_end_s'].max().max() / 60:.0f}"
+    first60 = bal[bal["T_set_C"] == 60].sort_values("i_A_cm2")
+    out["HeatInletDriftSixty"] = f"{first60['T_an_in_C'].iloc[0] - first60['T_an_in_C'].min():.1f}"
+    out["HeatWaterDensitySixty"] = f"{thermo.water_density(T60, 1.0):.1f}"
+    return out
+
+
 def main() -> None:
     values = {**thermo_values(), **d1_values(), **ohmic_values(), **kinetics_values(), **d9_values(),
               **mass_transport_values(), **identifiability_values(), **decomposition_values(),
               **insilico_values(), **ground_truth_values(), **budget_values(), **efficiency_values(),
-              **energy_values(), **synthesis_values()}
+              **energy_values(), **synthesis_values(), **secondary_values()}
     lines = ["% Auto-generated by scripts/make_macros.py. Do not edit by hand."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in values.items()]
     OUT.parent.mkdir(parents=True, exist_ok=True)

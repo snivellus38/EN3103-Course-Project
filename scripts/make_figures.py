@@ -25,8 +25,14 @@ Figure IDs follow report/figure_registry.md:
 * F-15  (WE-18) loss-ledger waterfall at 2 A/cm² and 60 °C: mV, kWh/kg and ₹/kg of every term of V/η_F
 * F-16  (WE-17) heat flux of D1 by mechanism (60 °C) and the share of the power released as heat, with the
         model-based thermoneutral current densities
-* F-17  (WE-17) specific electricity consumption and energy/exergy efficiencies of D1, with the range that
-        the gas-permeation bound of the Faradaic efficiency allows
+* F-17  (WE-17, WE-20) specific electricity consumption and energy/exergy efficiencies of D1, with the range that
+        the gas-permeation bound of the Faradaic efficiency allows, and the DOE stack targets
+* F-19  (WE-12) cathode pressure: change of the cell voltage from 1 bar against the Nernst shift, and its parts
+        (Zuo et al. 2025, digitized: data/digitized/D7)
+* F-21  (WE-26) measured heat balance: water temperatures of a run, and the heat the anode water takes up against
+        the heat released
+* F-22  (WE-24a) impedance against the polarization curve at 60 °C, and the ohmic share of the overpotential
+        and of its rise above 0.2 A/cm²
 
 Usage::
 
@@ -45,10 +51,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.ticker import FixedLocator, ScalarFormatter  # noqa: E402
+from matplotlib.ticker import FixedLocator, NullFormatter, ScalarFormatter  # noqa: E402
 
-from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth,  # noqa: E402
-                    kinetics, mass_transport, ohmic, thermo)
+from elyzer import (benchmarks, cell_model, datasets, decomposition, efficiency, energy, fitting,  # noqa: E402
+                    ground_truth, heat_balance, impedance, kinetics, mass_transport, ohmic, pressure, thermo)
 from elyzer import plotting as pl  # noqa: E402
 from elyzer.constants import R_GAS, celsius_to_kelvin, kelvin_to_celsius  # noqa: E402
 
@@ -1057,7 +1063,18 @@ def fig_f17() -> None:
     a.axhline(efficiency.HHV_KWH_KG, color=pl.INK_2, lw=0.8, linestyle=(0, (3, 1.5)))
     a.text(0.11, efficiency.HHV_KWH_KG - 0.25, f"HHV, {efficiency.HHV_KWH_KG:.1f} kWh/kg", ha="left", va="top",
            fontsize=6.5, color=pl.INK_2)
+    doe = {"marker": "D", "markersize": 4.0, "markerfacecolor": pl.INK, "markeredgecolor": pl.SURFACE,
+           "markeredgewidth": 0.6, "linestyle": "none"}
+    # short labels where the measured curves have ended (they stop at 2 A/cm²)
+    for tgt, (x, y, ha) in zip(benchmarks.DOE_TARGETS, ((2.1, 50.6, "left"), (2.8, 48.0, "right"), (2.8, 43.0, "right"))):
+        a.plot(tgt.i_A_cm2, tgt.sec_kWh_kg, **doe)
+        a.text(x, y, tgt.name.split()[0] if tgt.name[0].isdigit() else tgt.name.lower(), fontsize=6, color=pl.INK_2,
+               ha=ha, va="center")
+        rows.append({"benchmark": f"DOE {tgt.name}", "i_A_cm2": tgt.i_A_cm2, "SEC_kWh_kg": tgt.sec_kWh_kg,
+                     "LHV_pct": tgt.lhv_pct})
     handles, labels = a.get_legend_handles_labels()
+    handles.append(Line2D([0], [0], **doe))
+    labels.append("DOE stack targets")
     handles.append(plt.Rectangle((0, 0), 1, 1, color=pl.ORDINAL_BLUE[2], alpha=0.18))
     labels.append("Permeation range, 60 °C")
     a.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5, columnspacing=1.0)
@@ -1072,16 +1089,18 @@ def fig_f17() -> None:
         rows.extend({"T_set_C": 60, "i_A_cm2": x, f"{key}_eta_F_1_pct": 100 * v, f"{key}_bound_pct": 100 * vb}
                     for x, v, vb in zip(g["i_A_cm2"], g[f"{key}_V"], g[f"{key}_bound"]))
     b.axhline(100, color=pl.INK_2, lw=0.6)
+    for tgt in benchmarks.DOE_TARGETS:
+        b.plot(tgt.i_A_cm2, tgt.lhv_pct, **doe)
     handles, labels = b.get_legend_handles_labels()
-    handles.append(plt.Rectangle((0, 0), 1, 1, color=pl.INK_MUTED, alpha=0.25))
-    labels.append("Permeation range")
+    handles += [plt.Rectangle((0, 0), 1, 1, color=pl.INK_MUTED, alpha=0.25), Line2D([0], [0], **doe)]
+    labels += ["Permeation range", "DOE stack targets (LHV)"]
     b.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5, columnspacing=1.0)
     b.set_title("(b)  Efficiencies, 60 °C", loc="left", fontsize=8)
     for ax in (a, b):
         ax.set_xscale("log")
         ax.xaxis.set_major_formatter(ScalarFormatter())
-        ax.set_xticks([0.03, 0.1, 0.3, 1, 2], ["0.03", "0.1", "0.3", "1", "2"])
-        ax.set(xlabel=r"Current density (A cm$^{-2}$)", xlim=(0.022, 2.3))
+        ax.set_xticks([0.03, 0.1, 0.3, 1, 3], ["0.03", "0.1", "0.3", "1", "3"])
+        ax.set(xlabel=r"Current density (A cm$^{-2}$)", xlim=(0.022, 3.6))
     a.set(ylabel=r"SEC (kWh kg$^{-1}$)", ylim=(36, 58))
     b.set(ylabel="Efficiency (%)", ylim=(40, 105))
     pl.save(fig, "F-17_sec_efficiency", OUT, pd.DataFrame(rows))
@@ -1147,10 +1166,191 @@ def fig_f15() -> None:
     plt.close(fig)
 
 
+FORM_PROTOCOL_COLOURS = {"2a": BLUE, "2b": ORANGE, "2c": AQUA}  # 2a and 2b as in F-12
+
+
+def fig_f22() -> None:
+    """WE-24a: the measured polarization resistance of D1 at 60 °C against the slope of the polarization curve, the
+    Tafel line and the forms of WE-14; and the ohmic share of V - E_rev at 2 A/cm² against that of the rise in voltage
+    above 0.2 A/cm², which an impedance breakdown integrated from there obtains."""
+    pol, eis = pd.read_csv(PROCESSED / "D1_polarization.csv"), pd.read_csv(PROCESSED / "D1_impedance.csv")
+    kin = kinetics.d1_kinetic_overpotential(pol, eis)
+    b_tafel = kinetics.tafel_table(kin, "T_set_C", TAFEL_I_MAX).set_index("T_set_C")["b_V_dec"].to_dict()
+    data, fits = impedance.form_fits(pol, eis)
+    pts = impedance.dcac_points(pol, eis, b_tafel, (data, fits))
+    c = 60
+    fig, (a, b) = plt.subplots(1, 2, figsize=(pl.WIDTH_FULL, 3.0), gridspec_kw={"width_ratios": [1.1, 1], "wspace": 0.32})
+    g = pol[pol["T_set_C"] == c].sort_values("i_A_cm2")
+    hfr = float(eis.loc[eis["T_set_C"] == c, "HFR_ohm_cm2"].mean())
+    i_pts, v_pts = g["i_A_cm2"].to_numpy(), g["V_cell_V"].to_numpy()
+    i_dc = 0.5 * (i_pts[1:] + i_pts[:-1])  # secants between consecutive points, at their midpoints
+    dc = np.diff(v_pts) / np.diff(i_pts) - hfr
+    rows = [{"T_set_C": c, "i_A_cm2": x, "dc_secant_minus_hfr_mohm_cm2": 1e3 * y} for x, y in zip(i_dc, dc)]
+    grid = np.geomspace(0.15, 2.0, 60)
+    a.plot(grid, 1e3 * b_tafel[c] / (impedance.LN10 * grid), color=pl.INK_MUTED, lw=1.0, linestyle=(0, (4, 2)),
+           label=r"Tafel line of WE-06, $b/(i\ln 10)$")
+    for form, colour in FORM_PROTOCOL_COLOURS.items():
+        r_form = [impedance.form_polarization_resistance(fits[(form, c)], data, c, x) for x in grid]
+        a.plot(grid, 1e3 * np.array(r_form), color=colour, lw=1.1, label=f"Form {form}")
+        rows.extend({"T_set_C": c, "i_A_cm2": x, f"R_pol_{form}_mohm_cm2": 1e3 * y} for x, y in zip(grid[::6], r_form[::6]))
+    a.plot(i_dc[i_dc > 0.14], 1e3 * dc[i_dc > 0.14], linestyle="none", marker="s", markersize=3.2,
+           markerfacecolor=pl.SURFACE, markeredgecolor=pl.INK_2, markeredgewidth=0.8,
+           label=r"Polarization curve, $\Delta V/\Delta i - R_{\mathrm{HF}}$")
+    p = pts[pts["T_set_C"] == c]
+    a.plot(p["i_A_cm2"], 1e3 * p["R_pol_ohm_cm2"], linestyle="none", marker="o", markersize=5.0, markerfacecolor=pl.INK,
+           markeredgecolor=pl.SURFACE, markeredgewidth=0.8, label=r"Impedance, $R_{\mathrm{pol}}$", zorder=5)
+    rows.extend({"T_set_C": c, "i_A_cm2": x, "R_pol_measured_mohm_cm2": 1e3 * y}
+                for x, y in zip(p["i_A_cm2"], p["R_pol_ohm_cm2"]))
+    a.set_xscale("log")
+    a.set_yscale("log")
+    a.set_xticks([0.2, 0.5, 1, 2], ["0.2", "0.5", "1", "2"])
+    a.set_yticks([10, 20, 50, 100, 200], ["10", "20", "50", "100", "200"])
+    a.xaxis.set_minor_formatter(NullFormatter())
+    a.yaxis.set_minor_formatter(NullFormatter())
+    a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel=r"Polarization resistance (m$\Omega$ cm$^2$)",
+          xlim=(0.15, 2.3), ylim=(8, 250))
+    a.set_title("(a)  D1 stack, 60 °C", loc="left", fontsize=8)
+    a.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.2, handlelength=1.6, columnspacing=0.8)
+
+    budget = pd.read_csv(RESULTS / "ID4_budget.csv").set_index(["curve", "i_A_cm2", "contribution"])
+    shares = impedance.increment_shares(pol, eis).set_index("T_set_C")
+    width = 0.36
+    for k, t in enumerate((40, 50, 60)):
+        s = shares.loc[t]
+        bars = ((k - 0.2, 1e3 * budget.loc[(t, 2.0, "ohmic"), "value"], 1e3 * budget.loc[(t, 2.0, "act_mt"), "value"]),
+                (k + 0.2, 1e3 * s["ohmic_dc_V"], 1e3 * (s["dV_V"] - s["ohmic_dc_V"])))
+        for j, (x, ohm, rest) in enumerate(bars):
+            b.bar(x, ohm, width=width, color=BLUE, edgecolor=pl.SURFACE, lw=0.8)
+            b.bar(x, rest, width=width, bottom=ohm, color=ORANGE, edgecolor=pl.SURFACE, lw=0.8)
+            b.text(x, ohm + rest + 12, f"{100 * ohm / (ohm + rest):.0f} %", ha="center", va="bottom", fontsize=6.5,
+                   color=pl.INK_2)
+            rows.append({"T_set_C": t, "basis": ("V - E_rev at 2 A/cm2", "V(i_end) - V(0.2 A/cm2)")[j],
+                         "ohmic_mV": ohm, "hfr_free_mV": rest, "ohmic_share_pct": 100 * ohm / (ohm + rest)})
+    b.set_xticks([k + d for k in range(3) for d in (-0.2, 0.2)], ["0–2", "0.2–2"] * 3, fontsize=6.5)
+    for k, t in enumerate((40, 50, 60)):
+        b.text(k, -0.12, f"{t} °C", transform=b.get_xaxis_transform(), ha="center", va="top", fontsize=8,
+               color=pl.INK_2)
+    b.set_xlabel(r"Range of current density (A cm$^{-2}$)", labelpad=21, fontsize=7.5)
+    b.tick_params(axis="x", length=0)
+    b.grid(axis="x", visible=False)
+    b.set(ylabel="Voltage per cell (mV)", ylim=(0, 920), xlim=(-0.6, 2.6))
+    b.set_title("(b)  Ohmic share of the overpotential", loc="left", fontsize=8)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=BLUE), plt.Rectangle((0, 0), 1, 1, color=ORANGE)]
+    b.legend(handles, [r"Ohmic, $i R_{\mathrm{HF}}$", r"HFR-free, $\eta_{\mathrm{act}} + \eta_{\mathrm{mt}}$"],
+             loc="upper center", bbox_to_anchor=(0.5, -0.34), ncols=2, fontsize=6.5, handlelength=1.2)
+    pl.save(fig, "F-22_dc_ac_consistency", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
+D7 = ROOT / "data" / "digitized" / "D7"
+PRESSURE_COLOURS = {3.0: pl.ORDINAL_BLUE[1], 5.0: pl.ORDINAL_BLUE[2]}
+
+
+def fig_f19() -> None:
+    """WE-12: change of the cell voltage of the FEMTO-ST stack at 60 °C when the cathode is pressurised from 1 to 3
+    and 5 bar, against the Nernst shift; and the parts of the change at the impedance currents."""
+    pol, hfr = datasets.load_d7(D7)
+    T = celsius_to_kelvin(datasets.D7_PRESSURE_SERIES_T_C)
+    eff = pressure.pressure_effect(pol, hfr)
+    fig, axes = plt.subplots(1, 3, figsize=(pl.WIDTH_FULL, 2.9), gridspec_kw={"width_ratios": [1.25, 1, 1], "wspace": 0.4})
+    a = axes[0]
+    ref = pol[pol["p_cat_bar"] == pressure.P_REFERENCE]
+    grid = np.geomspace(pressure.I_ONSET, max(pressure.COMPARE_CURRENTS), 80)
+    rows = []
+    for p, colour in PRESSURE_COLOURS.items():
+        g = pol[pol["p_cat_bar"] == p]
+        dv = np.array([pressure.voltage_at(g, x) - pressure.voltage_at(ref, x) for x in grid])
+        a.plot(grid, 1e3 * dv, color=colour, lw=1.3, label=f"{p:g} bar")
+        a.axhline(1e3 * pressure.nernst_shift(T, p), color=colour, lw=0.9, linestyle=(0, (3, 1.5)))
+        e = eff[eff["p_cat_bar"] == p]
+        a.plot(e["i_A_cm2"], 1e3 * e["dV_V"], linestyle="none", color=colour, **pl.MARKER)
+        rows.extend({"p_cat_bar": p, "i_A_cm2": x, "dV_mV": 1e3 * y} for x, y in zip(grid[::4], dv[::4]))
+    a.axhline(0, color=pl.INK_2, lw=0.6)
+    for p in PRESSURE_COLOURS:
+        a.text(2.0, 1e3 * pressure.nernst_shift(T, p) + 0.7, f"Nernst shift, {p:g} bar", fontsize=6.2, color=pl.INK_2,
+               va="bottom", ha="right")
+    a.set_xscale("log")
+    a.xaxis.set_major_formatter(ScalarFormatter())
+    a.set_xticks([0.04, 0.1, 0.3, 1, 2], ["0.04", "0.1", "0.3", "1", "2"])
+    a.set(xlabel=r"Current density (A cm$^{-2}$)", ylabel=r"$V(p_{\mathrm{c}}) - V(1\ \mathrm{bar})$ (mV)",
+          xlim=(0.035, 2.3), ylim=(-12, 34))
+    a.set_title("(a)  Change of the cell voltage", loc="left", fontsize=8)
+    a.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncols=2, fontsize=6.5)
+    parts = (("dE_rev_V", r"$\Delta E_{\mathrm{rev}}$", pl.INK_MUTED), ("d_ohmic_V", r"$i\,\Delta R_{\mathrm{HF}}$", BLUE),
+             ("d_rest_V", r"$\Delta(\eta_{\mathrm{act}} + \eta_{\mathrm{mt}})$", pl.SERIES[3]),
+             ("dV_V", r"$\Delta V$ (sum)", pl.INK))
+    currents = [x for x in pressure.COMPARE_CURRENTS if x > pressure.I_ONSET]
+    width = 0.84 / len(parts)
+    for ax, p in zip(axes[1:], PRESSURE_COLOURS):
+        e = eff[eff["p_cat_bar"] == p].set_index("i_A_cm2")
+        for k, x in enumerate(currents):
+            for j, (key, label, colour) in enumerate(parts):
+                pos = k + (j - (len(parts) - 1) / 2) * width
+                ax.bar(pos, 1e3 * e.loc[x, key], width=width * 0.88, color=colour, label=label if k == 0 else None)
+                rows.append({"p_cat_bar": p, "i_A_cm2": x, "part": key, "mV": 1e3 * e.loc[x, key]})
+        ax.axhline(0, color=pl.AXIS, lw=0.8)
+        ax.set_xticks(range(len(currents)), [f"{x:g}" for x in currents])
+        ax.tick_params(axis="x", length=0)
+        ax.grid(axis="x", visible=False)
+        ax.set(xlabel=r"Current density (A cm$^{-2}$)", ylim=(-32, 32))
+        ax.set_title(f"({'bc'[int(p == 5.0)]})  1 → {p:g} bar", loc="left", fontsize=8)
+    axes[1].set_ylabel("Change (mV)")
+    axes[2].tick_params(labelleft=False)
+    handles, labels = axes[1].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.66, -0.04), ncols=4, fontsize=6.5,
+               handlelength=1.2, columnspacing=1.0)
+    pl.save(fig, "F-19_pressure_tradeoff", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
+def fig_f21() -> None:
+    """WE-26: the anode water temperatures during the 40 °C run of D1, and the additional heat the water takes up at
+    the end of each step against the additional heat released (dry gases), from 0.4 A/cm² upwards."""
+    steps = datasets.d1_step_ends(ROOT / "data" / "raw" / "D1")
+    bal = heat_balance.balance(steps)
+    frac = heat_balance.incremental_fraction(bal).set_index(["T_set_C", "control"])
+    raw = pd.read_excel(ROOT / "data" / "raw" / "D1" / datasets.D1_TIME_SERIES_FILE, sheet_name=None, engine="openpyxl")
+    run = next(r for k, r in raw.items() if "_40C_" in k).dropna(how="all")
+    fig = plt.figure(figsize=(pl.WIDTH_FULL, 3.0))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1], height_ratios=[1, 2.2], wspace=0.32, hspace=0.12)
+    a0, a1, b = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[:, 1])
+    t = run["Time_s"].to_numpy() / 60.0
+    a0.plot(t, run["Current_A"].to_numpy() / datasets.D1_AREA_CM2, color=pl.INK_2, lw=0.9)
+    a0.set(ylabel="$i$ (A cm$^{-2}$)", ylim=(0, 2.2), xlim=(0, t[-1]))
+    a0.tick_params(labelbottom=False)
+    a0.set_title("(a)  D1 stack, 40 °C run", loc="left", fontsize=8)
+    a1.plot(t, run["T_ain_C"], color=BLUE, lw=1.0, label="Anode inlet")
+    a1.plot(t, run["T_aout_C"], color=ORANGE, lw=1.0, label="Anode outlet")
+    a1.set(xlabel="Time (min)", ylabel="Water temperature (°C)", xlim=(0, t[-1]))
+    a1.legend(loc="lower right", fontsize=6.5)
+    rows = [{"time_min": x, "i_A_cm2": i_, "T_in_C": ti, "T_out_C": to}
+            for x, i_, ti, to in zip(t[::50], run["Current_A"].to_numpy()[::50] / datasets.D1_AREA_CM2,
+                                     run["T_ain_C"].to_numpy()[::50], run["T_aout_C"].to_numpy()[::50])]
+    lim, low = 0.0, 0.0
+    for k, (c, g) in enumerate(bal.groupby("T_set_C")):
+        g = g[g["i_A_cm2"] >= heat_balance.I_MIN_SLOPE].sort_values("i_A_cm2")
+        dq_pred = g["Q_pred_W"] - g["Q_pred_W"].iloc[0]
+        dq_w = g["Q_w_W"] - g["Q_w_W"].iloc[0]
+        slope = frac.loc[(c, "dry"), "slope"]
+        b.plot(dq_pred, dq_w, color=pl.ORDINAL_BLUE[k], lw=1.2, label=f"{c} °C (slope {slope:.2f})", **pl.MARKER)
+        lim, low = max(lim, dq_pred.max()), min(low, dq_w.min())
+        rows.extend({"T_set_C": c, "i_A_cm2": x, "dQ_pred_W": p_, "dQ_water_W": w}
+                    for x, p_, w in zip(g["i_A_cm2"], dq_pred, dq_w))
+    b.plot([0, lim], [0, lim], color=pl.INK, lw=0.9, linestyle=(0, (3, 1.5)), label="All of it (steady state)")
+    b.axhline(0, color=pl.INK_2, lw=0.6)
+    b.set(xlabel="Additional heat released, dry gases (W)", ylabel="Additional heat in the anode water (W)",
+          xlim=(0, 1.05 * lim), ylim=(low - 10, 1.05 * lim))
+    b.set_aspect("equal", adjustable="box")
+    b.set_title("(b)  Heat balance from 0.4 A cm$^{-2}$", loc="left", fontsize=8)
+    b.legend(loc="upper left", fontsize=6.3)
+    pl.save(fig, "F-21_heat_balance", OUT, pd.DataFrame(rows))
+    plt.close(fig)
+
+
 def main() -> None:
     pl.apply_style()
     for make in (fig_f02, fig_f03, fig_f04, fig_f05, fig_f06, fig_f07, fig_f08, fig_f09, fig_f10, fig_f11, fig_f12,
-                 fig_f13, fig_f14, fig_f15, fig_f16, fig_f17):
+                 fig_f13, fig_f14, fig_f15, fig_f16, fig_f17, fig_f19, fig_f21, fig_f22):
         make()
         print(f"done: {make.__name__}")
 

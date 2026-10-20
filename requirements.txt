@@ -11,5 +11,5 @@ nbconvert==7.17.1
 nbformat==5.10.4
 ipykernel==7.3.0
 nbstripout==0.9.1
-pymupdf==1.27.2.3  # reads the vector figures of D9 (scripts/digitize_d9.py)
-# later milestones: plotly (explorer), SALib (sensitivity), impedance (EIS)
+pymupdf==1.27.2.3  # reads the vector figures of D9 and D7 (scripts/digitize_d9.py, digitize_zuo.py)
+# not needed: the explorer (plotly), the sensitivity study (SALib) and the circuit fits (impedance) were dropped or deferred

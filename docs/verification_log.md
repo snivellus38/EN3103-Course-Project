@@ -56,6 +56,13 @@ number audit (`scripts/audit_numbers.py`) and reading of the built report.
 | ID-5, T-07, Discussion §5.1–5.3 | WS4/WS1 (slice 4d) | classification, recommendation, claims | every entry of T-07 traced to a result of §4 and cited through its macro; the qualitative claims of §5 asserted in `tests/test_energy.py` and the earlier test files | 2026-10-19 | passed |
 | WE-01 – WE-04 (Appendix D, formal versions) | WS1 (slice 4d) | steps against notebook 01 and Appendix A | every number is a macro of `make_macros.py`; values equal those of notebook 01 and of `tests/test_thermo.py`; the audit found a typed −0.16 mV/K in DR-03 whose computed value is −0.165 mV/K (now a macro, −0.17) | 2026-10-19 | passed |
 | WE-08 addition (permeation measured by Bernt et al.) | WS2 (slice 4d) | value against the source | the measured permeation ratio of Nafion 212 and 117, 3.5, equals the inverse ratio of their dry thicknesses, which confirms the 1/L scaling of WE-08 | 2026-10-19 | passed |
+| WE-24a: `impedance.py` + tests, nb 07 part 1, App. D, D-WE24a, F-22 | WS4 (slice 5a) | closure, Tafel resistance, form derivatives, integrated shares | hand calculation in nb 07 equals the package to 1e-6 (closure 0.942, b/(i ln 10) 11.377 mΩ cm², HFR share 76.310 %); the parabola slope is exact for a quadratic (test); the trapezoidal and the DC route agree within 0.3 points; 79.5 % at 40 °C against the 79.4 % quoted by Zuo et al.; every statement of §4.9 on WE-24a asserted in `tests/test_impedance.py` | 2026-10-20 | passed |
+| D7 digitization (`scripts/digitize_zuo.py`, `data/digitized/D7/`, `datasets.load_d7`) | WS3 (slice 5b) | calibration, two estimates per point, published numbers | grid lines and tick marks agree to 5e-5 pt; vertex and marker to 3e-6 V; test 5 identical in Figs. 7 and 8; onset voltages 14.2/14.4/14.5 V and the 0.196 Ω cm² per cell quoted in the text reproduced; manuscript checksum recorded | 2026-10-20 | passed |
+| WE-12, WE-25, DR-19: `pressure.py` + tests, `test_derivations_pressure.py`, nb 07 part 2, App. A/D, D-WE12, D-WE25, F-19 | WS1/WS3 (slice 5b) | Nernst shift, split of ΔV, compression work | Nernst shift by hand equals the package to 1e-12; ΔV split by hand equals it to 1e-4 mV; 5 SymPy tests (isothermal work = nF ΔE_Nernst, isentropic stage, optimum of two stages, limit of many stages, wet-gas ratio); onset shift within 2 mV of the Nernst shift and inconsistent with gauge pressures | 2026-10-20 | passed |
+| WE-20: `benchmarks.py` + tests, nb 07 part 3, App. D, T-08, F-17 overlay | WS1 (slice 5c) | DOE values against the source, equivalent voltages, budget | DOE values read on the DOE page; their LHV efficiencies equal LHV/SEC within 0.5 points and their consumptions the stated voltages within 0.02 V; form 2a by ordinary least squares reproduces the package's extrapolation to 3 A cm⁻² (429.50 mV); statements of §4.9 asserted in `tests/test_benchmarks.py` | 2026-10-20 | passed |
+| WE-26: `heat_balance.py`, `datasets.d1_step_ends`, IF97 region 1 in `thermo.py` + tests, nb 07 part 4, App. D, F-21 | WS1 (slice 5d) | water properties, step ends, slopes | region 1 reproduces the 9 verification values of the IF97 release to 1e-8, and its c_p the Shomate value within 0.1 %; the step ends reproduce the 57 averaged points to 1e-6; the slope by hand from the averaged points equals the package (0.2141 at 60 °C); statements of §4.9 asserted in `tests/test_heat_balance.py` | 2026-10-20 | passed |
+| F-01, F-17 (DOE overlay), F-19, F-21, F-22; T-01, T-08 | WS5 (M5/M7) | data, labels, captions | label collisions (F-17 DOE labels, F-19 diamonds on the ohmic bars, F-21 clipped negative points, F-22 axis labels and minor ticks, F-01 reactions and brace) fixed after reading the rendered figures; palette slots validated with the dataviz validator (categorical slots pass; the contrast warning of the third slot is relieved by legends and the CSV table of every figure) | 2026-10-20 | passed |
+| Report (M7): title page, abstract, Introduction, Discussion §5.4–5.5, Conclusions, back matter, Methods §3.1/§3.7–3.8, Appendix C | WS5 (M7) | claims against sources and results | every number is a macro (audit: 0 typed results, 33 reviewed inputs); literature claims checked in the sources (IRENA 2020 p. 17; DOE page; Zuo et al. manuscript, Sections 2 and 4); the comparison with Zuo et al. computed by `make_macros.py`; nomenclature overflow fixed (xltabular); the built PDF read page by page | 2026-10-20 | passed |
 
 ## M4 Definition-of-Done audit of the 13 core items (2026-10-19)
 
@@ -86,3 +93,21 @@ undefined citations or overfull boxes.
 **Result:** all 13 core items meet the Definition of Done; the Core gate (M4) is passed. The open
 `\todo` notes of the report concern M5–M7 (secondary analyses, the comparison with the literature and the
 limitations, the introduction, the conclusions and the back matter).
+
+## M5 and M7 audit (2026-10-20)
+
+M5 closes when every secondary item is done or dropped with the reason recorded (plan.md §13); the done items were held
+to the same seven criteria as the core items.
+
+| Item | 1 Derivation | 2 Code + tests | 3 Notebook + App. D | 4 Figures/tables registered | 5 Uncertainty | 6 Report section (macros) | 7 Review |
+|---|---|---|---|---|---|---|---|
+| WE-24a | DR-12 (low-frequency limit) | `impedance.py`; `test_impedance.py` | nb 07 part 1; App. D WE-24a | F-22, D-WE24a | two slope estimates; two integration routes | §3.7, §4.9.1, §5.4 | logged |
+| WE-12 | DR-04 | `pressure.py`, `datasets.load_d7`; `test_pressure.py` | nb 07 part 2; App. D WE-12 | F-19, D-WE12 | repeatability of a point (duplicated point); interpolation sensitivity; digitization below 1e-5 V | §3.7, §4.9.2 | logged |
+| WE-25 | DR-19; `test_derivations_pressure.py` | `pressure.py`; `test_pressure.py` | nb 07 part 2; App. D WE-25 | D-WE25 | exact for the stated assumptions | §4.9.2 | logged |
+| WE-20 | DR-15 | `benchmarks.py`; `test_benchmarks.py` | nb 07 part 3; App. D WE-20 | T-08, F-17 | range of the forms and their delta-method intervals | §3.7, §4.9.3, §5.3 | logged |
+| WE-26 | DR-02, 06 | `heat_balance.py`, `datasets.d1_step_ends`, `thermo` (IF97 region 1); `test_heat_balance.py`, `test_thermo.py` | nb 07 part 4; App. D WE-26 | F-21 | 95 % intervals of the slopes | §3.7, §4.9.4 | logged |
+| Dropped: explorer, WE-09, WE-16, WE-21, WE-22 | — | — | — | F-18, F-20 dropped | — | §5.5 (alkaline) | decision of 2026-10-20 |
+
+**Result:** M5 is closed. M6: no-go for all deferred items (decision of 2026-10-20). M7: the report is final; it builds
+without undefined references, undefined citations or overfull boxes, contains no `\todo`, and the number audit passes for
+all seven notebooks and the report.

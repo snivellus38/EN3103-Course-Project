@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "elyzer"
-version = "0.1.0"
+version = "1.0.0"
 description = "Voltage-loss analysis of water electrolyzers: thermodynamics, overpotentials and identifiability on real data"
 readme = "README.md"
 requires-python = ">=3.11"

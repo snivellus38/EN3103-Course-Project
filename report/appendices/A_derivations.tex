@@ -3,9 +3,9 @@
 
 This appendix contains the complete derivations referred to in \cref{sec:theory}.
 Each derivation states its starting principles and assumptions; the algebraic steps were
-verified symbolically (\file{tests/test_derivations_thermo.py} for DR-01 to DR-07), and all
-numerical values are computed by the package \texttt{elyzer} (\file{src/elyzer/thermo.py})
-from the data listed in \cref{app:thermodata}.
+verified symbolically (\file{tests/test_derivations_thermo.py} for DR-01 to DR-07; each later
+derivation names its test file), and all numerical values are computed by the package
+\texttt{elyzer} (\file{src/elyzer/}) from the data listed in \cref{app:thermodata}.
 
 The overall reaction is
 \begin{equation}
@@ -1072,6 +1072,63 @@ bootstrap percentiles agree with it within their sampling error (\file{tests/tes
 \Cref{eq:profile-derived} and the penalty form are verified symbolically in \file{tests/test_derivations_estimation.py}.
 
 % ---------------------------------------------------------------------------------------
-\subsection{DR-19}
+\subsection{DR-19: Electrochemical versus mechanical compression}
 \label{app:dr19}
-\todo[inline]{M5: DR-19 electrochemical versus mechanical compression.}
+
+A cell whose cathode delivers its hydrogen at the pressure $p_2$ instead of $p_1$, at the same temperature and anode
+conditions, needs a higher reversible voltage.
+By \cref{eq:main-nernst}, for dry gas,
+\begin{equation}
+  \Delta\Erev = \frac{RT}{nF}\ln\frac{p_2}{p_1} ,
+  \label{eq:nernst-compression}
+\end{equation}
+and for gas saturated with water vapour $\Delta\Erev = (RT/nF)\ln[(p_2 - \psat)/(p_1 - \psat)]$; per mole of hydrogen
+the least electrical work rises by $nF\Delta\Erev$.
+
+\noindent\emph{Isothermal compression.}
+The work of a reversible steady-flow compression is $\int v\,\dd p$ per mole, kinetic and potential energy neglected.
+For an ideal gas at constant temperature, $v = RT/p$ and
+\begin{equation}
+  \Wiso = \int_{p_1}^{p_2}\frac{RT}{p}\,\dd p = RT\ln\frac{p_2}{p_1} = nF\Delta\Erev .
+  \label{eq:w-iso}
+\end{equation}
+The Nernst term of dry hydrogen is therefore the reversible isothermal compression work: a cell that delivers its
+product at a higher pressure compresses it with the least work possible, and the reversible voltage already contains
+that work.
+With water-saturated gases the cell raises the partial pressure of the hydrogen, from $p_1 - \psat$ to $p_2 - \psat$,
+and since
+\begin{equation}
+  \frac{p_2 - \psat}{p_1 - \psat} - \frac{p_2}{p_1} = \frac{(p_2 - p_1)\,\psat}{p_1\,(p_1 - \psat)} > 0
+  \qquad (p_2 > p_1 > \psat) ,
+  \label{eq:wet-ratio}
+\end{equation}
+its shift exceeds the isothermal work of the dry gas.
+
+\noindent\emph{Isentropic compression in stages.}
+Along an isentrope of an ideal gas with the constant heat-capacity ratio $\kappa = c_p/c_v$, $pv^{\kappa}$ is constant,
+and from $(p_1, T_1)$
+\begin{equation}
+  \Wisen = \int_{p_1}^{p_2} v_1\left(\frac{p_1}{p}\right)^{1/\kappa}\dd p
+  = \frac{\kappa}{\kappa - 1}\,RT_1\left[\left(\frac{p_2}{p_1}\right)^{(\kappa - 1)/\kappa} - 1\right] .
+  \label{eq:w-isen}
+\end{equation}
+With $\Ns$ stages and intercooling to $T_1$ between them, the work is the sum of \cref{eq:w-isen} over the stage ratios
+$r_k$, whose product is $p_2/p_1$.
+For two stages, $x^c + (r/x)^c$ with $c = (\kappa - 1)/\kappa$ is smallest at $x = \sqrt{r}$, and in general equal
+ratios $r_k = (p_2/p_1)^{1/\Ns}$ minimise the work, which becomes
+\begin{equation}
+  W_{\Ns} = \Ns\,\frac{\kappa}{\kappa - 1}\,RT_1\left[\left(\frac{p_2}{p_1}\right)^{(\kappa - 1)/(\Ns\kappa)} - 1\right] .
+  \label{eq:w-stages}
+\end{equation}
+It falls towards $\Wiso$ as the number of stages grows, since $\Ns(r^{c/\Ns} - 1)/c \to \ln r$ for $\Ns \to \infty$.
+A real compressor with the isentropic efficiency $\eta_{\mathrm s}$ needs $W_{\Ns}/\eta_{\mathrm s}$.
+
+\noindent\emph{Assumptions.} Ideal gas with a constant heat-capacity ratio over each stage; steady flow without pressure
+losses; intercooling to the inlet temperature; the electrochemical comparison at constant overpotentials, which the
+measurements of WE-12 test (\cref{sec:results-pressure}).
+
+\noindent\emph{Numerical check.} At \qty{333.15}{\kelvin}, $\kappa = \num{\CompGammaSixty}$ from the Shomate data of
+\ce{H2}, and from 1 to \qty{5}{\bar} $\Wiso/(nF) = \qty{\CompIsoFive}{\milli\volt}$, the Nernst shift of dry gas
+(\cref{tab:we25}).
+\Cref{eq:w-iso,eq:wet-ratio,eq:w-isen,eq:w-stages}, the optimum of two stages and the limit of many stages are verified
+symbolically in \file{tests/test_derivations_pressure.py}.

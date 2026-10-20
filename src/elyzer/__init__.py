@@ -18,6 +18,10 @@ Modules map onto the project plan (plan.md, section 3):
 * ``efficiency``     Module F: specific consumption, efficiencies, Faradaic bound, heat duty, scale-up, loss ledger
 * ``energy``         WE-17, WE-18: energy, efficiency and heat of the D1 stack; thermoneutral current density with its
                      budget; a 1 MW stack
+* ``impedance``      WE-24a: impedance against the polarization curve; impedance breakdowns integrated from i > 0
+* ``pressure``       WE-12, WE-25: cathode pressure (D7) and electrochemical vs mechanical compression
+* ``benchmarks``     WE-20: DOE targets as equivalent cell voltages; the voltage budget of D1
+* ``heat_balance``   WE-26: measured heat balance of D1 from its water temperatures
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

@@ -1,0 +1,77 @@
+% F-01: schematic of a PEM water electrolysis cell and its voltage ladder. Panel (b) is drawn to scale from the
+% result macros (D1 stack, 60 °C, 2 A/cm²; WE-14 and WE-17), so it follows the analysis; panel (a) is generic.
+% Colours are those of the loss figures (src/elyzer/plotting.py).
+\definecolor{lossohm}{HTML}{2A78D6}
+\definecolor{lossact}{HTML}{EB6834}
+\definecolor{lossmt}{HTML}{1BAF7A}
+\definecolor{lossrev}{HTML}{898781}
+\definecolor{inkii}{HTML}{52514E}
+\definecolor{porous}{HTML}{E1E0D9}
+\definecolor{ionomer}{HTML}{D7E6F7}
+\begin{tikzpicture}[font=\small, >={Stealth[length=2.2mm]}]
+  % ---------------------------------------------------------------- (a) the cell
+  \node[anchor=west, font=\small\bfseries] at (-1.1, 5.75) {(a)};
+  \fill[porous] (0.2, 0.6) rectangle (1.8, 4.4);                 % anode porous transport layer
+  \fill[lossrev!70] (1.8, 0.6) rectangle (2.1, 4.4);             % anode catalyst layer
+  \fill[ionomer] (2.1, 0.6) rectangle (3.1, 4.4);                % membrane
+  \fill[lossrev!70] (3.1, 0.6) rectangle (3.4, 4.4);             % cathode catalyst layer
+  \fill[porous] (3.4, 0.6) rectangle (5.0, 4.4);                 % cathode gas diffusion layer
+  \draw[inkii, line width=0.4pt] (0.2, 0.6) rectangle (5.0, 4.4);
+  \foreach \x in {1.8, 2.1, 3.1, 3.4} \draw[inkii, line width=0.3pt] (\x, 0.6) -- (\x, 4.4);
+  \node[align=center, font=\scriptsize] at (1.0, 0.25) {anode PTL};
+  \node[align=center, font=\scriptsize] at (2.6, 0.25) {membrane};
+  \node[align=center, font=\scriptsize] at (4.2, 0.25) {cathode GDL};
+  \draw[inkii, line width=0.3pt] (1.95, 0.6) -- (1.95, -0.05) node[below, font=\scriptsize] {CL};
+  \draw[inkii, line width=0.3pt] (3.25, 0.6) -- (3.25, -0.05) node[below, font=\scriptsize] {CL};
+  % proton path through the membrane
+  \draw[->, line width=0.9pt, lossohm] (2.13, 2.5) -- (3.07, 2.5) node[midway, above, text=black] {\ce{H+}};
+  % feed and products
+  \draw[->, line width=0.8pt, inkii] (-0.9, 1.3) -- (0.2, 1.3) node[pos=0.15, below, text=black, font=\scriptsize] {\ce{H2O}};
+  \draw[->, line width=0.8pt, inkii] (0.2, 3.7) -- (-0.9, 3.7) node[pos=0.75, above, text=black, font=\scriptsize] {\ce{O2}, \ce{H2O}};
+  \draw[->, line width=0.8pt, inkii] (5.0, 3.7) -- (6.1, 3.7) node[pos=0.75, above, text=black, font=\scriptsize] {\ce{H2}};
+  % electrode reactions, below the cell
+  \node[anchor=west, font=\scriptsize] at (-0.9, -0.95) {anode: \ce{2H2O -> O2 + 4H+ + 4e-}};
+  \node[anchor=west, font=\scriptsize] at (-0.9, -1.4) {cathode: \ce{4H+ + 4e- -> 2H2}};
+  % external circuit with the power supply
+  \draw[inkii, line width=0.7pt] (1.0, 4.4) -- (1.0, 5.2) -- (2.4, 5.2);
+  \draw[inkii, line width=0.7pt] (2.8, 5.2) -- (4.2, 5.2) -- (4.2, 4.4);
+  \draw[inkii, line width=1.1pt] (2.4, 4.85) -- (2.4, 5.55);     % positive plate (long)
+  \draw[inkii, line width=1.1pt] (2.8, 5.0) -- (2.8, 5.4);       % negative plate (short)
+  \node[font=\scriptsize] at (2.15, 5.65) {$+$};
+  \node[font=\scriptsize] at (3.05, 5.65) {$-$};
+  \draw[->, line width=0.8pt, lossact] (3.35, 5.4) -- (3.95, 5.4) node[midway, above, text=black, font=\scriptsize] {\ce{e-}};
+  \node[font=\scriptsize] at (2.6, 6.15) {power supply, cell voltage $V$};
+  % ---------------------------------------------------------------- (b) the voltage ladder, to scale
+  \pgfmathsetmacro{\vmin}{1.0}
+  \pgfmathsetmacro{\sc}{4.6}
+  \pgfmathsetmacro{\ybase}{0.4}
+  \pgfmathsetmacro{\yErev}{\ybase + (\BudErevTwoSixty/1000 - \vmin)*\sc}
+  \pgfmathsetmacro{\yAct}{\yErev + \BudActTwoSixty/1000*\sc}
+  \pgfmathsetmacro{\yOhm}{\yAct + \BudOhmTwoSixty/1000*\sc}
+  \pgfmathsetmacro{\yMt}{\yOhm + \BudMtTwoSixty/1000*\sc}
+  \pgfmathsetmacro{\yEtn}{\ybase + (\EtnOpTwoSixty - \vmin)*\sc}
+  \node[anchor=west, font=\small\bfseries] at (7.3, 5.75) {(b)};
+  % axis
+  \draw[inkii, line width=0.4pt] (8.5, \ybase) -- (8.5, {\ybase + 1.02*\sc});
+  \foreach \v/\lab in {1.0/1.0, 1.2/1.2, 1.4/1.4, 1.6/1.6, 1.8/1.8, 2.0/2.0} {
+    \pgfmathsetmacro{\yy}{\ybase + (\v - \vmin)*\sc}
+    \draw[inkii, line width=0.4pt] (8.42, \yy) -- (8.5, \yy) node[left=2pt, font=\scriptsize, text=black] {\lab};
+  }
+  \node[rotate=90, font=\scriptsize] at (7.65, {\ybase + 0.5*\sc}) {Cell voltage (V)};
+  % stacked bar
+  \fill[lossrev] (9.0, \ybase) rectangle (10.2, \yErev);
+  \fill[lossact] (9.0, \yErev) rectangle (10.2, \yAct);
+  \fill[lossohm] (9.0, \yAct) rectangle (10.2, \yOhm);
+  \fill[lossmt] (9.0, \yOhm) rectangle (10.2, \yMt);
+  \foreach \y in {\yErev, \yAct, \yOhm} \draw[white, line width=0.8pt] (9.0, \y) -- (10.2, \y);
+  % thermoneutral voltage
+  \draw[black, dashed, line width=0.6pt] (8.6, \yEtn) -- (13.6, \yEtn);
+  \node[anchor=south east, font=\scriptsize] at (13.6, \yEtn) {$\Etn = \qty{\EtnOpTwoSixty}{\volt}$};
+  % labels of the segments
+  \node[anchor=west, font=\scriptsize] at (10.4, {0.5*(\ybase + \yErev)}) {$\Erev = \qty{\BudErevTwoSixty}{\milli\volt}$};
+  \node[anchor=west, font=\scriptsize] at (10.4, {\yErev + 0.25}) {$\etaact \approx \qty{\BudActTwoSixty}{\milli\volt}$};
+  \node[anchor=west, font=\scriptsize] at (10.4, {0.5*(\yAct + \yOhm)}) {$\etaohm = i\RHF = \qty{\BudOhmTwoSixty}{\milli\volt}$};
+  \node[anchor=west, font=\scriptsize] at (10.4, {\yMt + 0.05}) {$\etamt \approx \qty{\BudMtTwoSixty}{\milli\volt}$};
+  \draw[inkii, line width=0.3pt] (10.2, {0.5*(\yOhm + \yMt)}) -- (10.38, {\yMt + 0.05});
+  \node[anchor=south, font=\scriptsize] at (9.6, {\yMt + 0.02}) {$V = \qty{\VopVoltTwoSixty}{\volt}$};
+\end{tikzpicture}

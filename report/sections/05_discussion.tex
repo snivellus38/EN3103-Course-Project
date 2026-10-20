@@ -87,5 +87,75 @@ other resistances are a lever of their own.
 At low current density the \ac{hfr}-free overpotential dominates, and how its cost divides between catalyst activity
 and transport cannot be decided from these data (\cref{sec:discussion-identifiability}).
 
-\todo[inline]{\textbf{Comparison with literature} and \textbf{limitations} (M7): open data only, unknown membrane and
-  loadings for D1, cell-temperature definition, digitization uncertainty, model-form assumptions.}
+The technical targets make the same point in terms of design (\cref{sec:results-targets}).
+At \qty{60}{\celsius} the D1 stack lies \qty{\BenchGapSixty}{\milli\volt} above the 2022 status of the U.S. Department of
+Energy, and the 2026 target would require, with its kinetics and transport unchanged, an \ac{hfr}
+\qtyrange{\BenchTargetHfrCutMin}{\BenchTargetHfrCutMax}{\percent} lower; the ultimate target cannot be reached through the
+ohmic resistance alone.
+Pressurised operation, in contrast, costs less than its Nernst term suggests: in the pressure series of the same stack type
+the HFR-free overpotential fell at high current density by as much as the reversible voltage rose
+(\cref{sec:results-pressure}), so that the electrochemical compression to \qty{5}{\bar} came at no measurable cost in cell
+voltage and at a cost in gas permeation that remains to be measured.
+
+\subsection{Comparison with the literature}
+\label{sec:discussion-literature}
+
+The decomposition reproduces what the data authors and earlier analyses of the same cells report, and it explains where
+it differs.
+The reanalysis of D9 reproduced the published activation energies of both electrodes and the exchange current densities of
+the hydrogen evolution reaction (\cref{sec:results-kinetics}), and protocol 1a reproduced the fitted resistances and
+residuals of the D2 authors to within \qty{\DTwoAuthRPct}{\percent} and \qty{\DTwoAuthRmsPct}{\percent}
+(\cref{sec:results-identifiability}).
+For the stack type of D1, \textcite{Zuo2025} attributed \qty{\ZuoHfrShare}{\percent} of the overpotential to the \ac{hfr} and
+\qty{\ZuoCtShare}{\percent} to charge transfer with a \ac{drt} analysis integrated from
+\qty{\DcacILow}{\ampere\per\centi\metre\squared},
+whereas the decomposition gives the ohmic loss \qtyrange{\BudShareOhmTwoMin}{\BudShareOhmTwoMax}{\percent} of $V - \Erev$ at
+\qty{2}{\ampere\per\centi\metre\squared}.
+The two agree once the integration limit is accounted for: integrated in the same way, the D1 data give the \ac{hfr}
+\qtyrange{\DcacShareSixty}{\DcacShareForty}{\percent} of the rise in voltage above \qty{\DcacILow}{\ampere\per\centi\metre\squared},
+and the \qtyrange{\DcacEtaLowMin}{\DcacEtaLowMax}{\milli\volt} of HFR-free overpotential present at that current density,
+mostly activation, are outside the integral (\cref{sec:results-dcac}).
+An impedance breakdown that starts at a finite current density thus describes the differential losses well but understates
+the kinetic share of the total.
+The \ac{hfr} of D1 is \num{\CmpHfrRatioMin} times that of the same stack type in the tests of \textcite{Zuo2025}, both at
+\qty{60}{\celsius} and \qty{1}{\bar} (\qty{\DOneHFRSixty}{\ohm\centi\metre\squared} against
+\qty{\ZuoHfrOneSixty}{\ohm\centi\metre\squared} per cell) and at \qty{40}{\celsius}, where their cathode was at \qty{3}{\bar};
+at \qty{60}{\celsius}, \qty{1}{\bar} and \qty{\PressTopCurrent}{\ampere\per\centi\metre\squared} the cell voltage of D1 is
+\qty{\CmpDv}{\milli\volt} higher, \qty{\CmpDohm}{\milli\volt} of it ohmic and \qty{\CmpDrest}{\milli\volt} in the HFR-free
+overpotential.
+D1 is therefore a different test campaign, measured with \qty{30}{\second} steps instead of a slow ramp, possibly on another
+unit or at another state of ageing; the conclusions above do not depend on which.
+For their pressure series the authors observed a higher voltage at low and a lower one at high current density; the
+decomposition quantifies the reason: the Nernst shift appears in full at the onset and is offset by the HFR-free
+overpotential at high current density.
+
+The common decomposition by \ac{hfr} correction, Tafel extrapolation and a residual attributed to transport
+\cite{Bernt2016,Bernt2018,Suermann2016} is reproduced here as form 2a and as the remainder analysis of WE-11.
+Three results qualify it.
+The residual depends on the range of the Tafel fit and on the shape assumed for it (\cref{sec:results-mt}); the impedance of
+D1 rejects the linear shape at high current density without fixing the split (\cref{sec:results-dcac}); and the
+reference-electrode data place part of the residual on the cathode side (\cref{sec:results-mt}).
+Losses at high current density in \ac{pem} cells have been attributed to the transport of oxygen and water in the anode
+catalyst layer \cite{Bernt2016,Bernt2018}; the present data are consistent with such a loss but cannot separate it from a
+cathodic overpotential or from the ionic resistance of the catalyst layer.
+
+\subsection{Limitations}
+\label{sec:discussion-limitations}
+
+The study uses open data only, and its limitations follow from what those data state.
+The membrane and the catalyst loadings of D1 are not published, so the ohmic analysis can give an equivalent thickness but
+not a membrane resistance, and the Faradaic efficiency of D1 is bounded from the gas permeation measured by
+\textcite{Bernt2020} on a different cell rather than measured.
+The calibration errors of the current and the impedance of D1 are not stated; the in-silico study shows that such errors
+matter (\cref{sec:results-identifiability}), but they are not in the budget.
+The cell temperature is the mean of the anode inlet and outlet, with the alternatives as an uncertainty component, and the
+stack was not at thermal steady state during its sweeps (\cref{sec:results-heat-balance}).
+The split of the HFR-free overpotential between activation and transport rests on the model form; only half-cell data for
+the same stack type can resolve it.
+The digitized datasets, D9 and D7, were read from vector graphics with an error far below that of the measurements, but the
+measurement errors of D7 are not stated, and its tests at different pressures ran in sequence.
+The extrapolation of the D1 forms to \qty{3}{\ampere\per\centi\metre\squared} in WE-20 widens their spread and is a
+scenario, not a prediction.
+The comparison with alkaline electrolysis, planned with the Raney-nickel dataset D3, could not be carried out, because the
+conditions of its measurements are given only in the article \cite{Prits2025}, which could not be retrieved
+(\cref{app:datasets}).

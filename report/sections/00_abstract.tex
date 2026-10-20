@@ -1,17 +1,27 @@
-% Working abstract (plan.md section 1.1); revised once the results are final.
-The cell voltage of a water electrolyzer is commonly expressed as the reversible voltage
-plus activation, ohmic and mass-transport overpotentials, while the thermoneutral voltage
-determines whether the cell absorbs or rejects heat.
-Although this decomposition is routinely applied to polarization curves, the uniqueness and
-uncertainty of the resulting loss contributions are seldom quantified.
-This study derives the governing relations from first principles, evaluates the reversible
-and thermoneutral voltages from thermochemical data, and decomposes the measured polarization
-behaviour of a 10-cell proton-exchange-membrane water electrolysis stack at 40--60\,\unit{\celsius},
-supported by reference-electrode and alkaline datasets.
-Structural and practical identifiability analyses establish which contributions can be
-inferred from polarization curves alone and which require high-frequency resistance or
-half-cell measurements.
-Each contribution is then expressed as specific electricity consumption, efficiency loss and
-heat generation, and the thermoneutral voltage is used to delineate endothermic and
-exothermic operating regimes.
-\todo[inline]{Revise with quantitative findings at milestone M7.}
+The cell voltage of a water electrolyzer is the reversible voltage plus the activation, ohmic and mass-transport
+overpotentials, and the thermoneutral voltage decides whether the cell absorbs or rejects heat.
+This study derives these relations from first principles and quantifies them, with stated uncertainty, on open data: a
+commercial ten-cell proton exchange membrane stack at 40--\qty{60}{\celsius}, supported by a reference-electrode cell,
+four single cells and a pressure series of the same stack type.
+At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared} the reversible voltage is
+\qty{\BudErevTwoSixty +- \BudErevTwoSixtyU}{\milli\volt}, the ohmic loss \qty{\BudOhmTwoSixty +- \BudOhmTwoSixtyU}{\milli\volt}
+and the remaining high-frequency-resistance-free overpotential \qty{\BudActMtTwoSixty +- \BudActMtTwoSixtyU}{\milli\volt}
+(\qty{95}{\percent} intervals), but its division into activation and transport is not determined: model forms that fit
+equally well place the activation overpotential between \qty{\BudActLowTwoSixty}{\milli\volt} and
+\qty{\BudActHighTwoSixty}{\milli\volt}.
+A polarization curve alone does not determine the ohmic resistance, which fits placed
+\qtyrange{\DecOneaBiasMin}{\DecOneaBiasMax}{\milli\ohm\centi\metre\squared} above or
+\qtyrange{\DecOnebBiasMin}{\DecOnebBiasMax}{\milli\ohm\centi\metre\squared} below the measured high-frequency resistance with
+intervals that exclude it, and reference-electrode data show that a full-cell analysis books the cathode,
+\qtyrange{\DNineGtCathOnePctMin}{\DNineGtCathFourPctMax}{\percent} of that overpotential, on the anode or on transport.
+Impedance confirms the decomposition and reconciles it with an impedance breakdown of the same stack type that attributes
+\qty{\ZuoHfrShare}{\percent} of the loss to the ohmic resistance.
+The thermoneutral current density at \qty{60}{\celsius} is \qty{\ItnModelSixty +- \ItnModelSixtyU}{\ampere\per\centi\metre\squared}
+for dry and \qty{\ItnSatModelSixty +- \ItnSatModelSixtyU}{\ampere\per\centi\metre\squared} for vapour-saturated product gases,
+so the control volume matters far more than the uncertainty.
+The stack consumes \qty{\SecTwoSixty +- \SecTwoSixtyU}{\kWh\per\kilo\gram}; every \qty{10}{\milli\volt} costs
+\inr{\CostPerTenMvSolar} to \inr{\CostPerTenMvGrid} per kilogram of hydrogen at Indian electricity prices, and the 2026 target
+of the U.S. Department of Energy would need an ohmic resistance about two thirds lower.
+Pressurising the cathode to \qty{5}{\bar} raised the reversible voltage by \qty{\PressNernstFive}{\milli\volt} but lowered the
+overpotential by as much at high current density.
+A minimal measurement set for every contribution is derived.

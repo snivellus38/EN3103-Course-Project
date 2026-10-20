@@ -18,6 +18,10 @@
   current density and a 1 MW stack (WE-17; reads report/results/WE17_thermoneutral_budget.csv)
 * T-06_loss_ledger.tex, D-WE18_loss_ledger.tex  loss ledger at 60 °C and at 40/50 °C (WE-18)
 * T-07_minimal_measurements.tex  identifiability of each contribution and the minimal measurement set (ID-5)
+* T-01_datasets.tex           the datasets: content, conditions, licence and access (§3.1)
+* D-WE24a_dcac.tex            impedance against the polarization curve of D1 (WE-24a)
+* D-WE12_pressure.tex, D-WE25_compression.tex  cathode pressure series (D7) and compression work (WE-12, WE-25)
+* T-08_benchmarks.tex         DOE targets as equivalent cell voltages and the voltage budget of D1 (WE-20)
 * data/reference/nist_shomate.csv  the same coefficients as CSV
 
 Usage::
@@ -33,8 +37,8 @@ import numpy as np
 import pandas as pd
 
 from elyzer import constants as c
-from elyzer import (cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth, identifiability,
-                    insilico, kinetics, mass_transport, ohmic, thermo)
+from elyzer import (benchmarks, cell_model, datasets, decomposition, efficiency, energy, fitting, ground_truth,
+                    identifiability, impedance, insilico, kinetics, mass_transport, ohmic, pressure, thermo)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "report" / "tables" / "generated"
@@ -600,18 +604,18 @@ def table_t05_d1() -> str:
                     f"{cell('q_mt', '.2f')} & {1e3 * r.rms:.2f} & {r.max_correlation():.4f} & {r.collinearity():.0f} \\\\")
 
     for key in ("1a", "1b", "2a", "2b"):
-        for c, r in per_curve[key].items():
-            row(key if c == 40 else "", f"{c}", r)
+        for temp, r in per_curve[key].items():
+            row(key if temp == 40 else "", f"{temp}", r)
         rows.append(r"\addlinespace")
     for key in ("3a", "3b", "3c"):
         row(key, "40--60", glob[key])
     for key in ("3d", "3e"):
-        for k, c in enumerate((40, 50, 60)):
+        for k, temp in enumerate((40, 50, 60)):
             r = glob[key]
             if k == 0:
-                row(key, f"{c}", r, f"[{c}]")
+                row(key, f"{temp}", r, f"[{temp}]")
             else:  # the shared parameters are listed once; only R_Ω differs
-                rows.append(f" & {c} & & & & {_pm(r.value(f'R_ohm[{c}]'), r.half_width(f'R_ohm[{c}]'), '.3f')} & & & & & \\\\")
+                rows.append(f" & {temp} & & & & {_pm(r.value(f'R_ohm[{temp}]'), r.half_width(f'R_ohm[{temp}]'), '.3f')} & & & & & \\\\")
     body = "\n".join(rows)
     return HEADER + rf"""\begin{{table}}[htbp]
   \centering
@@ -1325,6 +1329,214 @@ def table_t07() -> str:
 """
 
 
+def table_t01() -> str:
+    """T-01: the datasets of the study, their content, conditions, licence and access."""
+    pol = pd.read_csv(PROCESSED / "D1_polarization.csv")
+    eis = pd.read_csv(PROCESSED / "D1_impedance.csv")
+    n_pts = pol.groupby("T_set_C").size()
+    d9 = datasets.load_d9_polarization(ROOT / "data" / "digitized" / "D9")
+    d7_pol, _ = datasets.load_d7(D7)
+    d7_t, _ = datasets.load_d7(D7, "temperature")
+    rows = [
+        ("D1", r"\textcite{Chen2026Zenodo}",
+         rf"ten-cell \ac{{pem}} stack, \qty{{25}}{{\centi\metre\squared}} cells: polarization curves of {n_pts.min()} points from "
+         rf"\qtyrange{{{pol['i_A_cm2'].min():.3f}}}{{{pol['i_A_cm2'].max():.2f}}}{{\ampere\per\centi\metre\squared}}, \ac{{hfr}} "
+         rf"and polarization resistance at {len(eis)} points, raw series at \qty{{10}}{{\hertz}}",
+         r"40, 50, \qty{60}{\celsius}; \qty{1}{\bar}", "CC BY 4.0", "download"),
+        ("D9", r"\textcite{Buhre2024}",
+         rf"\qty{{4}}{{\centi\metre\squared}} \ac{{pem}} cell with a \ac{{re}}: cell and half-cell voltages and \acp{{hfr}} at "
+         rf"{d9.groupby('T_C').size().min()} current steps per temperature up to \qty{{4}}{{\ampere\per\centi\metre\squared}}, "
+         r"kinetic overpotentials", r"30--\qty{80}{\celsius}; ambient", "CC BY 4.0", "vector figures"),
+        ("D2", r"\textcite{Nguyen2026Data}",
+         r"four single \ac{pem} cells: stepped sweeps from 3 to \qty{0.1}{\ampere}, the authors' fitted parameters",
+         "not stated", "CC BY 4.0", "download"),
+        ("D7", r"\textcite{Zuo2025}",
+         rf"the stack type of D1: polarization curves ({len(d7_pol) + len(d7_t[d7_t['T_C'] != 60.0])} distinct points) and "
+         r"\acp{hfr} at three cathode pressures and three temperatures",
+         r"\qty{60}{\celsius} at 1, 3, \qty{5}{\bar}; 40--\qty{60}{\celsius} at \qty{3}{\bar}", "author manuscript",
+         "vector figures"),
+    ]
+    body = "\n".join("    " + " & ".join(r) + r" \\" for r in rows)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \caption{{Datasets of this study (T-01): content used, conditions, licence and access; provenance and checksums in
+    \texttt{{data/SOURCES.md}}, details in \cref{{app:datasets}}. Vector figures were read by script with two independent
+    estimates of every point.}}
+  \label{{tab:t01}}
+  \begin{{tabularx}}{{\textwidth}}{{@{{}}l l >{{\raggedright\arraybackslash}}X >{{\raggedright\arraybackslash}}p{{3.0cm}} l
+      >{{\raggedright\arraybackslash}}p{{1.3cm}}@{{}}}}
+    \toprule
+    ID & Source & Content used & Conditions & Licence & Access \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabularx}}
+\end{{table}}
+"""
+
+
+def table_we24a() -> str:
+    """WE-24a: every D1 impedance point against the slope of the polarization curve and the forms of WE-14."""
+    pol, eis = _d1_raw()
+    kin = kinetics.d1_kinetic_overpotential(pol, eis)
+    b = kinetics.tafel_table(kin, "T_set_C", TAFEL_I_MAX).set_index("T_set_C")["b_V_dec"].to_dict()
+    pts = impedance.dcac_points(pol, eis, b)
+    lines = []
+    for temp, g in pts.groupby("T_set_C"):
+        for k, (_, r) in enumerate(g.iterrows()):
+            first = rf"\multirow{{{len(g)}}}{{*}}{{{temp}}}" if k == 0 else ""
+            cells = [first, f"{r['i_A_cm2']:.2f}", f"{1e3 * r['HFR_ohm_cm2']:.0f}", f"{1e3 * r['R_pol_ohm_cm2']:.1f}",
+                     f"{1e3 * r['dVdi_q_ohm_cm2']:.0f}", f"{r['closure_q']:.3f}", f"{r['closure_s']:.3f}",
+                     f"{1e3 * r['R_tafel_ohm_cm2']:.1f}", f"{1e3 * r['excess_ohm_cm2']:.1f}"]
+            cells += [f"{r[f'R_pol_{f}_ohm_cm2'] / r['R_pol_ohm_cm2']:.2f}" for f in ("2a", "2b", "2c")]
+            lines.append("    " + " & ".join(cells) + r" \\")
+        lines.append(r"    \addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Impedance against the polarization curve of the D1 stack \cite{{Chen2026Zenodo}} (WE-24a): measured \ac{{hfr}}
+    and polarization resistance $\Rpol$, slope of the polarization curve from the parabola through the three nearest
+    points, closure ratio $(\RHF + \Rpol)/(\dd V/\dd i)$ with that slope and with the secant between the bracketing
+    points, the resistance of the Tafel line of WE-06, $b/(i\ln 10)$, the excess $\Rpol - b/(i\ln 10)$, and the
+    polarization resistance $\dd(\etaact + \etamt)/\dd i$ of the forms 2a, 2b and 2c relative to the measured one.
+    Resistances in \unit{{\milli\ohm\centi\metre\squared}}.}}
+  \label{{tab:we24a}}
+  \begin{{tabular}}{{rrrrrrrrrrrr}}
+    \toprule
+    & & & & & \multicolumn{{2}}{{c}}{{Closure}} & & & \multicolumn{{3}}{{c}}{{$\Rpol$ of form / measured}} \\
+    \cmidrule(lr){{6-7}} \cmidrule(lr){{10-12}}
+    $T$ (\unit{{\celsius}}) & $i$ (\unit{{\ampere\per\centi\metre\squared}}) & \ac{{hfr}} & $\Rpol$ & $\dd V/\dd i$ & parabola &
+      secant & $b/(i\ln 10)$ & Excess & 2a & 2b & 2c \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+D7 = ROOT / "data" / "digitized" / "D7"
+
+
+def table_we12() -> str:
+    """WE-12: the change of the cell voltage from 1 bar and its parts, D7 pressure series at 60 °C."""
+    eff = pressure.pressure_effect(*datasets.load_d7(D7))
+    lines = []
+    for p, g in eff.groupby("p_cat_bar"):
+        for k, (_, r) in enumerate(g.iterrows()):
+            first = rf"\multirow{{{len(g)}}}{{*}}{{{p:g}}}" if k == 0 else ""
+            cells = [first, f"{r['i_A_cm2']:.2f}", num(1e3 * r["dV_V"], ".1f"), num(1e3 * r["dE_rev_V"], ".1f"),
+                     num(1e3 * r["dHFR_ohm_cm2"], ".1f"), num(1e3 * r["d_ohmic_V"], ".1f"),
+                     num(1e3 * r["d_rest_V"], ".1f")]
+            lines.append("    " + " & ".join(cells) + r" \\")
+        lines.append(r"    \addlinespace")
+    body = "\n".join(lines[:-1])
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \small
+  \caption{{Effect of the cathode pressure on the cell voltage of the FEMTO-ST stack at \qty{{60}}{{\celsius}} (WE-12; data
+    of \textcite{{Zuo2025}}, dataset D7, anode at atmospheric pressure): change from \qty{{1}}{{\bar}} of the cell voltage,
+    $\Delta V$, of the reversible voltage for water-saturated gases (\cref{{eq:main-nernst}}), of the \ac{{hfr}} and of
+    the ohmic loss, and the remainder $\Delta(\etaact + \etamt) = \Delta V - \Delta\Erev - i\,\Delta\RHF$. The voltages
+    are interpolated in $\log i$, the \ac{{hfr}} linearly in $i$ between its points at
+    \qtyrange{{0.6}}{{2}}{{\ampere\per\centi\metre\squared}} and held at its first value below them; resistances in
+    \unit{{\milli\ohm\centi\metre\squared}}, voltages in \unit{{\milli\volt}}.}}
+  \label{{tab:we12}}
+  \begin{{tabular}}{{rrrrrrr}}
+    \toprule
+    $\pc$ (\unit{{\bar}}) & $i$ (\unit{{\ampere\per\centi\metre\squared}}) & $\Delta V$ & $\Delta\Erev$ & $\Delta\RHF$ &
+      $i\,\Delta\RHF$ & $\Delta(\etaact + \etamt)$ \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_we25() -> str:
+    """WE-25: the Nernst term against mechanical compression work at the temperature of the D7 series."""
+    T = c.celsius_to_kelvin(datasets.D7_PRESSURE_SERIES_T_C)
+    comp = pressure.compression_table(T)
+    rows = [(r"Nernst shift, dry gas (\unit{\milli\volt})", lambda r: f"{1e3 * r['nernst_dry_V']:.1f}"),
+            (r"Nernst shift, saturated gas (\unit{\milli\volt})", lambda r: f"{1e3 * r['nernst_sat_V']:.1f}"),
+            (r"Isothermal work (\unit{\milli\volt}; \unit{\kWh\per\kilo\gram})",
+             lambda r: f"{1e3 * r['iso_V']:.1f}; {r['iso_kWh_kg']:.2f}")]
+    for n in pressure.STAGES:
+        stage = "stage" if n == 1 else "stages"
+        rows.append((rf"Isentropic, {n} {stage} (\unit{{\milli\volt}}; \unit{{\kWh\per\kilo\gram}}; ratio)",
+                     lambda r, n=n: f"{1e3 * r[f'isentropic_{n}_V']:.1f}; {r[f'isentropic_{n}_kWh_kg']:.2f}; "
+                                    f"{r[f'isentropic_{n}_ratio']:.2f}"))
+    body = "\n".join(f"    {label} & " + " & ".join(f(r) for _, r in comp.iterrows()) + r" \\" for label, f in rows)
+    heads = " & ".join(rf"\qtyrange{{{r['p1_bar']:g}}}{{{r['p2_bar']:g}}}{{\bar}}" for _, r in comp.iterrows())
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \small
+  \caption{{Electrochemical against mechanical compression of hydrogen at \qty{{{T:.2f}}}{{\kelvin}} (WE-25, \cref{{app:dr19}}):
+    the change of the reversible voltage for dry and for water-saturated gases, the reversible isothermal compression work,
+    and the isentropic work in one to three equal stages with intercooling to the inlet temperature
+    ($\kappa = \num{{{comp['gamma'].iloc[0]:.3f}}}$ from the Shomate data of \ce{{H2}}), each as a voltage $W/(nF)$ and per
+    kilogram of hydrogen; the ratio is to the isothermal work. Real compressors need the isentropic work divided by their
+    isentropic efficiency.}}
+  \label{{tab:we25}}
+  \begin{{tabular}}{{lrr}}
+    \toprule
+    Quantity & {heads} \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
+def table_t08() -> str:
+    """WE-20: the DOE targets as equivalent cell voltages and the voltage budget of the D1 stack at 60 °C."""
+    pol, eis = _d1_raw()
+    bud = benchmarks.voltage_budget(pol, eis)
+    lines = []
+    for _, r in bud.iterrows():
+        hfr = (f"{r['HFR_needed_min']:.3f}--{r['HFR_needed_max']:.3f}" if r["HFR_needed_max"] > 0
+               else r"none")
+        cells = [r["name"], f"{r['i_A_cm2']:.1f}", f"{r['V_target']:.1f}", f"{r['sec_kWh_kg']:.0f}",
+                 f"{r['V_eq']:.3f}", f"{1e3 * r['allowed_V']:.0f}", f"{1e3 * r['ohmic_V']:.0f}",
+                 f"{1e3 * r['rest_min_V']:.0f}--{1e3 * r['rest_max_V']:.0f}",
+                 f"{r['V_D1_min']:.3f}--{r['V_D1_max']:.3f}", hfr]
+        lines.append("    " + " & ".join(cells) + r" \\")
+    body = "\n".join(lines)
+    T = int(benchmarks.BUDGET_CURVE)
+    return HEADER + rf"""\begin{{table}}[htbp]
+  \centering
+  \footnotesize
+  \setlength{{\tabcolsep}}{{4pt}}
+  \caption{{Technical targets of the U.S. Department of Energy for \ac{{pem}} electrolysis stacks \cite{{DOEPEMTargets}} as
+    equivalent cell voltages, and the voltage budget of the D1 stack at \qty{{{T}}}{{\celsius}} (WE-20). The \ac{{sec}}
+    is the stated electrical efficiency of the stack; $\Veq = \SEC/\cSEC$ the cell voltage that consumes it
+    for $\etaF = 1$. The overpotential allowed is $V - \Erev$ with $\Erev = \qty{{{bud['E_rev_V'].iloc[0]:.3f}}}{{\volt}}$;
+    for D1, the ohmic loss uses the measured \ac{{hfr}} and the \ac{{hfr}}-free overpotential the range of the forms of
+    WE-14, extrapolated to \qty{{3}}{{\ampere\per\centi\metre\squared}}; the last column is the \ac{{hfr}} with which D1
+    would meet the target (none: the \ac{{hfr}}-free overpotential of D1 alone exceeds the overpotential allowed).}}
+  \label{{tab:t08}}
+  \begin{{tabular}}{{lrrrrrrrrr}}
+    \toprule
+    & \multicolumn{{4}}{{c}}{{Target}} & & \multicolumn{{4}}{{c}}{{D1 stack, \qty{{{T}}}{{\celsius}}}} \\
+    \cmidrule(lr){{2-5}} \cmidrule(lr){{7-10}}
+    Level & $i$ & $V$ & \ac{{sec}} & $\Veq$ & $V - \Erev$ & $\etaohm$ & $\etaact + \etamt$ & $V$ &
+      \ac{{hfr}} needed \\
+    & (\unit{{\ampere\per\centi\metre\squared}}) & (\unit{{\volt}}) & (\unit{{\kWh\per\kilo\gram}}) & (\unit{{\volt}}) &
+      (\unit{{\milli\volt}}) & (\unit{{\milli\volt}}) & (\unit{{\milli\volt}}) & (\unit{{\volt}}) &
+      (\unit{{\ohm\centi\metre\squared}}) \\
+    \midrule
+{body}
+    \bottomrule
+  \end{{tabular}}
+\end{{table}}
+"""
+
+
 def main() -> None:
     TABLES.mkdir(parents=True, exist_ok=True)
     REFERENCE.mkdir(parents=True, exist_ok=True)
@@ -1359,6 +1571,11 @@ def main() -> None:
         "T-06_loss_ledger.tex": table_t06(),
         "D-WE18_loss_ledger.tex": table_we18(),
         "T-07_minimal_measurements.tex": table_t07(),
+        "T-01_datasets.tex": table_t01(),
+        "D-WE24a_dcac.tex": table_we24a(),
+        "D-WE12_pressure.tex": table_we12(),
+        "D-WE25_compression.tex": table_we25(),
+        "T-08_benchmarks.tex": table_t08(),
     }
     for name, text in outputs.items():
         (TABLES / name).write_text(text, encoding="utf-8")

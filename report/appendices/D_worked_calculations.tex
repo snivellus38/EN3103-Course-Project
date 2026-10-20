@@ -485,3 +485,180 @@ At every operating point the terms add up to $V/\etaF$ in the voltage column, to
 \qty{2}{\ampere\per\centi\metre\squared} by hand.
 
 \input{tables/generated/D-WE18_loss_ledger}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-12: Cathode pressure, Nernst penalty and the HFR-free overpotential}
+\label{app:we12}
+
+\noindent\emph{Given.}
+The polarization curves and \acp{hfr} of the FEMTO-ST stack at \qty{60}{\celsius} with the cathode at 1, 3 and
+\qty{5}{\bar} and the anode at atmospheric pressure, digitized from \textcite{Zuo2025} (D7, \cref{app:datasets}); the
+saturation pressure of water at \qty{60}{\celsius}, $\psat = \qty{\PressPsatSixty}{\bar}$.
+
+\noindent\emph{Method.}
+The Nernst shift for water-saturated gases (\cref{eq:main-nernst}), in which only the hydrogen partial pressure
+$\pc - \psat$ changes, and the split $\Delta V = \Delta\Erev + i\,\Delta\RHF + \Delta(\etaact + \etamt)$, with the cell
+voltages interpolated in $\log i$ and the \ac{hfr} linearly in $i$ (\cref{sec:results-pressure}).
+
+\noindent\emph{Calculation.}
+With $RT/(nF) = \qty{\PressRTnFSixty}{\milli\volt}$, the shift from 1 to \qty{5}{\bar} is
+$(RT/nF)\ln[(5 - \psat)/(1 - \psat)] = \qty{\PressNernstFive}{\milli\volt}$.
+At \qty{\PressTopCurrent}{\ampere\per\centi\metre\squared} the cell voltages are \qty{\PressVcellTopOne}{\volt} at
+\qty{1}{\bar} and \qty{\PressVcellTopFive}{\volt} at \qty{5}{\bar}, so $\Delta V = \qty{\PressDvTopFive}{\milli\volt}$;
+with $i\,\Delta\RHF = \qty{\PressOhmTopFive}{\milli\volt}$, the HFR-free overpotential changes by
+$\Delta V - \Delta\Erev - i\,\Delta\RHF = \qty{\PressRestTopFive}{\milli\volt}$.
+
+\noindent\emph{Result.}
+\Cref{tab:we12} gives the split at the onset and at the impedance current densities for 3 and \qty{5}{\bar}; near the
+onset the change of the cell voltage is the Nernst shift, and at high current density the fall of the HFR-free
+overpotential offsets it (\cref{fig:F19}).
+
+\noindent\emph{Check.}
+The pressures are absolute: a gauge reading would predict \qty{\PressNernstGaugeFive}{\milli\volt} for \qty{5}{\bar}, far
+from the measured onset shift of \qty{\PressOnsetDvFive}{\milli\volt}.
+Interpolating the voltages linearly in $i$ instead of $\log i$ changes $\Delta V$ above the onset by at most
+\qty{\PressInterpMax}{\milli\volt}, and the \qty{3}{\bar} curve of the pressure series equals the \qty{60}{\celsius} curve
+of the temperature series of \textcite{Zuo2025}, the same test (\file{tests/test_pressure.py});
+\file{notebooks/07_secondary.ipynb} repeats the split by hand.
+
+\input{tables/generated/D-WE12_pressure}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-20: Technical targets as cell voltages and the voltage budget}
+\label{app:we20}
+
+\noindent\emph{Given.}
+The stack targets of the U.S. Department of Energy \cite{DOEPEMTargets}: \qty{\BenchStatusI}{\ampere\per\centi\metre\squared}
+at \qty{\BenchStatusV}{\volt} and \qty{\BenchStatusSec}{\kWh\per\kilo\gram} (2022 status),
+\qty{\BenchTargetI}{\ampere\per\centi\metre\squared} at \qty{\BenchTargetV}{\volt} and \qty{\BenchTargetSec}{\kWh\per\kilo\gram}
+(2026 target), \qty{\BenchUltimateI}{\ampere\per\centi\metre\squared} at \qty{\BenchUltimateV}{\volt} and
+\qty{\BenchUltimateSec}{\kWh\per\kilo\gram} (ultimate), with a crossover allowance of \qty{\BenchCrossoverPct}{\percent};
+the D1 stack at \qty{60}{\celsius} with its \ac{hfr} and the forms of WE-14.
+
+\noindent\emph{Method.}
+$\Veq = \etaF\SEC/\cSEC$ (\cref{eq:sec}); the overpotential allowed is $V - \Erev$; the \ac{hfr} that meets a target with the
+HFR-free overpotential of the forms is $(V - \Erev - \etaact - \etamt)/i$, the forms being extrapolated beyond the measured
+range with the cell temperature and $\Erev$ of the last point.
+
+\noindent\emph{Calculation.}
+For the 2026 target, $\Veq = \qty{\BenchTargetSec}{\kWh\per\kilo\gram}/\qty{\SecPerVolt}{\kWh\per\kilo\gram\per\volt}
+= \qty{\BenchTargetVeq}{\volt}$, and $V - \Erev = \qty{\BenchTargetV}{\volt} - \qty{\BenchErevSixty}{\volt}
+= \qty{\BenchTargetAllowed}{\milli\volt}$.
+The forms extrapolate the HFR-free overpotential of D1 to \qtyrange{\BenchTargetRestMin}{\BenchTargetRestMax}{\milli\volt} at
+\qty{\BenchTargetI}{\ampere\per\centi\metre\squared}, which leaves \qty{\BenchTargetAllowed}{\milli\volt} minus that for the
+ohmic loss, and so an \ac{hfr} of at most \qtyrange{\BenchTargetHfrMin}{\BenchTargetHfrMax}{\ohm\centi\metre\squared}.
+
+\noindent\emph{Result.}
+\Cref{tab:t08}: D1 lies \qty{\BenchGapSixty}{\milli\volt} above the 2022 status at \qty{60}{\celsius}; the 2026 target needs
+an \ac{hfr} \qtyrange{\BenchTargetHfrCutMin}{\BenchTargetHfrCutMax}{\percent} lower; the ultimate target cannot be met by
+the \ac{hfr} alone (\cref{sec:results-targets}).
+
+\noindent\emph{Check.}
+The stated efficiencies equal the \ac{lhv} of hydrogen divided by the stated consumptions to within half a percentage point,
+and the consumptions correspond to the stated cell voltages for $\etaF = 1$ (\file{tests/test_benchmarks.py}); at
+\qty{2}{\ampere\per\centi\metre\squared} the forms give cell voltages of \qtyrange{\BenchStatusVdMin}{\BenchStatusVdMax}{\volt},
+close to the measured one, whereas at \qty{3}{\ampere\per\centi\metre\squared} they spread over
+\qtyrange{\BenchTargetVdMin}{\BenchTargetVdMax}{\volt}, the price of the extrapolation.
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-24a: Impedance against the polarization curve}
+\label{app:we24a}
+
+\noindent\emph{Given.}
+The \ac{hfr} and polarization resistance of D1 at five or six currents per temperature, its polarization curves, the
+Tafel lines of WE-06 and the forms 2a, 2b and 2c of WE-14.
+
+\noindent\emph{Method.}
+$\RHF + \Rpol = \dd V/\dd i$ at steady state (\cref{app:dr12}), with the slope of the curve from the parabola through the
+three nearest points or the secant between the bracketing points; the Tafel resistance $b/(i\ln 10)$; the polarization
+resistance of a form, $\dd(\etaact + \etamt)/\dd i$, by central differences; and the integral
+$\int\Rpol\,\dd i = \Delta(\etaact + \etamt)$ from \qty{\DcacILow}{\ampere\per\centi\metre\squared} upwards
+(\cref{sec:results-dcac}).
+
+\noindent\emph{Calculation.}
+At \qty{60}{\celsius} and \qty{\DcacTopISixty}{\ampere\per\centi\metre\squared}, $\RHF = \qty{\DcacTopHfrSixty}{\milli\ohm\centi\metre\squared}$
+and $\Rpol = \qty{\DcacTopRpolSixty}{\milli\ohm\centi\metre\squared}$, against a slope of
+\qty{\DcacTopSlopeSixty}{\milli\ohm\centi\metre\squared}: the closure ratio is \num{\DcacTopClosureSixty}.
+The Tafel line gives $b/(i\ln 10) = \qty{\DcacTopTafelSixty}{\milli\ohm\centi\metre\squared}$, an excess of
+\qty{\DcacTopExcessSixty}{\milli\ohm\centi\metre\squared}; the forms give
+\qtylist{\DcacTopTwoaSixty;\DcacTopTwobSixty;\DcacTopTwocSixty}{\milli\ohm\centi\metre\squared} (2a, 2b, 2c).
+From \qty{\DcacILow}{\ampere\per\centi\metre\squared} to the last point, \qty{\DcacIEndSixty}{\ampere\per\centi\metre\squared},
+the voltage rises by \qty{\DcacRiseSixty}{\milli\volt}, of which the \ac{hfr} accounts for \qty{\DcacOhmRiseSixty}{\milli\volt},
+\qty{\DcacShareSixty}{\percent}.
+
+\noindent\emph{Result.}
+\Cref{tab:we24a} and \cref{fig:F22}: the impedance closes on the polarization curve with ratios of
+\numrange{\DcacClosureMin}{\DcacClosureMax}, rejects the constant transport slope of 2a at high current density, and,
+integrated from \qty{\DcacILow}{\ampere\per\centi\metre\squared}, attributes \qtyrange{\DcacShareSixty}{\DcacShareForty}{\percent}
+of the rise in voltage to the \ac{hfr}, as \textcite{Zuo2025} found for the same stack type.
+
+\noindent\emph{Check.}
+The integral of the measured resistances over the impedance points gives the same shares to within a percentage point,
+and the closure holds for both slope estimates (\file{tests/test_impedance.py}); \file{notebooks/07_secondary.ipynb}
+repeats the worked point by hand.
+
+\input{tables/generated/D-WE24a_dcac}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-25: Electrochemical against mechanical compression}
+\label{app:we25}
+
+\noindent\emph{Given.}
+Hydrogen at \qty{333.15}{\kelvin} compressed from 1 to 5 or \qty{30}{\bar}; its heat-capacity ratio from the Shomate data,
+$\kappa = \num{\CompGammaSixty}$.
+
+\noindent\emph{Method.}
+\Cref{eq:nernst-compression,eq:w-iso,eq:w-stages} (\cref{app:dr19}), each work expressed as the voltage $W/(nF)$ and per
+kilogram of hydrogen.
+
+\noindent\emph{Calculation.}
+The isothermal work from 1 to \qty{5}{\bar} is $\Wiso = RT\ln 5 = \qty{\CompIsoJFive}{\joule\per\mole}$, which is
+$\Wiso/(nF) = \qty{\CompIsoFive}{\milli\volt}$ or \qty{\CompIsoKwhFive}{\kWh\per\kilo\gram}; one isentropic stage needs
+$\kappa RT[5^{(\kappa - 1)/\kappa} - 1]/(\kappa - 1) = \qty{\CompOneStageJFive}{\joule\per\mole}$, or
+\qty{\CompOneStageFive}{\milli\volt}.
+
+\noindent\emph{Result.}
+\Cref{tab:we25}: one, two and three ideal stages need \qtylist{\CompOneStagePctFive;\CompTwoStagePctFive;\CompThreeStagePctFive}{\percent}
+more than the isothermal work to \qty{5}{\bar} and \qtylist{\CompOneStagePctThirty;\CompTwoStagePctThirty;\CompThreeStagePctThirty}{\percent}
+more to \qty{30}{\bar}; the Nernst shift of dry gas equals the isothermal work, and that of saturated gas,
+\qty{\CompSatFive}{\milli\volt} to \qty{5}{\bar}, exceeds it.
+
+\noindent\emph{Check.}
+The work of many stages approaches the isothermal work, and the stage ratios that minimise the work are equal, both verified
+symbolically and numerically (\file{tests/test_derivations_pressure.py}, \file{tests/test_pressure.py}).
+
+\input{tables/generated/D-WE25_compression}
+
+% ---------------------------------------------------------------------------------------
+\subsection{WE-26: Measured heat balance of the stack}
+\label{app:we26}
+
+\noindent\emph{Given.}
+The raw time series of D1: current, stack voltage, anode inlet and outlet water temperatures and the anode water flow at
+\qty{10}{\hertz}; liquid water from \ac{iapws}-IF97 region 1 \cite{Wagner2000}, with a density of
+\qty{\HeatWaterDensitySixty}{\kilo\gram\per\cubic\metre} at \qty{60}{\celsius} and \qty{1}{\bar}.
+
+\noindent\emph{Method.}
+At the end of every step, $\Qw = \dot m\,[h(T_{\mathrm{out}}) - h(T_{\mathrm{in}})]$ with $\dot m$ from the volume flow and the
+density at the inlet, against the heat released, $\Ncell I(V - \Etn)$ for dry and $\Ncell I(V - \Etnsat)$ for saturated
+product gases (\cref{app:dr02,app:dr06}); the slope of $\Qw$ against the heat released over the steps from
+\qty{\HeatIMin}{\ampere\per\centi\metre\squared}; and the rate of the outlet temperature over the last \qty{10}{\second} of a
+step.
+
+\noindent\emph{Calculation.}
+At the last step of the \qty{60}{\celsius} run the stack releases \qty{\HeatPredSixtyW}{\watt} for dry gases, of which
+\qty{\HeatLatentSixtyW}{\watt} would leave as latent heat with saturated gases; with $\dot m c_p$ of
+\qtyrange{\HeatMcpMin}{\HeatMcpMax}{\watt\per\kelvin}, the latent heat changes the steady-state temperature rise of the
+water by \qty{\HeatDtLatentSixty}{\kelvin}.
+
+\noindent\emph{Result.}
+The water takes up a fraction \numrange{\HeatFracDryMin}{\HeatFracDryMax} of the additional heat for dry gases and
+\numrange{\HeatFracSatMin}{\HeatFracSatMax} for saturated gases, while its outlet temperature still rises by
+\qtyrange{\HeatRateMin}{\HeatRateMax}{\kelvin\per\minute} at the end of each run: the stack is not at thermal steady state,
+and the records do not decide between the control volumes (\cref{sec:results-heat-balance}, \cref{fig:F21}).
+
+\noindent\emph{Check.}
+The step ends reproduce the averaged points of the processed data to within \qty{1}{\micro\volt}; with a constant $c_p$
+the heat uptake equals $\dot m c_p(T_{\mathrm{out}} - T_{\mathrm{in}})$ to within \qty{0.1}{\percent}; and the region-1
+equations reproduce the verification values of \ac{iapws}-IF97 to eight digits (\file{tests/test_heat_balance.py},
+\file{tests/test_thermo.py}).

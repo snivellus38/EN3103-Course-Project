@@ -2,6 +2,7 @@
 ### Reversible and thermoneutral voltage, plus the activation, ohmic and mass-transport overpotentials of water electrolyzers, with worked calculations on real data
 
 > **Status:** Approved v0.5 (2026-10-12), amended 2026-10-18: the four-eyes review rule is replaced by a review that the author records, and costs are stated in rupees only (`docs/decisions.md`).
+> **Completed 2026-10-20 (release v1.0):** M4 core gate passed (2026-10-19); M5 closed with WE-24a, WE-12, WE-25, WE-20 and WE-26 done and the explorer, WE-09, WE-16, WE-21 and WE-22 dropped; M6 no-go for all deferred items; M7: the final report `report/EN3103_HarshMishra_240151008_report.pdf`. The slides, formula sheet and problem set of §9 were not produced. Reasons and details in `docs/decisions.md`.
 > **Where this lives:** `plan.md` at the repository root. Changes to scope or decisions are recorded in `docs/decisions.md`.
 > **How to use this plan:** it is the reference for scope, priorities and milestones. Propose changes through a pull request.
 

@@ -34,7 +34,16 @@ at eight later points.
 The deposit states neither the active area nor the temperature, so D2 was analysed in absolute units, and only the
 four initial sweeps were used, to compare the spread of the fitted parameters between cells with the uncertainty of a
 single fit (\cref{sec:methods-decomposition}).
-\todo[inline]{M5: add D3 \cite{Prits2025Data}; provenance table T-01.}
+
+A fourth dataset (D7) extends D1 to other cathode pressures: \textcite{Zuo2025} measured the stack type of D1 at
+\qty{60}{\celsius} with the cathode at 1, 3 and \qty{5}{\bar} and the anode at atmospheric pressure, and at
+40--\qty{60}{\celsius} with the cathode at \qty{3}{\bar}, ramping the current density from 0 to
+\qty{2}{\ampere\per\centi\metre\squared} for each polarization curve and measuring the \ac{hfr} at four current densities.
+Its polarization curves and \acp{hfr} were extracted from the vector graphics of the author manuscript in the same way as
+those of D9 (\cref{app:datasets}).
+\Cref{tab:t01} summarises the four datasets.
+
+\input{tables/generated/T-01_datasets}
 
 \subsection{Thermochemical property evaluation}
 \label{sec:methods-thermo}
@@ -339,9 +348,51 @@ energy leaves with the lost hydrogen.
 Within a row every entry is proportional to the voltage, so it has the same relative uncertainty; for the Faradaic term
 the range allowed by the bound is given.
 
+\subsection{Secondary analyses}
+\label{sec:methods-secondary}
+
+\noindent\emph{Impedance against the polarization curve (WE-24a).}
+At each impedance point of D1 the slope of the polarization curve was estimated twice, from the parabola through the three
+nearest points and from the secant between the bracketing points, and compared with $\RHF + \Rpol$ (\cref{sec:theory-ohmic}).
+The polarization resistance of each model form of \cref{sec:methods-decomposition} is the derivative of its HFR-free
+overpotential, evaluated by central differences along the curve, and that of the Tafel line of \cref{sec:methods-fit} is
+$b/(i\ln 10)$.
+To compare with impedance breakdowns, the rise in voltage from \qty{\DcacILow}{\ampere\per\centi\metre\squared} to the end of
+each curve was split into $\RHF\,\Delta i$ and the rest, and the measured resistances were integrated over the impedance
+points by the trapezoidal rule.
+
+\noindent\emph{Cathode pressure (WE-12, WE-25).}
+For each pressure of D7, the cell voltage was interpolated linearly in $\log i$ (and, as a check, in $i$) at common current
+densities, and the \ac{hfr} linearly in $i$; the change from \qty{1}{\bar} was split into the Nernst shift for
+water-saturated gases at \qty{60}{\celsius}, $i\,\Delta\RHF$, and the change of the HFR-free overpotential.
+The Nernst shift was compared with the isothermal and the staged isentropic work of compressing hydrogen
+(\cref{app:dr19}), with the heat-capacity ratio of \ce{H2} from its Shomate data.
+
+\noindent\emph{Technical targets (WE-20).}
+The stack targets of the U.S. Department of Energy \cite{DOEPEMTargets} were converted to cell voltages with
+\cref{eq:main-sec} and compared with the voltage budget of D1 at \qty{60}{\celsius}: the overpotential allowed, $V - \Erev$,
+against the ohmic loss with the measured \ac{hfr} and the HFR-free overpotential of the three forms, extrapolated to
+\qty{3}{\ampere\per\centi\metre\squared} with the cell temperature and $\Erev$ of the last measured point.
+
+\noindent\emph{Measured heat balance (WE-26).}
+From the raw \qty{10}{\hertz} series of D1, the last ten samples of every current step gave the current, the voltage, the
+anode water flow and its inlet and outlet temperatures, and a straight line through the last \qty{10}{\second} the rate of
+change of each temperature.
+The heat taken up by the water, $\Qw = \dot m\,[h(T_{\mathrm{out}}) - h(T_{\mathrm{in}})]$, used the density at the inlet
+and the enthalpy of liquid water from \ac{iapws}-IF97 region 1 \cite{Wagner2000}, whose implementation reproduces the
+official verification values; it was compared with the heat released for dry and for saturated product gases
+(\cref{sec:methods-energy}) through the slope of $\Qw$ against it over the steps from
+\qty{\HeatIMin}{\ampere\per\centi\metre\squared}, after the start of each run had settled, with a \qty{95}{\percent}
+interval from the Student $t$ distribution.
+
 \subsection{Software and reproducibility}
 \label{sec:methods-software}
 All calculations were performed with the Python package \texttt{elyzer} developed for this
-study; every figure, table and quoted number is regenerated from the raw data by scripts in
-the project repository.
-\todo[inline]{Repository URL and version tag at release.}
+study, in Python with NumPy, SciPy and pandas \cite{Virtanen2020}.
+Its functions are covered by unit tests against reference values (NIST-JANAF, \ac{iapws}-IF97,
+CODATA and published results), every algebraic step of \cref{app:derivations} is checked
+symbolically with SymPy, and every worked calculation is repeated by hand in a notebook.
+Every figure, table and quoted number of this report is regenerated from the raw data by
+scripts, and an automated audit checks that the report contains no number typed by hand other
+than conditions and cited inputs.
+The repository and its release are described under data and code availability.

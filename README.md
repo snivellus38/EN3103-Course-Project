@@ -2,11 +2,15 @@
 
 Reversible and thermoneutral voltage, and the activation, ohmic and mass-transport
 overpotentials of water electrolyzers, with worked calculations on real data.
-UG team project, IIT Guwahati.
 
-The scope, priorities, milestones and team organisation are defined in
-[plan.md](plan.md). Decisions taken after approval are logged in
-[docs/decisions.md](docs/decisions.md).
+Course project report for EN3103 Hydrogen and Fuel Cell Technology, School of Energy
+Science and Engineering, IIT Guwahati, by Harsh Mishra (Roll No. 240151008); course
+instructor Dr. Ajay Singh.
+
+**The final report:** [report/EN3103_HarshMishra_240151008_report.pdf](report/EN3103_HarshMishra_240151008_report.pdf)
+(release `v1.0`). The scope and milestones are defined in [plan.md](plan.md); decisions
+taken after approval are logged in [docs/decisions.md](docs/decisions.md) and the review
+of every item in [docs/verification_log.md](docs/verification_log.md).
 
 ## Repository layout
 
@@ -14,13 +18,14 @@ The scope, priorities, milestones and team organisation are defined in
 |---|---|
 | `src/elyzer/` | Python package. Every number in the report is computed here |
 | `tests/` | Unit tests, including SymPy checks of the derivations |
-| `notebooks/` | Worked examples, one notebook per module |
-| `scripts/` | Data download, processing, figure/table/macro generation, report build |
+| `notebooks/` | Worked examples (01–07), each calculation by hand and checked against the package |
+| `scripts/` | Data download and digitization, processing, figure/table/macro generation, report build, number audit |
 | `data/raw/<ID>/` | Downloaded datasets, never edited (checksums in `SHA256SUMS`) |
 | `data/processed/` | Per-cell CSVs in the common schema |
-| `data/SOURCES.md` | Citation, licence and access notes for every dataset |
+| `data/digitized/` | Values read from the vector figures of published articles (D9, D7), with their logs |
+| `data/SOURCES.md` | Citation, licence and access notes for every dataset and reference value |
 | `report/` | LaTeX research paper (see `report/STYLE.md`, `report/figure_registry.md`) |
-| `docs/` | Decision log, verification log, meeting notes |
+| `docs/` | Decision log, verification log, M4 checkpoint |
 
 ## Setup (Windows, Python 3.12)
 
@@ -38,8 +43,10 @@ report is built with `scripts/build_report.py` instead.
 ## Reproducing everything
 
 ```powershell
-python -I scripts/fetch_data.py      # download open datasets into data/raw/
+python -I scripts/fetch_data.py      # download open datasets into data/raw/ (D3 by hand, see data/SOURCES.md)
 python scripts/process_data.py       # raw -> data/processed/ (per-cell schema)
+python -I scripts/digitize_d9.py data/raw/D9/Buhre2024_repository.pdf      # -> data/digitized/D9/
+python -I scripts/digitize_zuo.py data/raw/D7/Zuo2025_manuscript.pdf       # -> data/digitized/D7/
 python scripts/run_insilico.py       # in-silico study (ID-2) -> report/results/ID2_*.csv (~3 min)
 python scripts/run_budget.py         # uncertainty budget (ID-4) -> report/results/ID4_*.csv (~3 min)
 python scripts/run_energy.py         # thermoneutral current density with its budget (WE-17)

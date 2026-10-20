@@ -45,6 +45,11 @@ MENDELEY_FILES = (
     "https://data.mendeley.com/public-api/datasets/{id}/files?folder_id=root&version={version}"
 )
 
+# D7: author manuscript of Zuo et al., Applied Energy 386 (2025) 125543, from the FEMTO-ST publication server; its
+# vector figures 7 and 8 are read by scripts/digitize_zuo.py
+D7_URL = "https://publiweb.femto-st.fr/tntnet/entries/21335/documents/author/data"
+D7_FILE = "Zuo2025_manuscript.pdf"
+
 
 def _open(url: str):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -114,6 +119,14 @@ def fetch_d1() -> None:
     write_manifest(target)
 
 
+def fetch_d7() -> None:
+    target = RAW / "D7"
+    path = download(D7_URL, target / D7_FILE)
+    if path.read_bytes()[:5] != b"%PDF-":
+        raise RuntimeError(f"{path.relative_to(ROOT)} is not a PDF")
+    write_manifest(target)
+
+
 def fetch_mendeley(dataset_id: str, version: int, target: Path) -> None:
     with _open(MENDELEY_FILES.format(id=dataset_id, version=version)) as response:
         files = json.load(response)
@@ -147,6 +160,7 @@ DATASETS = {
     "D2": lambda: fetch_mendeley("93jz2rgy4d", 1, RAW / "D2"),
     # the Mendeley API lists no files for D3 (doi:10.17632/tthzg5wf2f.1)
     "D3": lambda: register_manual(RAW / "D3"),
+    "D7": fetch_d7,
 }
 
 

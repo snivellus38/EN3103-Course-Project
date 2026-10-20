@@ -265,6 +265,66 @@ def saturation_temperature(p):
     return _out(t)
 
 
+# IAPWS-IF97 region 1 (liquid water), Eq. (7) and Table 2 of the revised release (IAPWS R7-97(2012)):
+# γ(π, τ) = Σ n_i (7.1 - π)^I_i (τ - 1.222)^J_i, π = p/16.53 MPa, τ = 1386 K/T, R = 0.461526 kJ/(kg K)
+_IF97_R1 = (  # (I_i, J_i, n_i)
+    (0, -2, 0.14632971213167), (0, -1, -0.84548187169114), (0, 0, -0.37563603672040e1),
+    (0, 1, 0.33855169168385e1), (0, 2, -0.95791963387872), (0, 3, 0.15772038513228),
+    (0, 4, -0.16616417199501e-1), (0, 5, 0.81214629983568e-3), (1, -9, 0.28319080123804e-3),
+    (1, -7, -0.60706301565874e-3), (1, -1, -0.18990068218419e-1), (1, 0, -0.32529748770505e-1),
+    (1, 1, -0.21841717175414e-1), (1, 3, -0.52838357969930e-4), (2, -3, -0.47184321073267e-3),
+    (2, 0, -0.30001780793026e-3), (2, 1, 0.47661393906987e-4), (2, 3, -0.44141845330846e-5),
+    (2, 17, -0.72694996297594e-15), (3, -4, -0.31679644845054e-4), (3, 0, -0.28270797985312e-5),
+    (3, 6, -0.85205128120103e-9), (4, -5, -0.22425281908000e-5), (4, -2, -0.65171222895601e-6),
+    (4, 10, -0.14341729937924e-12), (5, -8, -0.40516996860117e-6), (8, -11, -0.12734301741641e-8),
+    (8, -6, -0.17424871230634e-9), (21, -29, -0.68762131295531e-18), (23, -31, 0.14478307828521e-19),
+    (29, -38, 0.26335781662795e-22), (30, -39, -0.11947622640071e-22), (31, -40, 0.18228094581404e-23),
+    (32, -41, -0.93537087292458e-25),
+)
+_IF97_R_KJ = 0.461526  # kJ/(kg K), specific gas constant of IAPWS-IF97, Eq. (1)
+
+
+def _if97_region1(T, p_bar):
+    """Derivatives γ_π, γ_τ and γ_ττ of the region-1 Gibbs function, and π, τ."""
+    T_arr, p_arr = np.asarray(T, dtype=float), np.asarray(p_bar, dtype=float)
+    if np.any((T_arr < 273.15) | (T_arr > 623.15)):
+        raise ValueError("IAPWS-IF97 region 1 covers 273.15-623.15 K")
+    if np.any(p_arr < saturation_pressure(T_arr) - 1e-9) or np.any(p_arr > 1000.0):
+        raise ValueError("IAPWS-IF97 region 1 needs a pressure between p_sat(T) and 100 MPa")
+    pi, tau = p_arr / 165.3, 1386.0 / T_arr
+    g_p = g_t = g_tt = 0.0
+    for I, J, n in _IF97_R1:
+        a, b = (7.1 - pi), (tau - 1.222)
+        g_p = g_p - n * I * a ** (I - 1) * b**J
+        g_t = g_t + n * a**I * J * b ** (J - 1)
+        g_tt = g_tt + n * a**I * J * (J - 1) * b ** (J - 2)
+    return T_arr, pi, tau, g_p, g_t, g_tt
+
+
+def water_specific_volume(T, p_bar):
+    """Specific volume of liquid water (IAPWS-IF97 region 1), m³/kg; T in K, p in bar."""
+    T_arr, pi, _, g_p, _, _ = _if97_region1(T, p_bar)
+    return _out(_IF97_R_KJ * 1e3 * T_arr * pi * g_p / (np.asarray(p_bar, dtype=float) * 1e5))
+
+
+def water_density(T, p_bar):
+    """Density of liquid water (IAPWS-IF97 region 1), kg/m³."""
+    return _out(1.0 / np.asarray(water_specific_volume(T, p_bar)))
+
+
+def water_enthalpy(T, p_bar):
+    """Specific enthalpy of liquid water (IAPWS-IF97 region 1), J/kg (zero internal energy and entropy of the
+    saturated liquid at the triple point)."""
+    T_arr, _, tau, _, g_t, _ = _if97_region1(T, p_bar)
+    return _out(_IF97_R_KJ * 1e3 * T_arr * tau * g_t)
+
+
+def water_heat_capacity_if97(T, p_bar):
+    """Isobaric specific heat capacity of liquid water (IAPWS-IF97 region 1), J/(kg K)."""
+    _, _, tau, _, _, g_tt = _if97_region1(T, p_bar)
+    return _out(-_IF97_R_KJ * 1e3 * tau**2 * g_tt)
+
+
 def nernst_term(T, p_h2, p_o2, a_h2o=1.0):
     """(RT/nF) ln[(p_H2/p°)(p_O2/p°)^(1/2) / a_H2O], V."""
     T_arr = np.asarray(T, dtype=float)

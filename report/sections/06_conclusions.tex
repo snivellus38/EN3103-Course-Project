@@ -1,5 +1,67 @@
 \section{Conclusions}
 \label{sec:conclusions}
 
-\todo[inline]{Findings against RQ1--RQ4 (plan.md section 1.3), each with its quantitative
-  result and uncertainty; future work.}
+The voltage of real \ac{pem} electrolyzers was decomposed into its reversible part and its activation, ohmic and
+mass-transport overpotentials, with every relation derived and every contribution given a \qty{95}{\percent} interval.
+The findings answer the four research questions as follows.
+
+\begin{enumerate}
+  \item \emph{What polarization curves reveal (RQ1).}
+    A polarization curve with the cell temperature determines the reversible voltage, the total overpotential, the
+    consumption, the efficiencies and, for a stated control volume, the thermoneutral current density, but not how the
+    overpotential divides.
+    Fitted to the curves of the D1 stack alone, the ohmic resistance came out
+    \qtyrange{\DecOneaBiasMin}{\DecOneaBiasMax}{\milli\ohm\centi\metre\squared} above or
+    \qtyrange{\DecOnebBiasMin}{\DecOnebBiasMax}{\milli\ohm\centi\metre\squared} below the measured \ac{hfr}, with intervals that
+    exclude it; the better fit gave the worse decomposition, and the information criterion could not tell.
+    With the \ac{hfr}, the ohmic loss and the HFR-free overpotential are known to within a few millivolts, but the division
+    of the latter between activation and transport is not determined: at \qty{60}{\celsius} and
+    \qty{2}{\ampere\per\centi\metre\squared} the activation overpotential lies between \qty{\BudActLowTwoSixty}{\milli\volt}
+    and \qty{\BudActHighTwoSixty}{\milli\volt} depending on the model form, which carries
+    \qtyrange{\BudModelShareMin}{\BudModelShareMax}{\percent} of the variance.
+    Half-cell data resolve the electrode split; in the reference-electrode cell the cathode carries
+    \qtyrange{\DNineGtCathOnePctMin}{\DNineGtCathFourPctMax}{\percent} of the HFR-free overpotential, which a full-cell
+    analysis books on the anode or on transport.
+    Impedance confirms the decomposition and favours curved transport forms, without fixing the split either.
+  \item \emph{Reversible and thermoneutral voltages and the heat regimes (RQ2).}
+    The reversible voltage falls from \qty{\ErevStdLiquid}{\volt} at \qty{25}{\celsius} to \qty{\ErevEightyC}{\volt} at
+    \qty{80}{\celsius}, whereas the thermoneutral voltage hardly changes; pressurising the cathode raises the reversible
+    voltage by the Nernst term, which the measured onset voltages of the same stack type reproduce.
+    The D1 stack rejects heat over almost its whole range: its thermoneutral current density at \qty{60}{\celsius} is
+    \qty{\ItnModelSixty +- \ItnModelSixtyU}{\ampere\per\centi\metre\squared} for dry and
+    \qty{\ItnSatModelSixty +- \ItnSatModelSixtyU}{\ampere\per\centi\metre\squared} for saturated product gases, so the control
+    volume changes it by a factor of \numrange{\ItnRatioMin}{\ItnRatioMax}, far more than its uncertainty.
+    At \qty{2}{\ampere\per\centi\metre\squared} the cell releases \qty{\QTwoSixty}{\watt\per\centi\metre\squared},
+    \qty{\HeatFracTwoSixty}{\percent} of its power; the water temperatures recorded with the data cannot decide which control
+    volume applies, because the stack was not at thermal steady state.
+  \item \emph{The cost of every contribution (RQ3).}
+    At \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared} the stack consumes
+    \qty{\SecTwoSixty +- \SecTwoSixtyU}{\kWh\per\kilo\gram} ($\etaHHV = \qty{\EffHhvTwoSixty}{\percent}$).
+    The ohmic loss costs \qty{\LedOhmTwoKwh}{\kWh\per\kilo\gram}, \inr{\LedOhmTwoSolar} or \inr{\LedOhmTwoGrid} per kilogram at
+    the solar and the industrial price, and the HFR-free overpotential \qty{\LedActMtTwoKwh}{\kWh\per\kilo\gram},
+    \inr{\LedActMtTwoSolar} or \inr{\LedActMtTwoGrid}; every \qty{10}{\milli\volt} costs \inr{\CostPerTenMvSolar} or
+    \inr{\CostPerTenMvGrid} per kilogram.
+    The ohmic resistance is the main lever at high current density: the 2026 target of the U.S. Department of Energy would
+    need, with the kinetics of D1, an \ac{hfr} \qtyrange{\BenchTargetHfrCutMin}{\BenchTargetHfrCutMax}{\percent} lower.
+  \item \emph{Temperature (RQ4).}
+    From 40 to \qty{60}{\celsius} the cell voltage at \qty{2}{\ampere\per\centi\metre\squared} changed by
+    \qty{\TeCellTwo}{\milli\volt}, of which the ohmic loss contributed \qty{\TeOhmTwo +- \TeOhmTwoU}{\milli\volt}, the
+    reversible voltage \qty{\TeErevTwo +- \TeErevTwoU}{\milli\volt} and the HFR-free overpotential
+    \qty{\TeActMtTwo +- \TeActMtTwoU}{\milli\volt}; from \qty{1}{\ampere\per\centi\metre\squared} upwards the ohmic loss changes
+    most, in the stack and in the reference-electrode cell.
+\end{enumerate}
+
+Among the secondary questions, a higher cathode pressure cost no measurable voltage at high current density, because the
+HFR-free overpotential fell by as much as the Nernst term rose, and the Nernst term itself equals the reversible isothermal
+compression work, less than any staged mechanical compression needs.
+For a target of a few millivolts per contribution, the minimal measurement set is a polarization curve with the cell
+temperature and pressures, the \ac{hfr}, half-cell curves against a reference electrode for the electrode split, and gas
+analysis for the Faradaic efficiency at low current density (\cref{tab:t07}).
+
+Several questions remain open and define the next steps: half-cell measurements on the stack type of D1, which would fix
+the split between activation and transport; a measured Faradaic efficiency; a steady-state heat balance that decides
+between the thermoneutral control volumes; the calibration errors of the current and the impedance; and the comparison
+with alkaline electrolysis once the conditions of its open dataset are available.
+The deferred items of the study plan, the kinetic penalty of a lower iridium loading, the effect of bubbles under pressure,
+the Faradaic efficiency at partial load, degradation, and equivalent-circuit and \ac{drt} analysis of the impedance, extend
+the same framework.

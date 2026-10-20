@@ -103,6 +103,46 @@ def d1_point_noise(raw_dir: str | Path, min_samples: int = 100) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+D1_RATE_WINDOW_S = 10.0  # s, window at the end of a step over which the temperature rates are fitted
+
+
+def d1_step_ends(raw_dir: str | Path, min_samples: int = 100) -> pd.DataFrame:
+    """State of the D1 stack at the end of every 30 s polarization step, from the raw 10 Hz time series (WE-26).
+
+    Per step (the ramps between steps skipped as in ``d1_point_noise``): the means of the last ten samples of the
+    current, stack voltage, anode inlet and outlet and cathode outlet temperatures, anode water flow and pressures,
+    which reproduce the averaged points of ``load_d1_polarization``; the time of the step end from the start of the
+    run; and the rates dT/dt of the anode inlet and outlet temperatures from a straight line through the samples of
+    the last ``D1_RATE_WINDOW_S`` seconds of the step.
+    """
+    sheets = pd.read_excel(Path(raw_dir) / D1_TIME_SERIES_FILE, sheet_name=None, engine="openpyxl")
+    n = D1_SAMPLES_PER_POINT
+    rows = []
+    for sheet, raw in sheets.items():
+        raw = raw.dropna(how="all").reset_index(drop=True)
+        setpoint = raw["Currentset_A"].to_numpy()
+        edges = np.r_[0, np.flatnonzero(np.diff(setpoint) != 0) + 1, len(raw)]
+        for a, b in zip(edges[:-1], edges[1:]):
+            if setpoint[a] <= 0 or b - a < min_samples:
+                continue
+            last = raw.iloc[b - n:b]
+            t = raw["Time_s"].to_numpy()
+            window = (t >= t[b - 1] - D1_RATE_WINDOW_S) & (np.arange(len(raw)) < b) & (np.arange(len(raw)) >= a)
+            rate = {c: float(np.polyfit(t[window], raw[c].to_numpy()[window], 1)[0]) for c in ("T_ain_C", "T_aout_C")}
+            current = float(last["Current_A"].mean())
+            rows.append({"source_id": "D1", "condition": sheet, "T_set_C": raw["Tset_C"].iloc[a],
+                         "I_set_A": setpoint[a], "I_A": current, "i_A_cm2": current / D1_AREA_CM2,
+                         "V_cell_V": float(last["Voltage_V"].mean()) / D1_N_CELLS,
+                         "T_an_in_C": float(last["T_ain_C"].mean()), "T_an_out_C": float(last["T_aout_C"].mean()),
+                         "T_cat_out_C": float(last["T_cout_C"].mean()), "flow_an_L_min": float(last["Flow_ain_Lmin"].mean()),
+                         "p_an_bar": float(last["P_aout_bar"].mean()), "p_cat_bar": float(last["P_cout_bar"].mean()),
+                         "t_end_s": float(t[b - 1] - t[0]), "step_s": float(t[b - 1] - t[a]),
+                         "dTin_dt_K_s": rate["T_ain_C"], "dTout_dt_K_s": rate["T_aout_C"]})
+    out = pd.DataFrame(rows)
+    out["T_C"] = 0.5 * (out["T_an_in_C"] + out["T_an_out_C"])
+    return out
+
+
 # --------------------------------------------------------------------------
 # D9: reference-electrode PEM cell of Bühre et al. (2024), doi:10.1149/1945-7111/ad4b5d,
 # digitized from the vector figures of the article (data/digitized/D9/LOG.md). Single cell,
@@ -299,3 +339,35 @@ def load_d1_impedance(raw_dir: str | Path) -> pd.DataFrame:
     df = pd.concat(frames, ignore_index=True)
     extra = [c for c in df.columns if c not in COMMON_COLUMNS]
     return df[COMMON_COLUMNS + extra]
+
+
+# --------------------------------------------------------------------------
+# D7: pressure and temperature series of the FEMTO-ST stack type of D1, digitized from the vector figures 7 and 8
+# of Zuo et al. (2025), doi:10.1016/j.apenergy.2025.125543 (data/digitized/D7/LOG.md). Stack quantities of ten
+# 25 cm² cells; polarization curves ramped from 0 to 2 A/cm² in 8000 s; HFR at 0.6, 1, 1.5 and 2 A/cm². Only the
+# cathode is pressurised (absolute pressures); the anode is at atmospheric pressure.
+# --------------------------------------------------------------------------
+
+D7_N_CELLS = 10
+D7_FILES = {"pressure": ("D7_fig8a_polarization_pressure.csv", "D7_fig8f_hfr_pressure.csv", "p_cat_bar"),
+            "temperature": ("D7_fig7a_polarization_temperature.csv", "D7_fig7f_hfr_temperature.csv", "T_C")}
+D7_PRESSURE_SERIES_T_C = 60.0  # °C, tests 1, 2 and 5
+D7_TEMPERATURE_SERIES_P_BAR = 3.0  # bar, tests 3-5
+
+
+def load_d7(digitized_dir: str | Path, series: str = "pressure") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Per-cell polarization curves and HFR of the pressure series (Fig. 8: 60 °C, cathode at 1, 3 and 5 bar) or of
+    the temperature series (Fig. 7: cathode at 3 bar; 40, 50 and 60 °C). Returns ``(pol, hfr)`` with the columns
+    ``T_C``, ``p_cat_bar``, ``i_A_cm2`` and ``V_cell_V`` or ``HFR_ohm_cm2``."""
+    pol_file, hfr_file, key = D7_FILES[series]
+    pol = pd.read_csv(Path(digitized_dir) / pol_file)
+    hfr = pd.read_csv(Path(digitized_dir) / hfr_file)
+    pol["V_cell_V"] = pol["V_stack_V"] / D7_N_CELLS
+    hfr["HFR_ohm_cm2"] = hfr["HFR_stack_ohm_cm2"] / D7_N_CELLS
+    for df in (pol, hfr):
+        if key == "p_cat_bar":
+            df["T_C"] = D7_PRESSURE_SERIES_T_C
+        else:
+            df["p_cat_bar"] = D7_TEMPERATURE_SERIES_P_BAR
+    return (pol[["T_C", "p_cat_bar", "i_A_cm2", "V_cell_V"]].sort_values([key, "i_A_cm2"]).reset_index(drop=True),
+            hfr[["T_C", "p_cat_bar", "i_A_cm2", "HFR_ohm_cm2"]].sort_values([key, "i_A_cm2"]).reset_index(drop=True))

@@ -86,7 +86,7 @@ The control volume thus changes the thermoneutral current density by a factor of
 far more than its uncertainty, and the factor grows with temperature as the vapour pressure rises.
 Which value describes a stack depends on whether its heat balance counts the latent heat of the vapour that leaves with
 the product gases (\cref{app:dr06}); both are therefore reported wherever a thermoneutral quantity is used.
-\todo[inline]{M5 (WE-26): measured heat balance of the stack from its inlet and outlet temperatures.}
+The water temperatures recorded in D1 do not decide between them (\cref{sec:results-heat-balance}).
 
 \begin{figure}[htbp]
   \centering
@@ -535,20 +535,6 @@ With the \ac{hfr} but a saturating transport term (3c), the parameters remained 
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{F-12_profiles_correlations}
-  \caption{Identifiability of the fitting protocols for the D1 stack \cite{Chen2026Zenodo}.
-    (a) Profile likelihood of the ohmic resistance at \qty{60}{\celsius} from the polarization curve alone, without
-    (1a) and with (1b) a saturating transport term, scaled so that the \qty{95}{\percent} limit is 1; the vertical line
-    is the measured \ac{hfr}.
-    (b) Profile likelihood of the Tafel slope at \qty{60}{\celsius} with the ohmic resistance fixed at the \ac{hfr} and
-    a linear (2a) or saturating (2b) transport term.
-    (c)--(e) Correlation matrices of the parameters of 1b and 2b at \qty{60}{\celsius} and of the global fit 3a over
-    \qtyrange{40}{60}{\celsius}.}
-  \label{fig:F12}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
   \includegraphics[width=\textwidth]{F-14_inferred_vs_measured}
   \caption{Inferred against measured quantities (ID-3).
     (a) Ohmic resistance of the D1 stack \cite{Chen2026Zenodo} from polarization curves without the \ac{hfr}, fitted
@@ -802,4 +788,195 @@ resistance becomes a lever as large as all other losses together.
 
 \subsection{Secondary analyses}
 \label{sec:results-secondary}
-\todo[inline]{M5: alkaline comparison, pressure, lab-to-stack, benchmarks, sensitivity.}
+
+Four further analyses test the decomposition against measurements that it does not use and translate it into design
+terms: the impedance of D1 (WE-24a), the cathode pressure (WE-12, with the compression work of WE-25), technical targets
+(WE-20) and the water temperatures of D1 (WE-26).
+
+\subsubsection{Impedance against the polarization curve}
+\label{sec:results-dcac}
+
+At steady state the low-frequency limit of the impedance is the slope of the polarization curve, $\RHF + \Rpol = \dd V/\dd i$
+(\cref{sec:theory-ohmic}).
+At all \num{\DcacN} impedance points of D1 the ratio of the two sides lay between \num{\DcacClosureMin} and
+\num{\DcacClosureMax}, with the slope taken from the parabola through the three nearest points of the curve or from the
+secant between its neighbours (\cref{tab:we24a}); the two measurements describe the same steady state, and the
+ohmic loss $i\RHF$ of the decomposition is consistent with the slope of the curve.
+The measured polarization resistance exceeded the resistance of the Tafel line of WE-06, $b/(i\ln 10)$, at every point, by
+\qtyrange{\DcacExcessLowMin}{\DcacExcessLowMax}{\milli\ohm\centi\metre\squared} at \qty{\DcacILow}{\ampere\per\centi\metre\squared}
+and by \qtyrange{\DcacExcessTopMin}{\DcacExcessTopMax}{\milli\ohm\centi\metre\squared} at \qty{2}{\ampere\per\centi\metre\squared}
+(\cref{fig:F22}a).
+An excess that falls with current density is what both a cathodic term in its Butler--Volmer form and the ionic resistance
+of a catalyst layer produce (\cref{sec:results-mt}), so the impedance confirms that the HFR-free overpotential is not a single
+Tafel line, without deciding between these causes.
+
+The impedance also tests the model forms of the decomposition, whose polarization resistance is the derivative of their
+HFR-free overpotential.
+Forms 2b and 2c reproduced the measured $\Rpol$ to within factors of \numrange{\DcacTwobRatioMin}{\DcacTwobRatioMax} and
+\numrange{\DcacTwocRatioMin}{\DcacTwocRatioMax} at every point, whereas the linear form 2a overestimated it at the highest current
+density by a factor of \numrange{\DcacTwoaTopMin}{\DcacTwoaTopMax}, because its transport term keeps a constant slope.
+The impedance therefore favours the curved forms.
+It does not narrow the split between activation and transport, however: 2a lies between 2b and 2c at every operating point
+(\cref{tab:id4-methods} for \qty{2}{\ampere\per\centi\metre\squared}), so the range of the forms is the same without it.
+
+Because $\Rpol = \dd(\etaact + \etamt)/\dd i$, an impedance breakdown that integrates its resistances from a lowest current
+density upwards obtains only the overpotential accumulated above it.
+From \qty{\DcacILow}{\ampere\per\centi\metre\squared}, the lowest current density of the analysis of \textcite{Zuo2025} for the
+same stack type, the \ac{hfr} accounts for \qtylist{\DcacShareForty;\DcacShareFifty;\DcacShareSixty}{\percent} of the rise in
+voltage of D1 to \qty{2}{\ampere\per\centi\metre\squared} at 40, 50 and \qty{60}{\celsius}, and for
+\qtyrange{\DcacShareAcMin}{\DcacShareAcMax}{\percent} when the measured resistances themselves are integrated, close to the
+\qty{\ZuoHfrShare}{\percent} that \textcite{Zuo2025} report at \qty{40}{\celsius} and a cathode pressure of \qty{3}{\bar}.
+At \qty{\DcacILow}{\ampere\per\centi\metre\squared}, however, the stack already carries an HFR-free overpotential of
+\qtyrange{\DcacEtaLowMin}{\DcacEtaLowMax}{\milli\volt}, which such an integral omits; of the whole overpotential
+$V - \Erev$ at \qty{2}{\ampere\per\centi\metre\squared} the ohmic loss takes only
+\qtyrange{\BudShareOhmTwoMin}{\BudShareOhmTwoMax}{\percent} (\cref{fig:F22}b).
+The two shares answer different questions: which loss grows fastest at high current density, and how the total loss divides.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-22_dc_ac_consistency}
+  \caption{Impedance against the polarization curve (WE-24a).
+    (a) Polarization resistance of the D1 stack at \qty{60}{\celsius} \cite{Chen2026Zenodo}: measured by impedance (filled
+    circles), from the slope of the polarization curve between consecutive points minus the \ac{hfr} (open squares), the
+    resistance $b/(i\ln 10)$ of the Tafel line of WE-06, and the derivative of the HFR-free overpotential of the forms
+    2a, 2b and 2c fitted to the curve.
+    (b) The overpotential from 0 to \qty{2}{\ampere\per\centi\metre\squared}, $V - \Erev$ of the decomposition (WE-14),
+    and its rise from \qty{\DcacILow}{\ampere\per\centi\metre\squared}, $V(2) - V(\DcacILow)$, split into the ohmic and the
+    HFR-free part, with the ohmic share; the second is what an impedance breakdown integrated from
+    \qty{\DcacILow}{\ampere\per\centi\metre\squared} obtains \cite{Zuo2025}.}
+  \label{fig:F22}
+\end{figure}
+
+\subsubsection{Cathode pressure: Nernst penalty against a lower overpotential}
+\label{sec:results-pressure}
+
+\textcite{Zuo2025} operated the stack type of D1 at \qty{60}{\celsius} with the cathode at 1, 3 and \qty{5}{\bar} and the
+anode at atmospheric pressure; the figures of their manuscript, vector graphics, give the polarization curves and the
+\ac{hfr} (dataset D7, \cref{app:datasets}).
+Pressurising the cathode raises the reversible voltage by the Nernst shift of the hydrogen partial pressure, for
+water-saturated gases \qty{\PressNernstThree}{\milli\volt} at \qty{3}{\bar} and \qty{\PressNernstFive}{\milli\volt} at
+\qty{5}{\bar} (\cref{eq:main-nernst}).
+Near the onset of the curves, at \qty{\PressOnsetCurrent}{\ampere\per\centi\metre\squared}, the measured cell voltage rose by
+\qty{\PressOnsetDvThree}{\milli\volt} and \qty{\PressOnsetDvFive}{\milli\volt}.
+The overpotentials at low current density thus changed by \qty{\PressOnsetRestThree}{\milli\volt} and
+\qty{\PressOnsetRestFive}{\milli\volt}, about the repeatability of a point (\qty{\PressDupScatter}{\milli\volt} for the
+duplicated point of the \qty{1}{\bar} curve), and the pressures are absolute ones, for which a gauge reading would predict
+only \qty{\PressNernstGaugeThree}{\milli\volt} and \qty{\PressNernstGaugeFive}{\milli\volt}.
+
+With rising current density the change of the cell voltage shrank and became negative (\cref{fig:F19}a): at
+\qty{\PressTopCurrent}{\ampere\per\centi\metre\squared} the cell voltage at 3 and \qty{5}{\bar} was
+\qty{\PressDvDropTopThree}{\milli\volt} and \qty{\PressDvDropTopFive}{\milli\volt} lower than at \qty{1}{\bar}.
+The \ac{hfr} fell by \qtyrange{\PressHfrDropMin}{\PressHfrDropMax}{\milli\ohm\centi\metre\squared}, which lowered the ohmic
+loss at that current density by \qty{\PressOhmDropTopThree}{\milli\volt} and \qty{\PressOhmDropTopFive}{\milli\volt}.
+The HFR-free overpotential fell by an amount that grew with current density, from
+\qty{\PressRestDropSixThree}{\milli\volt} and \qty{\PressRestDropSixFive}{\milli\volt} at the first impedance point to
+\qty{\PressRestDropTopThree}{\milli\volt} and \qty{\PressRestDropTopFive}{\milli\volt} at
+\qty{\PressTopCurrent}{\ampere\per\centi\metre\squared} (\cref{fig:F19}b,c, \cref{tab:we12}).
+At high current density this reduction offset the Nernst penalty.
+\Textcite{Zuo2025} attribute it to smaller charge-transfer and transport resistances in their impedance analysis; with the
+polarization curve and the \ac{hfr} the two cannot be separated (\cref{sec:results-identifiability}).
+The tests ran in sequence, \qty{1}{\bar} first, then \qty{5}{\bar}, then \qty{3}{\bar} after the series at 40 and
+\qty{50}{\celsius}, so a drift of the stack between them is part of the comparison.
+
+The Nernst shift of dry hydrogen is the reversible isothermal compression work (\cref{app:dr19}): from 1 to
+\qty{5}{\bar} at \qty{60}{\celsius}, \qty{\CompIsoFive}{\milli\volt} or \qty{\CompIsoKwhFive}{\kWh\per\kilo\gram}
+(\cref{tab:we25}).
+With water-saturated gases the shift is \qty{\CompSatFive}{\milli\volt}, because the vapour pressure does not rise with the
+pressure (\cref{eq:wet-ratio}).
+Mechanical compression with ideal isentropic stages and intercooling needs \qty{\CompOneStagePctFive}{\percent} more than the
+isothermal work in one stage and \qty{\CompTwoStagePctFive}{\percent} more in two; to \qty{30}{\bar}, the excess is
+\qty{\CompOneStagePctThirty}{\percent} in one stage and \qty{\CompThreeStagePctThirty}{\percent} in three, before the
+efficiency of a real compressor is counted.
+In the stack of D7 the electrochemical compression to \qty{5}{\bar} cost no extra cell voltage at
+\qty{\PressTopCurrent}{\ampere\per\centi\metre\squared}, since the HFR-free overpotential fell by as much as the Nernst term
+rose; its cost lies in the gas permeation, which grows in proportion to the hydrogen partial pressure \cite{Bernt2020} and
+which D7 does not measure.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-19_pressure_tradeoff}
+  \caption{Cathode pressure (WE-12): the FEMTO-ST stack at \qty{60}{\celsius} with the anode at atmospheric pressure, data
+    digitized from \textcite{Zuo2025} (D7).
+    (a) Change of the cell voltage from \qty{1}{\bar} when the cathode is at 3 or \qty{5}{\bar}, interpolated in $\log i$
+    between the measured points (markers: the current densities of (b) and (c)); dashed lines: the Nernst shift for
+    water-saturated gases.
+    (b), (c) The change split into the Nernst shift, the change of the ohmic loss $i\,\Delta\RHF$ from the measured
+    \ac{hfr} and the change of the HFR-free overpotential, at the impedance current densities.}
+  \label{fig:F19}
+\end{figure}
+
+\subsubsection{Technical targets as cell voltages}
+\label{sec:results-targets}
+
+The U.S. Department of Energy states its targets for \ac{pem} electrolysis stacks as a current density at a cell voltage and
+as an electrical efficiency \cite{DOEPEMTargets}: for 2022 a status of \qty{\BenchStatusI}{\ampere\per\centi\metre\squared} at
+\qty{\BenchStatusV}{\volt} and \qty{\BenchStatusSec}{\kWh\per\kilo\gram}, for 2026 a target of
+\qty{\BenchTargetI}{\ampere\per\centi\metre\squared} at \qty{\BenchTargetV}{\volt} and \qty{\BenchTargetSec}{\kWh\per\kilo\gram},
+and as ultimate target \qty{\BenchUltimateI}{\ampere\per\centi\metre\squared} at \qty{\BenchUltimateV}{\volt} and
+\qty{\BenchUltimateSec}{\kWh\per\kilo\gram} (\qtylist{\BenchStatusLhv;\BenchTargetLhv;\BenchUltimateLhv}{\percent} of the
+\ac{lhv}).
+By \cref{eq:main-sec} the three consumptions correspond to \qtylist{\BenchStatusVeq;\BenchTargetVeq;\BenchUltimateVeq}{\volt}
+per cell for $\etaF = 1$, which agree with the stated voltages to within the rounding of the consumptions; the crossover
+loss of \qty{\BenchCrossoverPct}{\percent} that the targets allow would lower them to
+\qtylist{\BenchStatusVeqX;\BenchTargetVeqX;\BenchUltimateVeqX}{\volt}.
+
+\Cref{tab:t08} sets these targets against the voltage budget of D1 at \qty{60}{\celsius}, where $\Erev = \qty{\BenchErevSixty}{\volt}$.
+At \qty{2}{\ampere\per\centi\metre\squared} the stack lies \qty{\BenchGapSixty}{\milli\volt} above the 2022 status, and
+\qtylist{\BenchGapFifty;\BenchGapForty}{\milli\volt} above it at 50 and \qty{40}{\celsius} (\cref{fig:F17}).
+With its HFR-free overpotential unchanged it would reach the status with an \ac{hfr} of
+\qtyrange{\BenchStatusHfrMin}{\BenchStatusHfrMax}{\ohm\centi\metre\squared}, \qtyrange{\BenchStatusHfrCutMin}{\BenchStatusHfrCutMax}{\percent}
+below the measured one.
+The 2026 target leaves \qty{\BenchTargetAllowed}{\milli\volt} for all losses at \qty{3}{\ampere\per\centi\metre\squared}, where
+the ohmic loss of D1 alone would be \qty{\BenchTargetOhm}{\milli\volt} and its HFR-free overpotential, extrapolated by the forms
+of WE-14 beyond the measured range, \qtyrange{\BenchTargetRestMin}{\BenchTargetRestMax}{\milli\volt}.
+Reaching it with the kinetics and transport of D1 needs an \ac{hfr} of
+\qtyrange{\BenchTargetHfrMin}{\BenchTargetHfrMax}{\ohm\centi\metre\squared}, \qtyrange{\BenchTargetHfrCutMin}{\BenchTargetHfrCutMax}{\percent}
+less than that of D1.
+Whether a thinner membrane suffices depends on how the \ac{hfr} divides between the membrane and the other resistances, which
+the \ac{hfr} of D1 does not determine: the remainder $\Rx$ may lie anywhere between 0 and
+\qty{\AdmissibleRxMax}{\ohm\centi\metre\squared} (\cref{sec:results-ohmic}).
+The ultimate target leaves \qty{\BenchUltimateAllowed}{\milli\volt}, less than the HFR-free overpotential of D1 alone; it
+requires lower kinetic and transport losses as well, or operation at a higher temperature, which lowers both the reversible
+voltage and the losses (\cref{sec:results-temperature}).
+
+\input{tables/generated/T-08_benchmarks}
+
+\subsubsection{Measured heat balance}
+\label{sec:results-heat-balance}
+
+D1 records the temperature of the anode water at the inlet and the outlet of the stack and its flow, whose heat-capacity
+rate $\dot m c_p$ is \qtyrange{\HeatMcpMin}{\HeatMcpMax}{\watt\per\kelvin}.
+If the stack were at steady state and its other heat flows did not change with current, every additional watt it releases
+would warm the water: at \qty{2}{\ampere\per\centi\metre\squared} by \qtyrange{\HeatDtDryMin}{\HeatDtDryMax}{\kelvin} for dry
+product gases or by \qtyrange{\HeatDtSatMin}{\HeatDtSatMax}{\kelvin} for saturated ones (\cref{app:dr02,app:dr06}).
+The measured difference between outlet and inlet at that current density was only
+\qtyrange{\HeatOutInMin}{\HeatOutInMax}{\kelvin}.
+Over the steps from \qty{\HeatIMin}{\ampere\per\centi\metre\squared} upwards the water took up a fraction
+$\num{\HeatFracDryForty} \pm \num{\HeatFracDryFortyU}$, $\num{\HeatFracDryFifty} \pm \num{\HeatFracDryFiftyU}$ and
+$\num{\HeatFracDrySixty} \pm \num{\HeatFracDrySixtyU}$ of the additional heat at 40, 50 and \qty{60}{\celsius} for dry gases,
+and \numrange{\HeatFracSatMin}{\HeatFracSatMax} for saturated gases (slopes with \qty{95}{\percent} intervals; \cref{fig:F21}b).
+
+The records show why.
+The current steps last \qty{30}{\second}, and at the end of the last step of every run the outlet temperature still rose by
+\qtyrange{\HeatRateMin}{\HeatRateMax}{\kelvin\per\minute}, so the stack had not reached thermal steady state and stored part of
+the heat; in the \qty{60}{\celsius} run the inlet temperature also drifted by \qty{\HeatInletDriftSixty}{\kelvin} during the
+first steps (\cref{fig:F21}a).
+At low current density the water lost \qtyrange{\HeatInterceptMin}{\HeatInterceptMax}{\watt} within the stack, heat lost to the
+surroundings together with any offset between the two temperature sensors, which the data cannot separate.
+The temperature records of D1 therefore cannot decide which thermoneutral voltage describes the stack.
+At \qty{2}{\ampere\per\centi\metre\squared} and \qty{60}{\celsius} the two control volumes differ by
+\qty{\HeatLatentSixtyW}{\watt} of latent heat, which would change the temperature rise of the water at steady state by only
+\qty{\HeatDtLatentSixty}{\kelvin}: a measured heat balance needs current steps held for several thermal time constants,
+calibrated temperature sensors and the heat flows of the cathode stream and the surroundings.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{F-21_heat_balance}
+  \caption{Measured heat balance of the D1 stack (WE-26) from its raw time series \cite{Chen2026Zenodo}.
+    (a) Current density and anode water temperatures during the \qty{40}{\celsius} run.
+    (b) Heat taken up by the anode water at the end of each step, $\Qw = \dot m\,[h(T_{\mathrm{out}}) - h(T_{\mathrm{in}})]$
+    with the properties of \ac{iapws}-IF97, against the heat released for dry product gases, $10\,I(V - \Etn)$, both relative
+    to the step at \qty{\HeatIMin}{\ampere\per\centi\metre\squared}; the dashed line is the steady state in which the water
+    carries all additional heat, and the slopes are least-squares fits.}
+  \label{fig:F21}
+\end{figure}

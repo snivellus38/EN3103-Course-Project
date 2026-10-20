@@ -128,10 +128,23 @@ made public.
 - **Method, validation and conditions:** `data/digitized/D9/LOG.md`. The digitized voltages
   satisfy U_cell = U_A-RE − U_C-RE to within 0.07 mV at all 318 current steps.
 
-### Still to digitize
-| ID | Source | Licence of source | Purpose |
-|---|---|---|---|
-| D7 | Zuo et al. preprint (1/3/5 bar curves, onset voltages); Bernt & Gasteiger 2016 / Bernt et al. 2018; NREL report 85254; Ulleberg 2003 | cite each | secondary, validation |
+### D7: pressure and temperature series of the FEMTO-ST stack type (secondary, WE-12)
+- **Citation:** J. Zuo, N. Yousfi Steiner, Z. Li, D. Hissel, Applied Energy 386 (2025) 125543,
+  doi:[10.1016/j.apenergy.2025.125543](https://doi.org/10.1016/j.apenergy.2025.125543).
+- **Access:** the author manuscript (20 pages) from the FEMTO-ST publication server,
+  <https://publiweb.femto-st.fr/tntnet/entries/21335/documents/author/data>, retrieved 2026-10-20 by
+  `python -I scripts/fetch_data.py D7` into `data/raw/D7/` (not committed; checksum in `SHA256SUMS`). Semantic Scholar
+  lists a CC BY copy of the same manuscript in HAL (hal-05042100); the publisher's version was not retrieved. Values
+  read from the figures are used for analysis with citation; the figures are not reproduced.
+- **Content:** Figs. 7a/7f and 8a/8f: stack voltage and stack HFR against current density, at 60 °C with the cathode at
+  1, 3 and 5 bar (anode atmospheric) and at 40, 50 and 60 °C with the cathode at 3 bar.
+  `python -I scripts/digitize_zuo.py data/raw/D7/Zuo2025_manuscript.pdf` writes `data/digitized/D7/`.
+- **Method, validation and conditions:** `data/digitized/D7/LOG.md`.
+
+### Not digitized
+| ID | Source | Reason |
+|---|---|---|
+| D7 (rest) | Bernt & Gasteiger 2016 / Bernt et al. 2018; NREL report 85254; Ulleberg 2003 | not needed after M5 (decision of 2026-10-20) |
 
 **Digitization protocol** (plan.md §7.4):
 - Vector figures (like those of D9): extract the plotted coordinates from the PDF by script,
@@ -174,3 +187,23 @@ are recorded here. All three were retrieved on 2026-10-19.
   (order p. 251, PDF p. 269). The schedule lists full-cost tariffs without taxes or duties.
   Copy published by APDCL: `https://www.apdcl.org/website/docs/acts_and_rules/TariffOrderMarch26.pdf`,
   SHA256 `db6b0e319ec1b7b87e2b55b92dc630b9cc4cc12e6030e18a531ea67997e1f5e0`.
+
+## Reference values (M5)
+
+Read on 2026-10-20; constants in the modules named.
+
+- **DOE stack targets** (`src/elyzer/benchmarks.py`): U.S. Department of Energy, Hydrogen and Fuel Cell Technologies
+  Office, *Technical Targets for Proton Exchange Membrane Electrolysis*,
+  <https://www.energy.gov/eere/fuelcells/technical-targets-proton-exchange-membrane-electrolysis> (web page, no date
+  stated). Stack table: performance 2.0 A/cm² at 1.9 V/cell (2022 status), 3.0 at 1.8 (2026 target), 3.0 at 1.6
+  (ultimate); electrical efficiency 51 kWh/kg (65 % LHV), 48 (69 %), 43 (77 %); the efficiencies are on the LHV basis and
+  allow a 2.5 % loss to hydrogen crossover. No temperature or pressure is stated.
+- **Zuo et al. (2025), impedance breakdown** (`src/elyzer/impedance.py`): integrated from 0.2 to 2 A/cm² at 40 °C and
+  3 bar, the HFR "contributes 79.4% to the overall overpotential losses" and charge transfer 16.4 % (manuscript
+  Section 4.1; source as D7).
+- **IAPWS-IF97 region 1** (`src/elyzer/thermo.py`): coefficients of Table 2 and verification values of Table 5 of the
+  Revised Release R7-97(2012), <https://iapws.org/technical-guidance/release/IF97-Rev>, PDF SHA256
+  `c92f887e989cbf074af1fa982083dc54195d57691eab4fbc950ef6098d4cf1f4`.
+- **IRENA (2020)**, *Green Hydrogen Cost Reduction*, ISBN 978-92-9260-295-6: "Electricity is the dominant cost for on-site
+  production of green hydrogen" (p. 17), cited in the introduction. PDF SHA256
+  `30902c65b176e78aa62119e6937d41f8cfb45c49b32e05dcafbf7f9e7f9f4d70`.

@@ -41,7 +41,6 @@ REVIEWED = {
     ("appendices/A_derivations.tex", "1268"): "Springer et al. (1991) activation temperature",
     ("sections/03_methods.tex", "1997"): "name of the standard IAPWS-IF97",
     ("sections/03_methods.tex", "2018"): "name of the CODATA 2018 adjustment",
-    ("sections/06_conclusions.tex", "1.3"): "section number of plan.md in a placeholder",
     ("appendices/A_derivations.tex", "298"): "lower limit of the Shomate range (NIST)",
     ("appendices/A_derivations.tex", "23"): "reference temperature of the Chemours thicknesses",
     ("appendices/A_derivations.tex", "2.5"): "percentile of a 95 % interval",
@@ -57,6 +56,14 @@ REVIEWED = {
     ("appendices/E_identifiability.tex", "0.285"): "design of the in-silico study",
     ("appendices/E_identifiability.tex", "8"): "design of the in-silico study",
     ("appendices/E_identifiability.tex", "11"): "design of the in-silico study",
+    # M5/M7 (2026-10-20)
+    ("sections/04_results.tex", "2022"): "year of the DOE status (name of a benchmark)",
+    ("sections/05_discussion.tex", "2022"): "year of the DOE status (name of a benchmark)",
+    ("appendices/D_worked_calculations.tex", "2022"): "year of the DOE status (name of a benchmark)",
+    ("appendices/C_datasets.tex", "8"): "activation time of the D7 stack and figure number of the source (description)",
+    ("appendices/C_datasets.tex", "7"): "figure number of the source of D7",
+    ("appendices/C_datasets.tex", "0.6"): "impedance current density of D7 (dataset description)",
+    ("appendices/C_datasets.tex", "1.5"): "impedance current density of D7 (dataset description)",
 }
 NUMBER = re.compile(r"(?<![\w.\\])[-−]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w.])")
 SECTION_HEADS = re.compile(r"\*\*(Given|Find|Solution|Check|Insight)[^*]*\*\*")

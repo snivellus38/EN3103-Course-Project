@@ -19,8 +19,11 @@ point.
 The release states neither the membrane nor the catalyst loadings; the data authors' model of
 the stack \cite{Chen2026Zenodo} assumes a membrane thickness of \qty{127}{\micro\metre}, which
 is used here only for comparison.
-\todo[inline]{Quote the DC--AC agreement from results\_macros.tex (WE-24a). Unconfirmed: whether
-  D1 belongs to the test campaign of Zuo et al.~\cite{Zuo2025}.}
+The agreement holds at all \num{\DcacN} impedance points, with ratios of \numrange{\DcacClosureMin}{\DcacClosureMax}
+between $\RHF + \Rpol$ and the slope of the curve (WE-24a, \cref{sec:results-dcac}).
+D1 does not belong to the test campaign that \textcite{Zuo2025} describe for the same stack type, whose polarization curves
+were ramped at 1, 3 and \qty{5}{\bar} (D7); its \ac{hfr} is \num{\CmpHfrRatioMin} times theirs at the same temperature
+(\cref{sec:discussion-literature}).
 
 \subsection{D9: reference-electrode cell}
 The cell of \textcite{Buhre2024} has an active area of \qty{4}{\centi\metre\squared}, a
@@ -78,7 +81,36 @@ not used.
 The authors' fitted parameters ($R_{\mathrm{mem}}$, $\alpha$, $\iO$, $I_{\mathrm{lim}}$ and the residual for every cell
 and characterisation) are part of the deposit; their model equation is not.
 
+\subsection{D7: pressure and temperature series of the FEMTO-ST stack type}
+The stack of \textcite{Zuo2025} is a commercial \qty{1}{\kilo\watt} \ac{pem} stack of ten cells of
+\qty{25}{\centi\metre\squared}, the type of D1.
+After an activation of \qty{8}{\hour} at \qty{30}{\ampere}, five tests were run in this order: \qty{60}{\celsius} with the
+cathode at \qty{1}{\bar}, \qty{60}{\celsius} at \qty{5}{\bar}, and \qty{3}{\bar} at 40, 50 and \qty{60}{\celsius}; the anode
+stayed at atmospheric pressure.
+Each polarization curve was recorded while the current density was ramped from 0 to \qty{2}{\ampere\per\centi\metre\squared};
+the \ac{hfr} was measured at 0.6, 1, 1.5 and \qty{2}{\ampere\per\centi\metre\squared}.
+The pressures are read as absolute, as the same laboratory labels those of D1, and the onset voltages agree with the Nernst
+shift for absolute, not gauge, pressures (\cref{sec:results-pressure}).
+The values in the figures are those of the stack; dividing them by ten gives cell values, and the 40 \unit{\celsius}
+\ac{hfr} at \qty{1}{\ampere\per\centi\metre\squared}, \qty{\ZuoHfrOneForty}{\ohm\centi\metre\squared} per cell, is the value
+the authors quote per cell.
+
+The author manuscript (retrieved from the FEMTO-ST publication server on 2026-10-20; checksum in
+\file{data/raw/D7/SHA256SUMS}) holds the figures as vector graphics.
+\file{scripts/digitize_zuo.py} reads the polarization curves and \acp{hfr} of its Figs.~7 and 8: every axis is calibrated
+twice, from the grid lines and from the tick marks, with the tick values read from the labels, and every point is read twice,
+from the vertex of its line and from the centre of its marker.
+The two estimates agree to within \qty{3}{\micro\volt} for a stack voltage, and test 5, which appears in both figures, gives
+the same values in both; the first points of the pressure series reproduce the onset voltages that the authors quote.
+The digitization uncertainty is therefore negligible against the measurement error, which the manuscript does not state; a
+duplicated point of the \qty{1}{\bar} curve differs by \qty{\PressDupScatter}{\milli\volt} per cell.
+The details are logged in \file{data/digitized/D7/LOG.md}.
+
 \subsection{Other datasets}
-\todo[inline]{M5: D3 \cite{Prits2025Data},
-  D4 \cite{Brinker2024Data}, D4b \cite{Brinker2026Data}, D5 \cite{Rox2026Data}; D7
-  digitization protocol and uncertainty.}
+Four further open datasets were examined but not used.
+The Raney-nickel measurements of \textcite{Prits2025Data} (D3) cover a three-electrode cell, two flow cells and a 17-cell
+alkaline stack, but the deposit states neither the temperature, the electrolyte concentration, the electrode areas nor the
+resistance used for the iR correction of its files; these are given only in the article \cite{Prits2025}, whose full text
+could not be retrieved, so no voltage breakdown of these cells could be traced to its inputs.
+The impedance spectra of \textcite{Brinker2024Data} and \textcite{Brinker2026Data} (D4, D4b) and the bubble measurements of
+\textcite{Rox2026Data} (D5) belong to the deferred analyses of equivalent circuits, \ac{drt} and bubbles.

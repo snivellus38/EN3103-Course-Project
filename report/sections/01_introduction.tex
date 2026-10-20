@@ -1,33 +1,69 @@
 \section{Introduction}
 \label{sec:intro}
 
-% Paragraph plan (plan.md section 8.1). Each \todo states the intended content and the
-% sources already in the bibliography. Write one sentence per line (see STYLE.md).
+Water electrolysis powered by renewable electricity produces hydrogen without direct carbon dioxide emissions and
+couples the electricity sector with industry, transport and seasonal storage \cite{Buttler2018,Schmidt2017}.
+Electricity is the dominant cost of producing such hydrogen once the electrolyzer runs for many hours a year
+\cite{IRENA2020}, and by Faraday's law every millivolt of cell voltage costs \qty{\SecPerVolt}{\Wh} of electricity per
+kilogram of hydrogen (\cref{sec:theory-metrics}).
+The cell voltage, and the way it divides among its causes, is therefore the central performance quantity of an
+electrolyzer.
 
-\todo[inline]{\textbf{P1 Context.} Role of water electrolysis in low-carbon hydrogen
-  production; electricity dominates the cost of hydrogen, so every millivolt of cell voltage
-  matters \cite{Schmidt2017,Buttler2018,IRENA2020}.}
+The voltage of a cell is commonly written as the reversible voltage, the minimum set by the Gibbs energy of the
+reaction, plus the activation, ohmic and mass-transport overpotentials \cite{Carmo2013,Chatenet2022,OHayre2016}.
+The thermoneutral voltage, the enthalpy of the reaction per unit charge, separates operation in which the cell absorbs
+heat from operation in which it rejects heat \cite{LeRoy1980}.
+Low-temperature cells, \ac{pem} and alkaline, operate above it at practical current densities and must be cooled,
+whereas solid oxide cells, whose thermoneutral voltage is lower, can be operated close to it \cite{Hauch2020}.
+\Cref{fig:F01} shows a \ac{pem} cell and this voltage ladder for the stack studied here.
 
-\todo[inline]{\textbf{P2 Voltage anatomy.} Reversible voltage, thermoneutral voltage and the
-  three overpotentials as the standard description of cell voltage
-  \cite{LeRoy1980,Carmo2013,Chatenet2022,OHayre2016}; technologies (\ac{pemwe}, \ac{awe},
-  \ac{soec}) differ in where they operate relative to $\Etn$ \cite{Hauch2020}.}
+\begin{figure}[htbp]
+  \centering
+  \input{figures/diagrams/F-01_voltage_ladder}
+  \caption{(a) A \ac{pem} water electrolysis cell: water oxidised at the anode catalyst layer (CL) releases oxygen,
+    protons that cross the membrane and electrons that the power supply drives to the cathode, where hydrogen forms;
+    PTL and GDL are the porous transport and gas diffusion layers.
+    (b) The voltage of the D1 stack at \qty{60}{\celsius} and \qty{2}{\ampere\per\centi\metre\squared} as a ladder, drawn to
+    scale: the reversible voltage and the activation, ohmic and transport overpotentials (\cref{sec:results-decomposition};
+    the boundary between activation and transport is the midpoint of the model forms and is not determined by the data),
+    and the thermoneutral voltage for dry product gases: a cell operated between $\Erev$ and $\Etn$ absorbs heat, one
+    above $\Etn$ releases heat (\cref{sec:results-thermo}).}
+  \label{fig:F01}
+\end{figure}
 
-\todo[inline]{\textbf{P3 State of the art in voltage-loss analysis.} \Ac{hfr} correction plus
-  Tafel extrapolation with mass transport as residual \cite{Bernt2016,Bernt2018,Suermann2016};
-  reference electrodes to separate anode and cathode \cite{Buhre2024};
-  impedance and \ac{drt} analysis \cite{Zuo2025,Lasia2014}; harmonised test protocols
-  \cite{Malkow2018}.}
+In practice the contributions are separated with a few additional measurements.
+The ohmic loss is removed with the \ac{hfr} from impedance, the activation overpotential is described by a Tafel line
+fitted to the HFR-free voltage at low current density, and the remainder at high current density is attributed to mass
+transport \cite{Bernt2016,Bernt2018,Suermann2016}.
+Reference electrodes separate the anode from the cathode \cite{Buhre2024}, impedance spectra analysed by the \ac{drt}
+resolve processes by their time constants \cite{Zuo2025,Lasia2014}, and harmonised protocols fix the conditions under
+which polarization curves are measured \cite{Malkow2018}.
 
-\todo[inline]{\textbf{P4 Gap.} The uniqueness and uncertainty of the individual loss
-  contributions are seldom quantified; identifiability concepts \cite{Raue2009,Bates1988}
-  are rarely applied to polarization curves; the thermoneutral voltage is mostly quoted as a
-  constant rather than used as a design quantity; losses are rarely translated into
-  electricity consumption and heat with stated uncertainty.}
+Such decompositions are usually reported as single values.
+Whether a polarization curve determines each contribution uniquely, and with what uncertainty, is rarely examined,
+although identifiability analysis provides the tools to answer it \cite{Raue2009,Bates1988}.
+The thermoneutral voltage is mostly quoted as a constant, although its value depends on whether the heat balance counts
+the latent heat of the vapour that leaves with the product gases, and the losses are seldom translated into electricity
+consumption, heat and cost with a stated uncertainty.
 
-\todo[inline]{\textbf{P5 Objectives and contributions.} P1 identifiability and uncertainty of
-  the loss contributions; P2 the thermoneutral voltage as a design tool; P3 translation of
-  each loss into specific electricity consumption, efficiency and heat. Data: open datasets
-  only (\cref{sec:methods-data}).}
+This study addresses these questions for the voltage of real \ac{pem} electrolyzers, using open data only
+(\cref{sec:methods-data}): a commercial ten-cell stack at 40--\qty{60}{\celsius} with impedance measurements (D1), a
+reference-electrode cell at 30--\qty{80}{\celsius} (D9), four single cells (D2) and a cathode-pressure series of the D1 stack
+type (D7).
+It makes three contributions.
+First, it determines which loss contributions polarization curves can and cannot reveal, and with what uncertainty, by
+structural analysis, by simulation and by tests against direct measurements of the ohmic resistance and of the electrode
+split (P1).
+Second, it treats the thermoneutral voltage as a design quantity: the thermoneutral current density of the real stack,
+its dependence on the control volume, and the partition of the heat among the loss mechanisms (P2).
+Third, it translates every contribution into specific electricity consumption, efficiency, heat and cost in Indian rupees,
+with the uncertainty propagated (P3).
+Every relation is derived step by step (\cref{app:derivations}), and every analysis is a worked calculation on real data
+(\cref{app:worked}).
 
-\todo[inline]{\textbf{P6 Outline} of the paper.}
+\Cref{sec:theory} sets out the theoretical framework and \cref{sec:methods} the data and methods.
+\Cref{sec:results} presents the results in the order in which the decomposition is performed, from the reversible and
+thermoneutral voltages through the ohmic, kinetic and transport losses to their integration, uncertainty and engineering
+translation, followed by secondary analyses.
+\Cref{sec:discussion} discusses what polarization curves can reveal, the thermoneutral voltage as a design quantity, the
+engineering implications, the comparison with the literature and the limitations, and \cref{sec:conclusions} concludes.

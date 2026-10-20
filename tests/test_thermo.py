@@ -3,7 +3,7 @@
 References
 * CODATA key values (Cox, Wagman & Medvedev), via the NIST Chemistry WebBook.
 * NIST-JANAF tables (Chase 1998): H-063 water (l), H-064 water (g).
-* IAPWS-IF97 verification values for the region-4 equations (Tables 35 and 36).
+* IAPWS-IF97 verification values for the region-4 equations (Tables 35 and 36) and region 1 (Table 5).
 """
 
 import numpy as np
@@ -107,6 +107,24 @@ def test_iapws_if97_saturation_line():
         assert thermo.saturation_pressure(T) == pytest.approx(10 * p_mpa, rel=1e-8)
     for p_mpa, T in [(0.1, 0.372755919e3), (1.0, 0.453035632e3), (10.0, 0.584149488e3)]:
         assert thermo.saturation_temperature(10 * p_mpa) == pytest.approx(T, rel=1e-8)
+
+
+def test_iapws_if97_region1_liquid():
+    """Region 1 (liquid water) against the verification values of Table 5 of the revised release: v in m³/kg,
+    h and c_p in kJ/kg and kJ/(kg K), at (300 K, 3 MPa), (300 K, 80 MPa) and (500 K, 3 MPa)."""
+    table5 = [(300.0, 3.0, 0.100215168e-2, 0.115331273e3, 0.417301218e1),
+              (300.0, 80.0, 0.971180894e-3, 0.184142828e3, 0.401008987e1),
+              (500.0, 3.0, 0.120241800e-2, 0.975542239e3, 0.465580682e1)]
+    for T, p_mpa, v, h, cp in table5:
+        assert thermo.water_specific_volume(T, 10 * p_mpa) == pytest.approx(v, rel=1e-8)
+        assert thermo.water_enthalpy(T, 10 * p_mpa) == pytest.approx(1e3 * h, rel=1e-8)
+        assert thermo.water_heat_capacity_if97(T, 10 * p_mpa) == pytest.approx(1e3 * cp, rel=1e-8)
+    # liquid water at 1 bar: IF97 and the NIST Shomate heat capacity agree to 0.1 % at 40-60 °C
+    for T in (313.15, 333.15):
+        assert thermo.water_heat_capacity_if97(T, 1.0) == pytest.approx(
+            thermo.heat_capacity("H2O(l)", T) / 18.01528e-3, rel=1e-3)
+    with pytest.raises(ValueError):
+        thermo.water_density(400.0, 1.0)  # steam at 1 bar is not region 1
 
 
 def test_nist_and_iapws_are_mutually_consistent():
